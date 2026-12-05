@@ -2,96 +2,206 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d0d0d">
   <title>抖音_静静幫🍔 如如幫🐑 芹菜🥬 橙橙幫🍊 桥巴～🐷</title>
-  
-  <!-- 漢堡圖標 -->
   <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🍔</text></svg>">
-
-  <!-- 整合 CSS 樣式 -->
-  <style>
-    body {
-      margin: 0;
-      font-family: "Microsoft JhengHei", sans-serif;
-      background-color: #0d0d0d;
-      color: #ddd;
-    }
-
-    #nav {
-      height: 70px;
-      background-color: #1a1a1a;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      border-bottom: 2px solid #ff0000;
-      box-shadow: 0 0 10px #ff0000;
-    }
-
-    #nav a {
-      margin: 0 15px;
-      padding: 10px 20px;
-      background-color: #2a2a2a;
-      border: 1px solid #ff0000;
-      border-radius: 8px;
-      text-decoration: none;
-      color: #ff4444;
-      font-weight: bold;
-      transition: 0.3s;
-    }
-
-    #nav a:hover {
-      background-color: #ff0000;
-      color: #fff;
-      transform: scale(1.05);
-    }
-
-    iframe#main {
-      width: 100%;
-      height: calc(100vh - 70px);
-      border: none;
-      background-color: #121212;
-    }
-  </style>
 
   <!-- Google tag (gtag.js) -->
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-ELRZ5NKVDZ"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
-    function gtag(){dataLayer.push(arguments);}
+    function gtag(){ dataLayer.push(arguments); }
     gtag('js', new Date());
     gtag('config', 'G-ELRZ5NKVDZ');
   </script>
+
+  <style>
+    :root {
+      --bg: #0d0d0d;
+      --panel: #161616;
+      --red: #ff2d3d;
+      --red-soft: rgba(255, 45, 61, .14);
+      --text: #e8e8e8;
+      --muted: #9a9a9a;
+      --nav-h: 64px;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      display: flex;
+      flex-direction: column;
+      font-family: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    /* ===== 導覽列 ===== */
+    #nav {
+      position: relative;
+      flex: none;
+      height: var(--nav-h);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 0 16px;
+      padding-left: max(16px, env(safe-area-inset-left));
+      padding-right: max(16px, env(safe-area-inset-right));
+      background: linear-gradient(180deg, #1d1d1d, var(--panel));
+      border-bottom: 1px solid rgba(255, 45, 61, .55);
+      box-shadow: 0 4px 24px rgba(255, 0, 20, .18);
+      z-index: 2;
+    }
+    .links {
+      flex: 1;
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      scroll-behavior: smooth;
+      padding: 6px 2px;
+    }
+    .links::-webkit-scrollbar { display: none; }
+    /* 置中，但放不下時從左邊開始，不會切到第一個 */
+    .links a:first-child { margin-left: auto; }
+    .links a:last-child { margin-right: auto; }
+
+    .links a {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 9px 16px;
+      border: 1px solid rgba(255, 45, 61, .45);
+      border-radius: 999px;
+      background: #222;
+      color: #ff5a66;
+      font-weight: 700;
+      font-size: .95rem;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background .2s, color .2s, transform .2s, box-shadow .2s;
+    }
+    .links a:hover {
+      background: var(--red-soft);
+      color: #fff;
+      transform: translateY(-1px);
+      box-shadow: 0 0 12px rgba(255, 45, 61, .35);
+    }
+    .links a:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    .links a.active {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+      box-shadow: 0 0 16px rgba(255, 45, 61, .6);
+    }
+
+    .badge { flex: none; line-height: 0; opacity: .8; transition: opacity .2s; }
+    .badge:hover { opacity: 1; }
+    .badge img { height: 24px; width: auto; border-radius: 3px; }
+
+    /* ===== 內容框架 ===== */
+    .frame-wrap { position: relative; flex: 1; min-height: 0; background: #121212; }
+    iframe#main { display: block; width: 100%; height: 100%; border: 0; background: #121212; }
+    .loading {
+      position: absolute; top: 0; left: 0; height: 2px; width: 100%;
+      background: linear-gradient(90deg, transparent, var(--red), transparent);
+      background-size: 50% 100%; background-repeat: no-repeat;
+      animation: slide 1s linear infinite; opacity: 0; transition: opacity .3s;
+      pointer-events: none;
+    }
+    .loading.on { opacity: 1; }
+    @keyframes slide { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+
+    /* ===== 手機 ===== */
+    @media (max-width: 720px) {
+      :root { --nav-h: 56px; }
+      #nav { gap: 6px; padding: 0 8px; }
+      .links { gap: 6px; }
+      .links a { padding: 7px 12px; font-size: .88rem; }
+      .badge img { height: 20px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * { transition: none !important; animation: none !important; }
+    }
+  </style>
 </head>
 <body>
 
-  <div id="nav">
-    <a href="quiet.html" target="mainFrame">静静在夏天🍔🎤⁰³²⁰</a>
-    <a href="lulu.html" target="mainFrame">如如Sherry🐑</a>
-    <a href="celery.html" target="mainFrame">是芹菜菜菜🥬</a>
-    <a href="o.html" target="mainFrame">七个橙-🍊</a>
-    <a href="pig.html" target="mainFrame">桥巴～🐷</a>
-    <img src="https://SiteStates.com/show/image/33689.jpg" border="0" />  
-  </div>
+  <nav id="nav" aria-label="主播選單">
+    <div class="links">
+      <a href="quiet.html"  target="mainFrame">静静在夏天🍔🎤⁰³²⁰</a>
+      <a href="lulu.html"   target="mainFrame">如如Sherry🐑</a>
+      <a href="celery.html" target="mainFrame">是芹菜菜菜🥬</a>
+      <a href="o.html"      target="mainFrame">七个橙-🍊</a>
+      <a href="pig.html"    target="mainFrame">桥巴～🐷</a>
+    </div>
+    <a class="badge" href="https://SiteStates.com" target="_blank" rel="noopener" title="站長工具">
+      <img src="https://SiteStates.com/show/image/33689.jpg" alt="站長工具">
+    </a>
+  </nav>
 
-  <iframe id="main" name="mainFrame" src="quiet.html"></iframe>
+  <main class="frame-wrap">
+    <div class="loading" id="loading"></div>
+    <iframe id="main" name="mainFrame" title="主播頁面" src="about:blank"></iframe>
+  </main>
 
-  <!-- 整合所有 JavaScript -->
   <script>
-    // 1. 原本 script.js 的內容
-    // 注意：你的 HTML 中目前沒有 id="btn" 的元素，如果需要觸發請新增一個 <button id="btn">按鈕</button>
-    const btnElement = document.getElementById("btn");
-    if (btnElement) {
-      btnElement.addEventListener("click", () => {
-        alert("你成功觸發了 JavaScript！");
-      });
-    }
+    (() => {
+      const frame = document.getElementById('main');
+      const loading = document.getElementById('loading');
+      const links = [...document.querySelectorAll('.links a')];
+      const pages = links.map(a => a.getAttribute('href'));
+      const KEY = 'idx_last_page';
 
-    // 2. 分頁標題滾動效果
-    let titleText = " 抖音_静静幫🍔 如如幫🐑 芹菜🥬 橙橙幫🍊 桥巴～🐷  ";
-    function scrollTitle() {
-      titleText = titleText.substring(1) + titleText.substring(0, 1);
-      document.title = titleText;
-    }
-    setInterval(scrollTitle, 300);
+      function setActive(page) {
+        links.forEach(a => {
+          const on = a.getAttribute('href') === page;
+          a.classList.toggle('active', on);
+          if (on) {
+            a.setAttribute('aria-current', 'page');
+            a.scrollIntoView({ block: 'nearest', inline: 'center' });
+          } else a.removeAttribute('aria-current');
+        });
+      }
+
+      function open(page, push) {
+        if (!pages.includes(page)) page = pages[0];
+        loading.classList.add('on');
+        frame.src = page;
+        setActive(page);
+        try { localStorage.setItem(KEY, page); } catch (e) {}
+        const hash = '#' + page.replace(/\.html$/, '');
+        if (push && location.hash !== hash) history.pushState(null, '', hash);
+      }
+
+      // 點選單：在框架開啟並記住
+      links.forEach(a => a.addEventListener('click', e => {
+        if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return; // 允許開新分頁
+        e.preventDefault();
+        open(a.getAttribute('href'), true);
+      }));
+
+      frame.addEventListener('load', () => loading.classList.remove('on'));
+
+      // 網址 #quiet 這類可以直接分享；上一頁／下一頁也能切換
+      const fromHash = () => location.hash ? location.hash.slice(1) + '.html' : null;
+      window.addEventListener('popstate', () => open(fromHash() || pages[0], false));
+
+      let saved = null;
+      try { saved = localStorage.getItem(KEY); } catch (e) {}
+      open(fromHash() || saved || pages[0], false);
+
+      // 分頁標題跑馬燈（分頁在背景時暫停，省電）
+      const chars = Array.from(' 抖音_静静幫🍔 如如幫🐑 芹菜🥬 橙橙幫🍊 桥巴～🐷  '); // 用 Array.from 才不會把 emoji 切壞
+      setInterval(() => {
+        if (document.hidden) return;
+        chars.push(chars.shift());
+        document.title = chars.join('');
+      }, 300);
+    })();
   </script>
 </body>
 </html>
