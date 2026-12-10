@@ -634,6 +634,16 @@ body.app-v7 .v7-tag-list > span.v7-hue-tag button { color: var(--hue-fg) !import
 .v7-member-sub { padding-left: 36px; }
 .v7-cat-tag { color: var(--hue-fg); font-weight: 700; }
 
+/* 按品項分攤 */
+.v7-item-row { background: var(--v7-card); border-radius: 12px; padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+body.app-v7 .v7-item-price { width: 6.5rem; }
+body.app-v7 .v7-item-remove { width: 36px; height: 36px; min-height: 36px; }
+.v7-item-members { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+body.app-v7 .v7-mchip { min-height: 36px; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--v7-chip-border); background: var(--v7-card); color: var(--v7-muted); font-size: .875rem; font-weight: 500; cursor: pointer; }
+body.app-v7 .v7-mchip[aria-pressed="true"] { background: var(--hue-bg); border-color: var(--hue-fg); color: var(--hue-fg); font-weight: 700; }
+body.app-v7 .v7-mchip[aria-pressed="false"] { text-decoration: line-through; text-decoration-color: rgba(107,114,128,.5); }
+body.app-v7 .custom-split-input.v7-locked { background: var(--v7-field) !important; color: var(--v7-muted); }
+
 /* 底部分頁 */
 .v7-nav { background: var(--v7-card); border-top: 1px solid var(--v7-line); padding-bottom: env(safe-area-inset-bottom); }
 .v7-nav-inner { max-width: 42rem; margin: 0 auto; height: 64px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -779,6 +789,13 @@ body.app-v7.kb-open .v7-nav { display: none; }
 </label>
 <span id="customSumStatus" class="font-mono">0 / 0</span>
 </div>
+<div id="itemSplitBox" class="hidden v7-subpanel">
+<div class="v7-row-between"><span class="v7-label">按品項分攤</span><button type="button" id="itemSplitClearBtn" class="v7-link-btn is-muted">改回手動輸入</button></div>
+<div id="itemSplitList" class="space-y-2"></div>
+<button type="button" id="itemSplitAddBtn" class="v7-chip-sm self-start">＋ 加一項</button>
+<p id="itemSplitNote" class="v7-meta m-0"></p>
+</div>
+<button type="button" id="itemSplitOpenBtn" class="v7-chip-sm">按品項計算（點每一項指定給誰）</button>
 <div id="customMembersList" class="space-y-2 max-h-56 overflow-y-auto pr-1"></div>
 <div class="v7-row-between v7-meta pt-1">
 <span>差額分配</span>
@@ -874,6 +891,7 @@ body.app-v7.kb-open .v7-nav { display: none; }
   <div class="flex flex-wrap gap-2 mt-3">
     <button type="button" id="applyReceiptOcrBtn" class="v7-primary-btn v7-btn-sm">套用辨識結果</button>
     <button type="button" id="applyReceiptOcrBlankBtn" class="v7-secondary-btn v7-btn-sm">只補空白欄位</button>
+    <button type="button" id="applyReceiptItemsBtn" class="hidden v7-secondary-btn v7-btn-sm">套用並按品項分攤</button>
   </div>
 </div>
 <div id="receiptOcrBatchResults" class="hidden v7-card v7-pad text-xs">
@@ -2913,13 +2931,18 @@ function detectReceiptCurrency(text) {
         [/\b(?:TWD|NTD)\b|NT\$|新台幣|台幣/i, "TWD"],
         [/\bUSD\b|US\$|美元|美金/i, "USD"],
         [/\bJPY\b|日圓|日元|日円|円/i, "JPY"],
+        [/[¥￥][\s\d]/, s => /[\u3040-\u30ff]/.test(s) ? "JPY" : ""],
         [/\bTHB\b|泰銖|฿/i, "THB"],
         [/\bHKD\b|HK\$|港幣/i, "HKD"],
         [/\bKRW\b|韓元|₩|WON/i, "KRW"],
         [/\bEUR\b|歐元|€|\bEURO\b/i, "EUR"],
         [/\bCNY\b|\bRMB\b|人民幣|人民币/i, "CNY"]
     ];
-    for (const [re, cur] of rules) if (re.test(s)) return cur;
+    for (const [re, cur] of rules) {
+        if (!re.test(s)) continue;
+        const v = typeof cur === "function" ? cur(s) : cur;
+        if (v) return v;
+    }
     return "";
 }
 
@@ -2991,7 +3014,7 @@ function extractReceiptBreakdown(lines) {
         if (!Number.isFinite(value)) continue;
         if (/小計|subtotal/i.test(line) && result.subtotal == null) result.subtotal = Math.abs(value);
         else if (/折扣|折讓|折抵|discount|coupon/i.test(line) && result.discount == null) result.discount = Math.abs(value);
-        else if (/稅額|營業稅|tax\b|VAT/i.test(line) && result.tax == null) result.tax = Math.abs(value);
+        else if (/稅額|營業稅|消費税|税額|tax\b|VAT/i.test(line) && result.tax == null) result.tax = Math.abs(value);
         if (/(?:實付|應付|應收|總計|合計|grand\s*total|total\s*(?:due|amount)?|amount\s*due)/i.test(line)
             && !/小計|subtotal|找零|change|折扣|discount/i.test(line)) {
             if (result.amount == null || /實付|應付|grand\s*total|total\s*due/i.test(line)) result.amount = Math.abs(value);
@@ -2999,7 +3022,7 @@ function extractReceiptBreakdown(lines) {
     }
     if (result.amount == null) {
         // 若收據明確列出小計/折扣/稅額但未找到總計，不能把小計誤當成實付總額。
-        const hasBreakdownOnly = lines.some(line => /小計|subtotal|折扣|折讓|折抵|discount|coupon|稅額|營業稅|tax\b|VAT/i.test(line));
+        const hasBreakdownOnly = lines.some(line => /小計|subtotal|折扣|折讓|折抵|discount|coupon|稅額|營業稅|消費税|税額|tax\b|VAT/i.test(line));
         if (!hasBreakdownOnly) result.amount = extractReceiptTotal(lines, lines.join("\n"));
         else result.amountWarnings.push("未能可靠辨識實付總額，請手動輸入並核對收據。");
     }
@@ -3028,6 +3051,40 @@ function extractReceiptItems(lines, merchant, invoiceNo) {
     return [...new Set(out)];
 }
 
+// 品項＋金額：一行裡「文字…金額」，或「品名」下一行才是金額，都視為一個品項。
+function extractReceiptLineItems(lines) {
+    const skip = /總計|合計|應付|實付|應收|小計|稅|折扣|折讓|找零|現金|信用卡|刷卡|悠遊|統編|電話|地址|日期|時間|發票|載具|交易|收銀|機號|序號|會員|點數|找贖|invoice|total|subtotal|amount|tax|discount|change|cash|card|visa|master|tel\b|date|time|合計点数|お預|お釣|釣銭|税|対象|領収|ポイント/i;
+    const dateLike = /\d{2,4}\s*[\/\-.年]\s*\d{1,2}\s*[\/\-.月]\s*\d{1,2}|\d{1,2}:\d{2}/;
+    const priceRe = /(?:NT\$|US\$|HK\$|[¥￥€₩$])?\s*(\d{1,3}(?:[,，]\d{3})+|\d+)(?:\.(\d{1,2}))?\s*(?:TX|T|X|\*|円|元)?\s*$/i;
+    const letters = s => (String(s).match(/[぀-ヿ一-鿿A-Za-z가-힯]/g) || []).length;
+    const tidyName = s => String(s)
+        .replace(/[@＠]\s*\d[\d,]*(?:\.\d+)?\s*$/, "")
+        .replace(/\s*[xX×＊*]\s*\d+\s*$/, "")
+        .replace(/\s+\d+\s*[個件点點本杯份]?\s*$/, "")
+        .replace(/[\s.:：·…\-_=]+$/, "")
+        .trim();
+    const out = [];
+    let pendingName = "";
+    for (const raw of lines) {
+        const line = String(raw || "").trim();
+        if (!line) continue;
+        if (skip.test(line) || dateLike.test(line)) { pendingName = ""; continue; }
+        const m = line.match(priceRe);
+        if (!m) {
+            pendingName = letters(line) >= 2 && line.length <= 40 ? line : "";
+            continue;
+        }
+        const price = Number(m[1].replace(/[,，]/g, "") + (m[2] ? `.${m[2]}` : ""));
+        let name = tidyName(line.slice(0, m.index));
+        if (letters(name) < 2) name = tidyName(pendingName);
+        pendingName = "";
+        if (letters(name) < 2 || !(price > 0) || price > 10000000) continue;
+        out.push({ name: name.slice(0, 60), price });
+        if (out.length >= 40) break;
+    }
+    return out;
+}
+
 function scoreOcrText(text) {
     const s = cleanOcrText(text);
     const lines = s.split("\n");
@@ -3045,9 +3102,10 @@ function parseReceiptOcr(text) {
     const currency = detectReceiptCurrency(cleaned);
     const breakdown = extractReceiptBreakdown(lines);
     const total = breakdown.amount;
-    const items = extractReceiptItems(lines, merchant, invoiceNo);
+    const lineItems = extractReceiptLineItems(lines.filter(l => l !== merchant));
+    const items = lineItems.length ? lineItems.map(x => x.name).slice(0, 8) : extractReceiptItems(lines, merchant, invoiceNo);
     return {
-        merchant, invoiceNo, date, currency, amount: total,
+        merchant, invoiceNo, date, currency, amount: total, lineItems,
         subtotal: breakdown.subtotal, discount: breakdown.discount, tax: breakdown.tax,
         amountWarnings: breakdown.amountWarnings,
         items, recognizedAt: new Date().toISOString(),
@@ -3085,7 +3143,18 @@ function renderReceiptOcrResult() {
         warning.textContent = messages.join(" ");
         warning.classList.toggle("hidden", !messages.length);
     }
-    if (Array.isArray(receiptOcrMeta.items) && receiptOcrMeta.items.length) {
+    const lineItems = Array.isArray(receiptOcrMeta.lineItems) ? receiptOcrMeta.lineItems : [];
+    const itemBtn = document.getElementById("applyReceiptItemsBtn");
+    if (itemBtn) {
+        itemBtn.classList.toggle("hidden", !lineItems.length);
+        itemBtn.textContent = `套用並按品項分攤（${lineItems.length} 項）`;
+    }
+    if (lineItems.length) {
+        items.classList.remove("hidden");
+        const sum = lineItems.reduce((a, x) => a + x.price, 0);
+        items.innerHTML = `<div class="font-bold text-gray-600 dark:text-gray-300 mb-1">辨識到 ${lineItems.length} 個品項，合計 ${sum.toLocaleString()}</div>`
+            + lineItems.map(x => `<div class="flex justify-between gap-2"><span class="truncate">${escapeHtml(x.name)}</span><span class="font-mono">${x.price.toLocaleString()}</span></div>`).join("");
+    } else if (Array.isArray(receiptOcrMeta.items) && receiptOcrMeta.items.length) {
         items.classList.remove("hidden");
         items.innerHTML = `<span class="font-bold text-gray-600 dark:text-gray-300">可能品項：</span>${receiptOcrMeta.items.map(escapeHtml).join("、")}`;
     } else {
@@ -3399,6 +3468,11 @@ const ocrBatchChangeHandler = async (e) => {
 ["ocrReceiptInput", "ocrReceiptGalleryInput"].forEach(id => { const el = document.getElementById(id); if (el) el.onchange = ocrBatchChangeHandler; });
 document.getElementById("applyReceiptOcrBtn")?.addEventListener("click", () => applyReceiptOcrMeta(true));
 document.getElementById("applyReceiptOcrBlankBtn")?.addEventListener("click", () => applyReceiptOcrMeta(false));
+document.getElementById("applyReceiptItemsBtn")?.addEventListener("click", () => {
+    const lineItems = Array.isArray(receiptOcrMeta?.lineItems) ? receiptOcrMeta.lineItems.map(x => ({ ...x })) : [];
+    if (applyReceiptOcrMeta(true) === false) return;
+    v7StartItemSplit(lineItems);
+});
 document.getElementById("voiceInputBtn").onclick = handleVoice;
 
 // ==========================================
@@ -5570,6 +5644,11 @@ function normalizeRecord(r) {
     } else out.receiptOcr = null;
     out.splitMode = ["equal","custom","ratio","percent"].includes(out.splitMode) ? out.splitMode : null;
     out.splitMembers = Array.isArray(out.splitMembers) ? out.splitMembers : [];
+    out.splitItems = Array.isArray(out.splitItems) ? out.splitItems.slice(0, 60).map(x => ({
+        name: String(x?.name || "").trim().slice(0, 80),
+        price: Math.max(0, finiteNumber(x?.price, 0)),
+        members: Array.isArray(x?.members) ? x.members.map(m => String(m || "").trim()).filter(Boolean).slice(0, 50) : []
+    })).filter(x => x.price > 0 && x.members.length) : [];
     out.splitValues = out.splitValues && typeof out.splitValues === "object" && !Array.isArray(out.splitValues) ? out.splitValues : {};
     out.shares = Object.entries(parseShares(out)).map(([member, amount]) => ({ member, amount: Math.round(amount) }));
     out.payers = Object.entries(parsePayers(out)).map(([member, amount]) => ({ member, amount: Math.round(amount) }));
@@ -5736,12 +5815,17 @@ function getSplitRate(){
     return Math.max(0,finiteNumber(exchangeRates[cur],1));
 }
 function convertSplitRowsToTwd(rows,total){
-    const rate=getSplitRate(), out=rows.filter(x=>x.member&&x.amount>0).map(x=>({member:String(x.member),amount:Math.floor(x.amount*rate)}));
-    if(!out.length) return [];
-    const assigned=out.reduce((a,x)=>a+x.amount,0), remainder=Math.round(total)-assigned;
-    out[out.length-1].amount+=remainder;
-    if(out[out.length-1].amount<0) throw new Error("分攤換算結果異常，請重新確認金額與匯率");
-    return out.filter(x=>x.amount>0);
+    // 依比例換算成台幣後用「最大餘數法」分配進位，避免差額全部落在最後一人身上。
+    const rate=getSplitRate(), valid=rows.filter(x=>x.member&&x.amount>0);
+    if(!valid.length) return [];
+    const target=Math.round(total), exactSum=valid.reduce((a,x)=>a+x.amount*rate,0);
+    const scale=exactSum>0?target/exactSum:0;
+    const out=valid.map(x=>{const exact=x.amount*rate*scale;return{member:String(x.member),amount:Math.floor(exact),frac:exact-Math.floor(exact)};});
+    let remainder=target-out.reduce((a,x)=>a+x.amount,0);
+    [...out].sort((a,b)=>b.frac-a.frac).forEach(x=>{if(remainder>0){x.amount+=1;remainder--;}});
+    if(remainder!==0) out[out.length-1].amount+=remainder;
+    if(out.some(x=>x.amount<0)) throw new Error("分攤換算結果異常，請重新確認金額與匯率");
+    return out.map(({member,amount})=>({member,amount})).filter(x=>x.amount>0);
 }
 
 function renderSplitInputs() {
@@ -5824,6 +5908,8 @@ function setSplitMode(mode) {
     });
     // 非均分時自動展開分攤區，避免金額對不上卻看不到原因。
     if (mode !== "equal") v7SetDisclosure("splitPanel", true);
+    document.querySelectorAll(".custom-split-input").forEach(i => { const lock = mode === "custom" && v7ItemSplit.active; i.readOnly = lock; i.classList.toggle("v7-locked", lock); });
+    if (mode === "custom") v7RecalcItemSplit();
     updateSplitStatus(); updateEqualPerPersonPreview(); v7UpdateSplitSummary();
 }
 window.setSplitMode = setSplitMode;
@@ -5908,6 +5994,7 @@ function restoreSplitInputsForRecord(r){
         } else if (savedMode === "custom") {
             const cur=document.getElementById("customSplitCurrency"); if(cur) cur.value=savedValues.currency === "TWD" ? "TWD" : "auto";
             document.querySelectorAll(".custom-split-input").forEach(i=>{i.value=Object.prototype.hasOwnProperty.call(savedValues,i.dataset.member)?String(savedValues[i.dataset.member]):Object.prototype.hasOwnProperty.call(shares,i.dataset.member)?String(Math.round(shares[i.dataset.member])):"";});
+            if (Array.isArray(r?.splitItems) && r.splitItems.length) v7LoadItemSplit(r.splitItems);
         } else {
             const cls=savedMode === "ratio" ? ".ratio-split-input" : ".percent-split-input";
             document.querySelectorAll(cls).forEach(i=>{i.value=Object.prototype.hasOwnProperty.call(savedValues,i.dataset.member)?String(savedValues[i.dataset.member]):"";});
@@ -6003,6 +6090,7 @@ async function saveRecordImpl() {
         payers, shares, splitMembers: shares.map(x => `${x.member}:${x.amount}`),
         splitMode: (type === "expense" || type === "settlement") ? currentSplitMode : null,
         splitValues: (type === "expense" || type === "settlement") ? captureSplitValues() : {},
+        splitItems: type === "expense" && currentSplitMode === "custom" ? v7GetItemSplitForSave() : [],
         receipt: uploadedReceiptBase64 && String(uploadedReceiptBase64).startsWith("data:image/") ? uploadedReceiptBase64 : "", receiptUrl: uploadedReceiptBase64 ? (editingReceiptUrl || "") : "", receiptStoragePath: editingReceiptStoragePath || "", _previousReceiptStoragePath: editingReceiptStoragePath || editingReceiptStoragePathPendingDelete || "", receiptOcr: receiptOcrMeta ? { ...receiptOcrMeta, items: Array.isArray(receiptOcrMeta.items) ? receiptOcrMeta.items.slice(0, 8) : [] } : null, deleted: false, updatedAt: new Date().toISOString()
     });
     if (isFirestoreMode() && getFirebaseUser()) record = markFirestoreRecordVersion(record, true);
@@ -7727,6 +7815,7 @@ document.addEventListener("click", e => {
     if (panel) v7SetDisclosure(btn.dataset.disclosure, panel.classList.contains("hidden"));
 });
 function v7AfterFormReset() {
+    v7ClearItemSplit(true);
     if (typeof setSplitMode === "function") setSplitMode("equal");
     ["splitPanel", "datePanel", "morePanel"].forEach(id => v7SetDisclosure(id, false));
     v7RefreshFormChips();
@@ -7789,7 +7878,7 @@ function v7UpdateDateSummary() {
 function v7UpdateSplitSummary() {
     const el = document.getElementById("splitSummaryText");
     if (!el) return;
-    if (currentSplitMode !== "equal") { el.textContent = { custom: "按金額", ratio: "按比例", percent: "按百分比" }[currentSplitMode] || "自訂"; return; }
+    if (currentSplitMode !== "equal") { el.textContent = currentSplitMode === "custom" && v7ItemSplit.active ? `按品項 · ${v7ItemSplit.items.filter(x => x.price > 0).length} 項` : ({ custom: "按金額", ratio: "按比例", percent: "按百分比" }[currentSplitMode] || "自訂"); return; }
     const n = document.querySelectorAll(".member-cb:checked").length;
     let total = 0;
     try { total = Math.round(finiteNumber(calculateTwd().twd, 0)); } catch (_) {}
@@ -7815,6 +7904,7 @@ function v7UpdateRateHint() {
     el.textContent = rate > 0 ? `匯率 ${rate.toFixed(cur === "JPY" || cur === "KRW" ? 4 : 2)}` : "尚未取得匯率";
 }
 function v7UpdateFormSummaries() {
+    v7RecalcItemSplit();
     v7UpdateRateHint(); v7UpdateSplitSummary(); v7UpdateMoreSummary(); v7RefreshFormChips();
 }
 async function v7PickCurrency() {
@@ -7905,7 +7995,172 @@ async function v7HistoryChipClick(kind) {
     }
 }
 
+// ===== 按品項分攤 =====
+// 每一項指定給一個或多人，該項金額由這些人均分；品項合計與總額的差（稅、服務費、折扣）按各人比例分攤。
+// 結果寫進「按金額」的各人欄位（原幣別），儲存流程不變。
+var v7ItemSplit = { active: false, items: [] };
+var v7ItemSplitBusy = false;
+function v7SplitMembersDefault() {
+    const checked = Array.from(document.querySelectorAll(".member-cb:checked")).map(c => String(c.value));
+    const list = checked.length ? checked : (Array.isArray(members) ? members.slice() : []);
+    return list.length ? list : ["我"];
+}
+function v7StartItemSplit(lineItems) {
+    if (document.getElementById("type")?.value !== "expense") setRecordType("expense");
+    const defaults = v7SplitMembersDefault();
+    const items = (Array.isArray(lineItems) ? lineItems : []).map(x => ({ name: String(x.name || ""), price: Math.max(0, finiteNumber(x.price, 0)), members: defaults.slice() }));
+    v7ItemSplit = { active: true, items: items.length ? items : [{ name: "", price: 0, members: defaults.slice() }] };
+    setSplitMode("custom");
+    const cur = document.getElementById("customSplitCurrency"); if (cur) cur.value = "auto";
+    v7RenderItemSplit();
+    v7RecalcItemSplit();
+    v7SetDisclosure("splitPanel", true);
+    setTimeout(() => document.getElementById("itemSplitBox")?.scrollIntoView({ block: "center", behavior: "smooth" }), 50);
+}
+function v7LoadItemSplit(saved) {
+    const valid = new Set(Array.isArray(members) ? members : []);
+    v7ItemSplit = {
+        active: true,
+        items: saved.map(x => ({ name: String(x.name || ""), price: Math.max(0, finiteNumber(x.price, 0)), members: (x.members || []).filter(m => valid.has(m)) }))
+            .map(x => ({ ...x, members: x.members.length ? x.members : v7SplitMembersDefault() }))
+    };
+    v7RenderItemSplit();
+    v7RecalcItemSplit();
+}
+function v7ClearItemSplit(silent = false) {
+    v7ItemSplit = { active: false, items: [] };
+    document.querySelectorAll(".custom-split-input").forEach(i => { i.readOnly = false; i.classList.remove("v7-locked"); });
+    v7RenderItemSplit();
+    if (!silent) updateSplitStatus();
+}
+function v7GetItemSplitForSave() {
+    if (!v7ItemSplit.active) return [];
+    return v7ItemSplit.items.filter(x => x.price > 0 && x.members.length).map(x => ({ name: x.name.trim(), price: x.price, members: x.members.slice() }));
+}
+function v7RenderItemSplit() {
+    const box = document.getElementById("itemSplitBox"), list = document.getElementById("itemSplitList"), openBtn = document.getElementById("itemSplitOpenBtn");
+    if (!box || !list) return;
+    box.classList.toggle("hidden", !v7ItemSplit.active);
+    openBtn?.classList.toggle("hidden", v7ItemSplit.active);
+    if (!v7ItemSplit.active) { list.innerHTML = ""; return; }
+    const people = Array.isArray(members) && members.length ? members : ["我"];
+    list.innerHTML = v7ItemSplit.items.map((it, idx) => `
+        <div class="v7-item-row" data-item="${idx}">
+            <div class="flex gap-2 items-center">
+                <input type="text" data-f="name" value="${escapeHtml(it.name)}" placeholder="品名" aria-label="第 ${idx + 1} 項品名" class="v7-input v7-input-sm flex-1 min-w-0">
+                <input type="text" inputmode="decimal" data-f="price" value="${it.price ? escapeHtml(String(it.price)) : ""}" placeholder="金額" aria-label="第 ${idx + 1} 項金額" class="v7-input v7-input-sm v7-num-input v7-item-price">
+                <button type="button" data-act="remove" class="v7-icon-btn v7-item-remove" aria-label="刪除第 ${idx + 1} 項"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+            </div>
+            <div class="v7-item-members" role="group" aria-label="第 ${idx + 1} 項由誰分攤">
+                ${people.map(m => `<button type="button" data-act="member" data-member="${escapeHtml(m)}" aria-pressed="${it.members.includes(m) ? "true" : "false"}" class="v7-mchip v7-hue-${v7MemberHue(m)}">${escapeHtml(m)}</button>`).join("")}
+                <button type="button" data-act="all" class="v7-link-btn is-muted">全部</button>
+            </div>
+        </div>`).join("");
+}
+function v7RecalcItemSplit() {
+    if (!v7ItemSplit.active || v7ItemSplitBusy || currentSplitMode !== "custom") return;
+    v7ItemSplitBusy = true;
+    try {
+        const cur = document.getElementById("currency")?.value || "TWD";
+        const decimals = ["JPY", "KRW", "TWD"].includes(cur) ? 0 : 2;
+        const round = v => Math.round(v * 10 ** decimals) / 10 ** decimals;
+        const fmt = v => v.toLocaleString(undefined, { maximumFractionDigits: 2 });
+        const valid = v7ItemSplit.items.filter(x => x.price > 0 && x.members.length);
+        const itemsSum = valid.reduce((a, x) => a + x.price, 0);
+        const amountInput = document.getElementById("originalAmount");
+        let total = 0;
+        try { total = evaluateMathInput(amountInput?.value || ""); } catch (_) { total = 0; }
+        let filledTotal = false;
+        const autoStillOurs = v7ItemSplit.autoTotal != null && amountInput && amountInput.value === v7ItemSplit.autoTotal;
+        if ((!(total > 0) || autoStillOurs) && itemsSum > 0 && amountInput) {
+            amountInput.value = String(round(itemsSum));
+            v7ItemSplit.autoTotal = amountInput.value;
+            total = round(itemsSum);
+            filledTotal = true;
+        } else if (!autoStillOurs) {
+            v7ItemSplit.autoTotal = null;
+        }
+        const raw = {};
+        valid.forEach(x => x.members.forEach(m => { raw[m] = (raw[m] || 0) + x.price / x.members.length; }));
+        const scale = itemsSum > 0 && total > 0 ? total / itemsSum : 0;
+        const shares = {};
+        Object.entries(raw).forEach(([m, v]) => { shares[m] = round(v * scale); });
+        const names = Object.keys(shares);
+        if (names.length && total > 0) {
+            const diff = Math.round((total - names.reduce((a, m) => a + shares[m], 0)) * 100) / 100;
+            const biggest = names.reduce((a, m) => (shares[m] > shares[a] ? m : a), names[0]);
+            shares[biggest] = Math.round((shares[biggest] + diff) * 100) / 100;
+        }
+        const curSel = document.getElementById("customSplitCurrency"); if (curSel) curSel.value = "auto";
+        document.querySelectorAll(".custom-split-input").forEach(i => {
+            const m = String(i.dataset.member || "");
+            i.value = shares[m] > 0 ? String(shares[m]) : "";
+            i.readOnly = true;
+            i.classList.add("v7-locked");
+        });
+        const note = document.getElementById("itemSplitNote");
+        if (note) {
+            const gap = round(total - itemsSum);
+            const perPerson = names.map(m => `${m} ${fmt(shares[m])}`).join("、");
+            let text = itemsSum > 0 ? `品項合計 ${fmt(itemsSum)}` : "請輸入各品項金額";
+            if (itemsSum > 0 && filledTotal) text += "，已作為總金額";
+            else if (itemsSum > 0 && Math.abs(gap) >= 0.01) text += `，與總額差 ${gap > 0 ? "+" : ""}${fmt(gap)}（稅、服務費或折扣），已按各人比例分攤`;
+            else if (itemsSum > 0) text += "，與總額相符";
+            if (perPerson) text += `。每人：${perPerson}`;
+            note.textContent = text;
+        }
+        updateSplitStatus();
+        if (filledTotal) updateTwdPreview();
+        v7UpdateSplitSummary();
+    } finally {
+        v7ItemSplitBusy = false;
+    }
+}
+function v7BindItemSplit() {
+    const list = document.getElementById("itemSplitList");
+    if (!list || list.dataset.v7Bound) return;
+    list.dataset.v7Bound = "1";
+    list.addEventListener("input", e => {
+        const row = e.target.closest("[data-item]"); if (!row) return;
+        const it = v7ItemSplit.items[Number(row.dataset.item)]; if (!it) return;
+        if (e.target.dataset.f === "name") it.name = e.target.value;
+        if (e.target.dataset.f === "price") { let v = 0; try { v = evaluateMathInput(e.target.value); } catch (_) {} it.price = Math.max(0, finiteNumber(v, 0)); v7RecalcItemSplit(); }
+    });
+    list.addEventListener("click", e => {
+        const btn = e.target.closest("[data-act]"); const row = e.target.closest("[data-item]");
+        if (!btn || !row) return;
+        const idx = Number(row.dataset.item), it = v7ItemSplit.items[idx]; if (!it) return;
+        if (btn.dataset.act === "remove") {
+            v7ItemSplit.items.splice(idx, 1);
+            if (!v7ItemSplit.items.length) v7ItemSplit.items.push({ name: "", price: 0, members: v7SplitMembersDefault() });
+            v7RenderItemSplit();
+        } else if (btn.dataset.act === "all") {
+            it.members = (Array.isArray(members) && members.length ? members : ["我"]).slice();
+            v7RenderItemSplit();
+        } else if (btn.dataset.act === "member") {
+            const m = btn.dataset.member;
+            if (it.members.includes(m)) {
+                if (it.members.length === 1) return showToast("每一項至少要有一個人分攤", "info");
+                it.members = it.members.filter(x => x !== m);
+            } else it.members.push(m);
+            btn.setAttribute("aria-pressed", it.members.includes(m) ? "true" : "false");
+        }
+        v7RecalcItemSplit();
+    });
+    document.getElementById("itemSplitAddBtn")?.addEventListener("click", () => {
+        v7ItemSplit.items.push({ name: "", price: 0, members: v7SplitMembersDefault() });
+        v7RenderItemSplit();
+        list.querySelector(`[data-item="${v7ItemSplit.items.length - 1}"] input[data-f="name"]`)?.focus();
+    });
+    document.getElementById("itemSplitOpenBtn")?.addEventListener("click", () => v7StartItemSplit([]));
+    document.getElementById("itemSplitClearBtn")?.addEventListener("click", () => { v7ClearItemSplit(); showToast("已改回手動輸入各人金額", "info"); });
+    // 成員名單重畫時，品項的人員按鈕跟著更新
+    const customBox = document.getElementById("customMembersList");
+    if (customBox) new MutationObserver(() => { if (v7ItemSplit.active) { v7RenderItemSplit(); v7RecalcItemSplit(); } }).observe(customBox, { childList: true });
+}
+
 function v7InitUi() {
+    v7BindItemSplit();
     const dateInput = document.getElementById("date");
     if (dateInput && !dateInput.value) dateInput.value = getTodayString();
     v7BindChipBox("category", "categoryChips");
