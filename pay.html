@@ -3197,7 +3197,9 @@ function applyReceiptOcrMeta(force = true) {
             }
         }
     }
-    if (receiptOcrMeta.merchant && title && (force || !String(title.value || "").trim())) title.value = receiptOcrMeta.merchant;
+    const itemTitle = v7TitleFromItems((Array.isArray(receiptOcrMeta.lineItems) ? receiptOcrMeta.lineItems : []).map(x => x.name));
+    const newTitle = itemTitle || receiptOcrMeta.merchant || "";
+    if (newTitle && title && (force || !String(title.value || "").trim())) { title.value = newTitle; v7AutoTitle = newTitle; }
     if (receiptOcrMeta.amount != null && amount && (force || !evaluateMathInput(amount.value || ""))) {
         amount.value = String(receiptOcrMeta.amount);
         amount.dispatchEvent(new Event("input"));
@@ -7105,7 +7107,10 @@ window.openRecordDetail = function(id) {
     const payerText = people(payerMap) || escapeHtml(r.payer || "—");
     const shareText = people(shareMap);
     const receipt = (r.receipt || r.receiptUrl) ? `<button type="button" onclick="openRecordReceipt('${jsAttr(r.id)}')" class="v7-link-btn">查看收據照片</button>` : "";
-    const ocr = r.receiptOcr ? [r.receiptOcr.merchant, r.receiptOcr.invoiceNo, r.receiptOcr.date, r.receiptOcr.currency, r.receiptOcr.amount ? `$${r.receiptOcr.amount}` : ""].filter(Boolean).map(escapeHtml).join(" · ") : "";
+    const itemRows = Array.isArray(r.splitItems) && r.splitItems.length
+        ? r.splitItems.map(x => `<div class="flex justify-between gap-3"><span class="text-left">${escapeHtml(x.name || "未命名")}<span class="v7-meta"> · ${escapeHtml(x.members.join("、"))}</span></span><span class="font-mono">${Number(x.price).toLocaleString()}</span></div>`).join("")
+        : (Array.isArray(r.receiptOcr?.items) && r.receiptOcr.items.length ? escapeHtml(r.receiptOcr.items.join("、")) : "");
+    const ocr = r.receiptOcr ? [r.receiptOcr.merchant, r.receiptOcr.invoiceNo, r.receiptOcr.date, r.receiptOcr.currency, r.receiptOcr.amount ? Number(r.receiptOcr.amount).toLocaleString() : ""].filter(Boolean).map(escapeHtml).join(" · ") : "";
     const twd = Math.round(getChartTwdAmount(r)).toLocaleString();
     const orig = v7OrigText(r);
     const rate = Number(r.rate);
@@ -7116,7 +7121,7 @@ window.openRecordDetail = function(id) {
             <div class="v7-detail-amt v7-type-${escapeHtml(r.type || "expense")}">${r.type === "income" ? "+" : ""}NT$ ${twd}</div>
             ${orig ? `<div class="v7-meta">${escapeHtml(orig)}${rate > 0 && rate !== 1 ? ` · 匯率 ${escapeHtml(String(rate))}` : ""}</div>` : ""}
         </div>
-        <div class="v7-list v7-list-flush v7-detail-list">${row("日期", escapeHtml(v7DayLabel(r.date)))}${row(r.type === "income" ? "收入來源" : "付款人", payerText)}${shareText ? row("分攤", shareText) : ""}${r.type === "expense" && splitLabel ? row("分攤方式", splitLabel) : ""}${receipt ? row("收據", receipt) : ""}${ocr ? row("收據辨識", ocr) : ""}</div>`;
+        <div class="v7-list v7-list-flush v7-detail-list">${row("日期", escapeHtml(v7DayLabel(r.date)))}${row(r.type === "income" ? "收入來源" : "付款人", payerText)}${shareText ? row("分攤", shareText) : ""}${r.type === "expense" && splitLabel ? row("分攤方式", splitLabel) : ""}${receipt ? row("收據", receipt) : ""}${itemRows ? `<div class="v7-kv-block"><div class="v7-label pb-1">品項</div><div class="space-y-1 text-sm">${itemRows}</div></div>` : ""}${ocr ? row("收據辨識", ocr) : ""}</div>`;
     const edit = document.getElementById("detailEditBtn"), dup = document.getElementById("detailDuplicateBtn");
     if (edit) edit.onclick = () => { closeRecordDetail(); startEditRecord(id); };
     if (dup) dup.onclick = () => { closeRecordDetail(); duplicateRecordToForm(id); };
@@ -7777,6 +7782,24 @@ function v7ApplyHues() {
     tagHue("memberTagList", v7MemberHue);
     tagHue("categoryTagList", v7CategoryHue);
 }
+// 品項名稱組成「項目」：全部放得下就全列，太長就列前幾項再加「等 N 項」。
+var v7AutoTitle = "";
+function v7TitleFromItems(names) {
+    const list = (names || []).map(n => String(n || "").trim()).filter(Boolean);
+    if (!list.length) return "";
+    const all = list.join("、");
+    if (all.length <= 40) return all;
+    const picked = [];
+    for (const n of list) { if ([...picked, n].join("、").length > 28) break; picked.push(n); }
+    if (!picked.length) picked.push(list[0].slice(0, 28));
+    return `${picked.join("、")} 等 ${list.length} 項`;
+}
+function v7SyncTitleWithItems() {
+    const t = document.getElementById("title");
+    if (!t || !v7AutoTitle || t.value !== v7AutoTitle) return;
+    const next = v7TitleFromItems(v7ItemSplit.items.filter(x => x.name.trim()).map(x => x.name));
+    if (next) { t.value = next; v7AutoTitle = next; }
+}
 function v7OrigText(r) {
     const sym = { TWD: "NT$", JPY: "¥", USD: "US$", EUR: "€", KRW: "₩", THB: "฿", HKD: "HK$", CNY: "CN¥" };
     const c = String(r?.currency || "TWD").toUpperCase();
@@ -7815,6 +7838,7 @@ document.addEventListener("click", e => {
     if (panel) v7SetDisclosure(btn.dataset.disclosure, panel.classList.contains("hidden"));
 });
 function v7AfterFormReset() {
+    v7AutoTitle = "";
     v7ClearItemSplit(true);
     if (typeof setSplitMode === "function") setSplitMode("equal");
     ["splitPanel", "datePanel", "morePanel"].forEach(id => v7SetDisclosure(id, false));
@@ -8123,7 +8147,7 @@ function v7BindItemSplit() {
     list.addEventListener("input", e => {
         const row = e.target.closest("[data-item]"); if (!row) return;
         const it = v7ItemSplit.items[Number(row.dataset.item)]; if (!it) return;
-        if (e.target.dataset.f === "name") it.name = e.target.value;
+        if (e.target.dataset.f === "name") { it.name = e.target.value; v7SyncTitleWithItems(); }
         if (e.target.dataset.f === "price") { let v = 0; try { v = evaluateMathInput(e.target.value); } catch (_) {} it.price = Math.max(0, finiteNumber(v, 0)); v7RecalcItemSplit(); }
     });
     list.addEventListener("click", e => {
@@ -8134,6 +8158,7 @@ function v7BindItemSplit() {
             v7ItemSplit.items.splice(idx, 1);
             if (!v7ItemSplit.items.length) v7ItemSplit.items.push({ name: "", price: 0, members: v7SplitMembersDefault() });
             v7RenderItemSplit();
+            v7SyncTitleWithItems();
         } else if (btn.dataset.act === "all") {
             it.members = (Array.isArray(members) && members.length ? members : ["我"]).slice();
             v7RenderItemSplit();
