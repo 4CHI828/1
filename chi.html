@@ -875,7 +875,7 @@
       </div>
 
       <div class="nav-right">
-        <button class="btn-icon" id="btnRefresh" type="button" title="重新整理" aria-label="重新整理">
+        <button class="btn-icon" id="btnRefresh" type="button" title="強制重新整理（略過快取）" aria-label="強制重新整理">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
         </button>
         <button class="btn-icon" id="btnNewTab" type="button" title="在新分頁開啟目前內容" aria-label="在新分頁開啟目前內容">
@@ -1087,9 +1087,21 @@
       startLoading();
       hideFrameFallback();
       if (isPicUrl(currentIframeUrl)) armPicWatchdog();
-      try {
-        iframe.contentWindow.location.reload(); // 同網域：保留 iframe 內的頁面位置
-      } catch (e) {
+      // 強制重新整理：先略過快取重新抓一次網頁，再重新載入，確保拿到伺服器上的最新版
+      let url;
+      try { url = new URL(getFrameUrl() || currentIframeUrl, location.href); } catch (e) { url = null; }
+      if (url && url.origin === location.origin) {
+        fetch(url.href, { cache: 'reload', credentials: 'same-origin' })
+          .catch(() => {})
+          .finally(() => {
+            try { iframe.contentWindow.location.reload(); } // 同網域：保留 iframe 內的頁面位置
+            catch (e) { iframe.src = url.href; }
+          });
+      } else if (url) {
+        // 跨網域讀不到快取，就在網址加上時間參數，讓瀏覽器一定重新下載
+        url.searchParams.set('_r', Date.now());
+        iframe.src = url.href;
+      } else {
         iframe.src = currentIframeUrl;
       }
     }
