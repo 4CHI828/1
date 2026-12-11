@@ -96,6 +96,13 @@ footer{color:var(--soft);font-size:14px}
 .tools h2{margin:0 0 4px;font-size:clamp(22px,2.6vw,28px)}
 .tools .sub{color:var(--soft);margin:0 0 12px;font-size:14px}
 .tcard{background:var(--card);border-radius:14px;padding:20px 22px;border:2px dashed var(--line)}
+.tcard>summary{list-style:none;display:flex;align-items:center;gap:12px;min-height:44px;cursor:pointer;border-radius:10px}
+.tcard>summary::-webkit-details-marker{display:none}
+.tcard>summary h2{margin:0}
+.tcard>summary:focus-visible{outline:3px solid var(--yel);outline-offset:4px}
+.tcard:not([open])>summary .chev{transform:rotate(-90deg)}
+.tcard[open]>summary{margin-bottom:10px}
+.lhead{justify-content:flex-end}
 .todo{list-style:none;margin:0;padding:0;display:grid;gap:4px}
 .todo li{display:flex;align-items:center;gap:10px;min-height:40px}
 .todo li.done span{text-decoration:line-through;color:var(--soft)}
@@ -142,20 +149,20 @@ footer{color:var(--soft);font-size:14px}
 <main id="days"></main>
 <section class="band"><div class="wrap grid" id="extra"></div></section>
 <section class="tools" id="tools">
-  <div class="tcard">
-    <h2>✅ 行前待辦清單</h2>
+  <details class="tcard" data-k="todo" open>
+    <summary><h2>✅ 行前待辦清單</h2><span class="chev" aria-hidden="true"></span></summary>
     <p class="sub">打勾後畫橫線，紀錄存在這台裝置的瀏覽器裡。可以自己加項目。</p>
     <ul class="todo" id="todo"></ul>
     <div class="row"><input id="todoIn" placeholder="新增待辦，例如：預約燒肉店" aria-label="新增待辦" style="flex:1 1 220px"><button class="btn" id="todoAdd" type="button">新增</button></div>
-  </div>
-  <div class="tcard">
-    <h2>💰 預算參考（每人）</h2>
+  </details>
+  <details class="tcard" data-k="bud" open>
+    <summary><h2>💰 預算參考（每人）</h2><span class="chev" aria-hidden="true"></span></summary>
     <p class="sub">兩人同房、住商務旅館的估算。日圓換台幣用下面記帳本的匯率，匯率一變就會自動重算。</p>
     <table class="bud" id="bud"></table>
-  </div>
-  <div class="tcard">
+  </details>
+  <details class="tcard" data-k="led" open>
+    <summary><h2>💰 互動記帳本（自動抓取當日即時匯率）</h2><span class="chev" aria-hidden="true"></span></summary>
     <div class="lhead">
-      <h2>💰 互動記帳本（自動抓取當日即時匯率）</h2>
       <div class="act">
         <button class="btn g" id="lcsv" type="button">📊 匯出試算表 (CSV)</button>
         <button class="btn s" id="ltxt" type="button">📄 匯出文字檔 (TXT)</button>
@@ -175,10 +182,10 @@ footer{color:var(--soft);font-size:14px}
     <table class="ltab" id="ltab"></table>
     <div class="ltot"><span class="j" id="ltj">日圓總計：0 JPY</span><span class="t" id="ltt">折合台幣：約 NT$ 0</span></div>
     <div class="src">匯率來源：<a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>，抓不到時改用 jsDelivr 上的 currency-api；兩個都失敗就用上次的匯率，也可以自己輸入。</div>
-  </div>
+  </details>
 </section>
 
-<footer class="band"><div class="wrap">餐廳營業時間取自地圖資料，出發前請再確認。打勾和摺疊的紀錄只存在你目前這台裝置的瀏覽器裡。景點時間是 2026 年 12 月查的官方或旅遊網站資料，出發前請再確認。交通時間多為大約，機票確定後用轉乘 App 對照班次。<div class="upd">網頁更新時間：2026-12-11 19:10</div></div></footer>
+<footer class="band"><div class="wrap">餐廳營業時間取自地圖資料，出發前請再確認。打勾和摺疊的紀錄只存在你目前這台裝置的瀏覽器裡。景點時間是 2026 年 12 月查的官方或旅遊網站資料，出發前請再確認。交通時間多為大約，機票確定後用轉乘 App 對照班次。<div class="upd">網頁更新時間：2026-12-11 19:15</div></div></footer>
 <div class="jump" aria-label="快速捲動"><button type="button" data-j="top" title="到頂部" aria-label="到頂部">頂部</button><button type="button" data-j="mid" title="到中間" aria-label="到中間">中間</button><button type="button" data-j="bot" title="到底部" aria-label="到底部">底部</button></div>
 <script>
 {
@@ -418,6 +425,8 @@ $('lfile').addEventListener('change',async e=>{
 });
 
 function drawAll(){drawBud();drawLed()}
+const tshut=ls.get('fk-tshut',{});
+document.querySelectorAll('details.tcard').forEach(d=>{if(tshut[d.dataset.k])d.open=false;d.addEventListener('toggle',()=>{if(d.open)delete tshut[d.dataset.k];else tshut[d.dataset.k]=1;ls.set('fk-tshut',tshut)})});
 drawAll();getRate();
 })();
 </script>
