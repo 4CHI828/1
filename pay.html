@@ -3207,37 +3207,73 @@ function extractReceiptInvoiceNo(text) {
     return m ? m[0].replace(/\s+/g, "") : "";
 }
 
-function scoreReceiptLineForMerchant(line) {
+// 店名候選字串整理：去掉 OCR 雜訊符號、單獨的一個字（「< __A-ba » ~三」→「A-ba」）
+function cleanMerchantCandidate(line) {
+    return String(line || "")
+        .replace(/[^\p{L}\p{N}\s\-&'.·・]/gu, " ")
+        .split(/\s+/)
+        .filter(t => t && !(t.length === 1 && !/\d/.test(t)) && !/^[-&'.·・]+$/.test(t))
+        .join(" ")
+        .replace(/^[-&'.·・\s]+|[-&'.·・\s]+$/g, "")
+        .trim();
+}
+function scoreReceiptLineForMerchant(line, raw) {
     const s = String(line || "").trim();
+    const original = String(raw ?? line ?? "");
     if (s.length < 2 || s.length > 40) return -999;
     if (/總計|合計|應付|實付|小計|稅額|找零|發票|統編|日期|電話|地址|TEL|TOTAL|AMOUNT|INVOICE|TAX|CHANGE/i.test(s)) return -999;
     const digitCount = (s.match(/\d/g) || []).length;
     if (digitCount > Math.max(5, Math.floor(s.length * 0.35))) return -999;
-    const zh = (s.match(/[\u4e00-\u9fff]/g) || []).length;
+    const zh = (s.match(/[一-鿿]/g) || []).length;
+    const kana = (s.match(/[぀-ヿ]/g) || []).length;
     const alpha = (s.match(/[A-Za-z]/g) || []).length;
     let score = 0;
-    if (zh >= 2) score += 5;
+    if (zh + kana >= 2) score += 5;
     if (alpha >= 3) score += 3;
     if (s.length <= 24) score += 2;
-    if (/股份|有限公司|商店|超商|超級市場|餐廳|咖啡|飯店|旅館|百貨|便利商店|店|公司|MART|STORE|CAFE|HOTEL|SHOP/i.test(s)) score += 3;
+    if (/股份|有限公司|商店|超商|超級市場|餐廳|咖啡|飯店|旅館|百貨|便利商店|店|公司|MART|STORE|CAFE|HOTEL|SHOP|食堂|麵館|小吃|早餐|茶|屋|坊|館/i.test(s)) score += 3;
+    // 像品牌的英文字：A-ba、Starbucks、7-ELEVEN
+    if (/(?:^|\s)(?:[A-Z][A-Za-z]*(?:[-&'][A-Za-z0-9]+)+|[A-Z][a-z]{2,}|[A-Z0-9]{2,}-[A-Z0-9]+)(?:\s|$)/.test(s)) score += 2;
+    // 標語、網頁按鈕、選項說明不是店名
+    if (/選購|清單|購物車|訂單|結帳|明細|付款|美味|歡迎|光臨|謝謝|來自|手作|用心|品質|保證|會員|點數|優惠|活動|外帶|內用|收據|交易|電子|證明聯/.test(s)) score -= 6;
+    if (/[,，、]/.test(original) && digitCount + zh > 3) score -= 5;     // 「660CC,微糖,去冰」這種選項
+    if (/\d\s*(?:cc|CC|ml|ML|g|G|入)\b/.test(s)) score -= 3;
+    // 中文和小寫英文黏在一起（「同六mm」）、亂碼符號多，多半是辨識雜訊
+    if (/[一-鿿][a-z]|[a-z][一-鿿]/.test(s)) score -= 4;
+    if (zh + kana === 0 && !/[A-Z]/.test(s)) score -= 3;            // 全小寫英文（「gexarsh」）多半是 Logo 辨識出的雜訊
+    const junk = (original.match(/[^\p{L}\p{N}\s\-&'.·・()（）]/gu) || []).length;
+    if (junk >= 3) score -= Math.min(4, junk - 2);
     return score;
 }
 
 function extractReceiptMerchant(lines) {
-    const candidates = lines.slice(0, 12).map((line, idx) => ({ line: String(line).trim(), idx, score: scoreReceiptLineForMerchant(line) }))
+    return extractReceiptMerchantScored(lines).merchant;
+}
+function extractReceiptMerchantScored(lines) {
+    const itemLike = /\S\s+(?:x\s*\d+\s*)?(?:NT\$|US\$|HK\$|[¥$€₩฿])?\s*\d[\d,]*(?:\.\d{1,2})?\s*(?:元|円|TX|X)?$/i;
+    // 店名一定在第一個品項之前；只看收據上方
+    let end = Math.min(lines.length, 12);
+    const firstItem = lines.findIndex((l, i) => i > 0 && itemLike.test(String(l)) && !/\d{1,2}:\d{2}|\d{2,4}[\/\-.年]\d{1,2}/.test(l));
+    if (firstItem > 0) end = Math.min(end, firstItem);
+    const candidates = lines.slice(0, end).map((raw, idx) => {
+        const line = cleanMerchantCandidate(raw);
+        return { line, raw: String(raw), idx, score: scoreReceiptLineForMerchant(line, raw) };
+    })
         .filter(x => x.score > -100)
-        // 「品名 價格」這種品項行不會是店名
-        .filter(x => !/\S\s+(?:NT\$|US\$|HK\$|[¥$€₩฿])?\s*\d[\d,]*(?:\.\d{1,2})?\s*(?:元|円|TX|X)?$/i.test(x.line));
-    candidates.forEach(x => { x.score += Math.max(0, 4 - x.idx) * 0.5; });
+        .filter(x => !itemLike.test(x.line));
+    candidates.forEach(x => { x.score += Math.max(0, 4 - x.idx) * 0.6; });
     candidates.sort((a,b) => b.score - a.score || a.idx - b.idx);
-    let best = candidates[0]?.line || "";
+    const top = candidates[0];
+    // 分數太低寧可留白（之後用品項當項目名稱），不要填一串亂碼
+    if (!top || top.score < 6) return { merchant: "", score: top ? top.score : -999 };
+    let best = top.line;
     // 只抓到「台北民生店」這種分店名時，把上一行的品牌名接在前面
-    if (best && /(?:店|分店|門市|門巿|店舗|店舖|分行|営業所)$/.test(best) && best.length <= 12) {
-        const idx = candidates[0].idx;
-        const prev = idx > 0 ? String(lines[idx - 1] || "").trim() : "";
-        if (prev && !/\d/.test(prev) && prev.length <= 20 && (prev.match(/[\u3040-\u30ff\u3400-\u9fffA-Za-z]/g) || []).length >= 2 && scoreReceiptLineForMerchant(prev) > -100) best = `${prev} ${best}`;
+    if (/(?:店|分店|門市|門巿|店舗|店舖|分行|営業所)$/.test(best) && best.length <= 12 && top.idx > 0) {
+        const prevRaw = String(lines[top.idx - 1] || "");
+        const prev = cleanMerchantCandidate(prevRaw);
+        if (prev && !/\d/.test(prev) && prev.length <= 20 && scoreReceiptLineForMerchant(prev, prevRaw) >= 6) best = `${prev} ${best}`;
     }
-    return best;
+    return { merchant: best, score: top.score };
 }
 
 function extractReceiptTotal(lines, text) {
@@ -3322,6 +3358,7 @@ function extractReceiptLineItems(lines) {
     const priceRe = /(?:NT\$|US\$|HK\$|[¥￥€₩$])?\s*(\d{1,3}(?:[,，]\d{3})+|\d+)(?:\.(\d{1,2}))?\s*(?:TX|T|X|\*|円|元)?\s*$/i;
     const letters = s => (String(s).match(/[぀-ヿ一-鿿A-Za-z가-힯]/g) || []).length;
     const tidyName = s => String(s)
+        .replace(/^\s*\d{1,2}\s*[.．、)）]\s*(?=\D)/, "")
         .replace(/[@＠]\s*\d[\d,]*(?:\.\d+)?\s*$/, "")
         .replace(/\s*[xX×＊*]\s*\d+\s*$/, "")
         .replace(/\s+\d+\s*[個件点點本杯份]?\s*$/, "")
@@ -3361,7 +3398,8 @@ function scoreOcrText(text) {
 function parseReceiptOcr(text) {
     const cleaned = cleanOcrText(text);
     const lines = cleaned.split("\n").filter(Boolean);
-    const merchant = extractReceiptMerchant(lines);
+    const merchantPick = extractReceiptMerchantScored(lines);
+    const merchant = merchantPick.merchant;
     const invoiceNo = extractReceiptInvoiceNo(cleaned);
     const date = parseReceiptDate(cleaned);
     const currency = detectReceiptCurrency(cleaned);
@@ -3381,7 +3419,7 @@ function parseReceiptOcr(text) {
     }
     const items = lineItems.length ? lineItems.map(x => x.name).slice(0, 8) : extractReceiptItems(lines, merchant, invoiceNo);
     return {
-        merchant, invoiceNo, date, currency, amount: total, lineItems,
+        merchant, merchantScore: merchantPick.score, invoiceNo, date, currency, amount: total, lineItems,
         subtotal: breakdown.subtotal, discount: breakdown.discount, tax: breakdown.tax,
         amountWarnings: breakdown.amountWarnings,
         items, recognizedAt: new Date().toISOString(),
@@ -3980,6 +4018,9 @@ async function handleOCR(file) {
         if (!bestText.trim()) throw new Error("沒有辨識到可用文字，請改拍清晰、正面且光線充足的照片");
         receiptOcrMeta = best.parsed;
         receiptOcrMeta.confidence = best.confidence;
+        const bestMerchant = results.filter(r => r.parsed.merchant).sort((a, b) => (b.parsed.merchantScore ?? -999) - (a.parsed.merchantScore ?? -999))[0];
+        if (bestMerchant && (bestMerchant.parsed.merchantScore ?? -999) > (receiptOcrMeta.merchantScore ?? -999)) receiptOcrMeta.merchant = bestMerchant.parsed.merchant;
+        delete receiptOcrMeta.merchantScore;
         if (!v7OcrJapaneseOn() && (receiptOcrMeta.currency === "JPY" || /[¥￥円税]/.test(bestText))) {
             setTimeout(() => showToast("這像是日本收據，開啟日文辨識會更準", "info", { actionLabel: "開啟", onAction: () => v7SetOcrJapanese(true) }), 600);
         }
