@@ -72,6 +72,7 @@ li.done .t,li.done .what{text-decoration:line-through;text-decoration-thickness:
 .t{font-weight:900;font-size:20px;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
 .what b{font-weight:700}.what .h{display:block;color:var(--soft);font-size:15px}
 .eat{margin-top:16px;padding:14px 18px;border-radius:12px;border-left:6px solid var(--red);background:var(--card)}
+.eat.go{border-left-color:#1c64d8}.eat.go h3{color:#1c64d8}.eat.buy{border-left-color:#b08900}.eat.buy h3{color:#b08900}
 .eat h3{margin:0 0 6px;font-size:17px;color:var(--red)}.eat ul{margin:0;padding:0;list-style:none}.eat li{margin:6px 0}.eat b{margin-right:8px}
 .stay{margin-top:14px;padding:12px 16px;border-radius:10px;background:var(--card);font-weight:500}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:18px}
@@ -169,6 +170,8 @@ const days=[
 ];
 const MODES=[['步行','#2f9e44'],['JR','#1c64d8'],['新幹線','#c92a5a'],['地鐵','#e8590c'],['巴士','#0c8599'],['電車','#7048e8'],['渡船','#1864ab'],['計程車','#b08900']];
 const MC=m=>(MODES.find(([n])=>m.startsWith(n))||['','#667'])[1];
+const GO={"2": [["關門海底人行隧道", "從下關走到門司約 15 分鐘，中間可以跨在山口縣和福岡縣的縣界上。"]], "3": [["呼子朝市", "只有早上有，排在當天第一站。"]], "4": [["稻佐山夜景", "長崎夜景是新世界三大夜景之一，當天最後一站。"]], "5": [["武雄市圖書館", "整面書牆很好拍，在武雄溫泉樓門附近。"]]};
+const BUY={"3": [["烏賊燒賣", "萬坊，朝市通上就有店，8:00–17:00，可以宅配。"]], "4": [["長崎蛋糕", "福砂屋本店，見上面的必吃。"]], "6": [["明太子", "博多站地下街的 ふくや，10:00–18:30。"], ["博多通りもん（豆沙饅頭）", "博多站的 Ming，9:00–21:00。回博多拿行李時順路買完再去機場。"]]};
 const EAT={"1": [["水炊き（博多雞肉火鍋）", "上次只列在備選，這次排在第一天晚餐。"]], "2": [["燒烏龍麵", "小倉是發源地。だるま堂就在小倉城走到小倉站的路上。"], ["壽司和河豚", "唐戶市場，下關是河豚的大產地。"], ["燒咖哩", "門司港名物。Mitsubachi Curry 評價很高，週三公休。"]], "3": [["烏賊活造り", "河太郎是發源店，只收現金，平日 11:00–15:30。"]], "4": [["長崎強棒麵", "四海樓是發源店，就在哥拉巴園旁邊，11:30–14:30、17:00–19:30。"], ["土耳其飯、長崎式奶昔", "ツル茶ん是九州最老的咖啡店，週三公休。"], ["長崎蛋糕（伴手禮）", "福砂屋本店，9:30–17:00，在中華街附近。"]]};
 const km=(a,b)=>{const R=6371,r=Math.PI/180,[la1,lo1]=P[a],[la2,lo2]=P[b];const x=Math.sin((la2-la1)*r/2)**2+Math.cos(la1*r)*Math.cos(la2*r)*Math.sin((lo2-lo1)*r/2)**2;return 2*R*Math.asin(Math.sqrt(x))};
 const fmt=k=>k<1?Math.round(k*1000/50)*50+' 公尺':k.toFixed(1)+' 公里';
@@ -189,7 +192,7 @@ document.getElementById('days').innerHTML=`<div class="band legendband"><div cla
 <h2 class="dhead"><button class="tog" type="button" aria-expanded="true" aria-controls="b${d.n}" data-n="${d.n}"><span class="date" style="background:${C[d.n]};${d.n===6?'color:#1b1b1b':''}">Day ${d.n}｜${d.d}</span><span class="ttl">${d.t}</span><span class="tot">當天直線合計約 ${d.total.toFixed(0)} 公里</span><span class="prog" id="p${d.n}"></span><span class="chev" aria-hidden="true"></span></button></h2>
 <div class="dbody" id="b${d.n}"><p class="note">${d.note}</p>
 <ol class="tt">${d.items.map(it=>{const [t,w,h]=it;const k=d.n+'-'+w;const L=it.leg;return `<li><label class="ck"><input type="checkbox" data-k="${k}" aria-label="完成：${w}"></label><span class="t">${t}</span><span class="what">${L?`<span class="leg" style="--m:${MC(L[0])}">${L[0]}・直線 ${fmt(L[1])}</span>`:''}<b>${w}</b>${h?`<span class="h">${h}</span>`:''}</span></li>`}).join('')}</ol>
-${EAT[d.n]?`<div class="eat"><h3>必吃</h3><ul>${EAT[d.n].map(([a,b])=>`<li><b>${a}</b>${b}</li>`).join('')}</ul></div>`:''}
+${GO[d.n]?`<div class="eat go"><h3>必去</h3><ul>${GO[d.n].map(([a,b])=>`<li><b>${a}</b>${b}</li>`).join('')}</ul></div>`:''}${BUY[d.n]?`<div class="eat buy"><h3>必買</h3><ul>${BUY[d.n].map(([a,b])=>`<li><b>${a}</b>${b}</li>`).join('')}</ul></div>`:''}${EAT[d.n]?`<div class="eat"><h3>必吃</h3><ul>${EAT[d.n].map(([a,b])=>`<li><b>${a}</b>${b}</li>`).join('')}</ul></div>`:''}
 ${d.stay?`<div class="stay">${d.stay}</div>`:''}</div></div></section>`).join('');
 const visited='一蘭（總本店、天神、太宰府） 筥崎宮 大濠公園 中洲屋台 中洲遊船 由布院 別府地獄 相島 宮地嶽神社 南藏院 LaLaport 鋼彈 太宰府天滿宮 柳川 博多運河城 Pixel Tree 櫛田神社 福岡市美術館 兼虎 糸島 福岡塔 天神與 PARCO 前田屋牛腸鍋 博多だるま ShinShin'.split(' ');
 document.getElementById('extra').innerHTML=`<div class="box alert" id="more"><h3>3 月中旬季節提醒</h3><ul>
