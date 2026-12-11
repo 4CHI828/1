@@ -130,6 +130,7 @@ footer{color:var(--soft);font-size:14px}
 .ltot .j{color:var(--red)}.ltot .t{color:#3498db}
 .src{font-size:12px;color:var(--soft);margin-top:8px}.src a{color:inherit}
 @media print{.row,.lhead .act,.del,.ltab .x{display:none}}
+.pin{display:inline-grid;place-items:center;min-width:32px;min-height:32px;margin:-6px 2px -6px 0;border-radius:8px;text-decoration:none;font-size:17px;vertical-align:middle}.pin:hover{background:var(--line)}.pin:focus-visible{outline:3px solid var(--yel);outline-offset:1px}
 </style>
 </head>
 <body>
@@ -185,7 +186,7 @@ footer{color:var(--soft);font-size:14px}
   </details>
 </section>
 
-<footer class="band"><div class="wrap">餐廳營業時間取自地圖資料，出發前請再確認。打勾和摺疊的紀錄只存在你目前這台裝置的瀏覽器裡。景點時間是 2026 年 12 月查的官方或旅遊網站資料，出發前請再確認。交通時間多為大約，機票確定後用轉乘 App 對照班次。<div class="upd">網頁更新時間：2026-12-11 19:15</div></div></footer>
+<footer class="band"><div class="wrap">餐廳營業時間取自地圖資料，出發前請再確認。打勾和摺疊的紀錄只存在你目前這台裝置的瀏覽器裡。景點時間是 2026 年 12 月查的官方或旅遊網站資料，出發前請再確認。交通時間多為大約，機票確定後用轉乘 App 對照班次。<div class="upd">網頁更新時間：2026-12-11 19:20</div></div></footer>
 <div class="jump" aria-label="快速捲動"><button type="button" data-j="top" title="到頂部" aria-label="到頂部">頂部</button><button type="button" data-j="mid" title="到中間" aria-label="到中間">中間</button><button type="button" data-j="bot" title="到底部" aria-label="到底部">底部</button></div>
 <script>
 {
@@ -252,6 +253,10 @@ const days=[
 ['13:30','地鐵回博多拿行李','','hakata','地鐵'],
 ['16:00','巴士到機場國際線','','air','巴士']]}
 ];
+const Q={air:'福岡空港 国際線ターミナル',hakata:'JR博多駅',joten:'承天寺 博多',tocho:'東長寺 博多',nkokura:'西小倉駅',kcastle:'小倉城',kokura:'JR小倉駅',shimo:'JR下関駅',karato:'唐戸市場',akama:'赤間神宮',tunS:'関門トンネル人道 下関側',tunM:'関門トンネル人道',moji:'門司港レトロ',karatsu:'JR唐津駅',yobuko:'呼子 バス停',ote:'唐津大手口バスセンター',kjo:'唐津城',niji:'虹の松原',nijist:'虹ノ松原駅',nagasaki:'JR長崎駅',megane:'眼鏡橋 長崎',china:'長崎新地中華街',dejima:'出島 長崎',glover:'グラバー園',inasa:'長崎ロープウェイ 淵神社駅',peace:'長崎平和公園',urakami:'JR浦上駅',isahaya:'JR諫早駅',takeo:'JR武雄温泉駅',romon:'武雄温泉 楼門',lib:'武雄市図書館',meino:'姪浜駅',ferryM:'姪浜渡船場',ferryN:'能古渡船場',park:'のこのしまアイランドパーク'};
+const QI={'呼子朝市':'呼子朝市','呼子烏賊活造り午餐':'河太郎 呼子店','水炊き（博多雞肉火鍋）':'水炊き 博多'};
+const gm=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
+const pin=(q,w)=>q?`<a class="pin" href="${gm(q)}" target="_blank" rel="noopener" title="在 Google 地圖開啟：${q}" aria-label="在 Google 地圖開啟 ${w}">📍</a>`:'';
 const MODES=[['步行','#2f9e44'],['JR','#1c64d8'],['新幹線','#c92a5a'],['地鐵','#e8590c'],['巴士','#0c8599'],['電車','#7048e8'],['渡船','#1864ab'],['計程車','#b08900']];
 const MC=m=>(MODES.find(([n])=>m.startsWith(n))||['','#667'])[1];
 const GO={"2": [["關門海底人行隧道", "從下關走到門司約 15 分鐘，中間可以跨在山口縣和福岡縣的縣界上。"]], "3": [["呼子朝市", "只有早上有，排在當天第一站。"]], "4": [["稻佐山夜景", "長崎夜景是新世界三大夜景之一，當天最後一站。"]], "5": [["武雄市圖書館", "整面書牆很好拍，在武雄溫泉樓門附近。"]]};
@@ -275,7 +280,7 @@ document.getElementById('tabs').innerHTML=days.map(d=>`<a href="#day${d.n}" data
 document.getElementById('days').innerHTML=`<div class="band legendband"><div class="wrap"><p class="lg"><b>交通方式：</b>${MODES.map(([n,c])=>`<span class="leg" style="--m:${c}">${n}</span>`).join('')}</p><p class="lgnote">距離是兩點之間的直線距離，實際路程會比較長。每天的路線都排成單向，只有呼子和能古島是半島、島嶼的盡頭，必須原路回來。</p></div></div>`+days.map(d=>`<section class="band day" id="day${d.n}"><div class="wrap">
 <h2 class="dhead"><button class="tog" type="button" aria-expanded="true" aria-controls="b${d.n}" data-n="${d.n}"><span class="date" style="background:${C[d.n]};${d.n===6?'color:#1b1b1b':''}">Day ${d.n}｜${d.d}</span><span class="ttl">${d.t}</span><span class="tot">當天直線合計約 ${d.total.toFixed(0)} 公里</span><span class="prog" id="p${d.n}"></span><span class="chev" aria-hidden="true"></span></button></h2>
 <div class="dbody" id="b${d.n}"><p class="note">${d.note}</p>
-<ol class="tt">${d.items.map(it=>{const [t,w,h]=it;const k=d.n+'-'+w;const L=it.leg;return `<li><label class="ck"><input type="checkbox" data-k="${k}" aria-label="完成：${w}"></label><span class="t">${t}</span><span class="what">${L?`<span class="leg" style="--m:${MC(L[0])}">${L[0]}・直線 ${fmt(L[1])}</span>`:''}<b>${w}</b>${h?`<span class="h">${h}</span>`:''}</span></li>`}).join('')}</ol>
+<ol class="tt">${d.items.map(it=>{const [t,w,h]=it;const k=d.n+'-'+w;const L=it.leg;return `<li><label class="ck"><input type="checkbox" data-k="${k}" aria-label="完成：${w}"></label><span class="t">${t}</span><span class="what">${L?`<span class="leg" style="--m:${MC(L[0])}">${L[0]}・直線 ${fmt(L[1])}</span>`:''}<b>${w}</b>${pin(QI[w]||(it[3]&&!/^回飯店/.test(w)?Q[it[3]]:''),w)}${h?`<span class="h">${h}</span>`:''}</span></li>`}).join('')}</ol>
 ${GO[d.n]?`<div class="eat go"><h3>必去</h3><ul>${GO[d.n].map(([a,b])=>`<li><b>${a}</b>${b}</li>`).join('')}</ul></div>`:''}${BUY[d.n]?`<div class="eat buy"><h3>必買</h3><ul>${BUY[d.n].map(([a,b])=>`<li><b>${a}</b>${b}</li>`).join('')}</ul></div>`:''}${EAT[d.n]?`<div class="eat"><h3>必吃</h3><ul>${EAT[d.n].map(([a,b])=>`<li><b>${a}</b>${b}</li>`).join('')}</ul></div>`:''}
 ${d.stay?`<div class="stay">${d.stay}</div>`:''}</div></div></section>`).join('');
 const visited='一蘭（總本店、天神、太宰府） 筥崎宮 大濠公園 中洲屋台 中洲遊船 由布院 別府地獄 相島 宮地嶽神社 南藏院 LaLaport 鋼彈 太宰府天滿宮 柳川 博多運河城 Pixel Tree 櫛田神社 福岡市美術館 兼虎 糸島 福岡塔 天神與 PARCO 前田屋牛腸鍋 博多だるま ShinShin'.split(' ');
