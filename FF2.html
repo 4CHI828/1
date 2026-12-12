@@ -3,8 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="version" content="1.0.1">
-<!-- 2027 福岡六天行程 版本 1.0.1（2026-12-12）：手機上預算表不再撐寬頁面 -->
+<meta name="version" content="1.0.3">
+<!-- 2027 福岡六天行程 版本 1.0.3（2026-12-12）：手機上右下浮動鈕縮小變半透明，按鈕列和每天的摺疊箭頭讓出右邊空間，不再被蓋住 -->
+<!-- 1.0.2：上方加顏色切換鈕（自動／淺色／深色，會記住） -->
+<!-- 1.0.1：手機上預算表不再撐寬頁面 -->
+<script>try{var t=localStorage.getItem('fk-theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}</script>
 <title>2027 福岡六天行程</title>
 <meta name="claude:search" content="六天五夜的北九州旅遊行程網頁，從博多出發往外走：小倉、門司港與下關，唐津呼子，長崎與武雄溫泉，最後一天能古島。上方是路線示意圖，點選每一天會標出當天路線，下面是每日時間表，每段標出交通方式和直線距離（每天可以摺疊，每一項可以打勾，打勾的會畫橫線）、季節提醒、替換選項與上次去過的地點，每天還有必吃美食。像一本鐵道旅行手冊或行程表。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -58,12 +61,13 @@ h2{font-size:clamp(24px,3vw,32px);line-height:1.15;margin:0 0 6px;font-weight:90
 .chev::before{content:'';width:9px;height:9px;border-right:2.5px solid var(--ink);border-bottom:2.5px solid var(--ink);transform:translateY(-2px) rotate(45deg)}
 .tog[aria-expanded=false] .chev{transform:rotate(-90deg)}
 .dbody{padding-top:4px}.dbody[hidden]{display:none}
-#rlbtn{flex:none;width:44px;min-height:44px;margin-left:6px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:20px;line-height:1;cursor:pointer}
+#rlbtn,#thbtn{flex:none;width:44px;min-height:44px;margin-left:6px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:20px;line-height:1;cursor:pointer}
 .jump{position:fixed;right:14px;bottom:18px;z-index:50;display:flex;flex-direction:column;gap:8px}
 .jump button{width:46px;height:46px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18)}
-.jump button:focus-visible,#rlbtn:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.jump button:focus-visible,#rlbtn:focus-visible,#thbtn:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .upd{margin-top:8px;opacity:.85}
-@media print{.jump,#rlbtn{display:none}}
+@media(max-width:900px){.jump{right:8px;bottom:12px;gap:6px}.jump button{width:40px;height:40px;font-size:12px;opacity:.6;transition:opacity .2s}.jump button:hover,.jump button:focus-visible,.jump button:active{opacity:1}.scroll{padding-right:64px}.tog{padding-right:44px}}
+@media print{.jump,#rlbtn,#thbtn{display:none}}
 #allbtn{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
 .date{font-weight:700;font-size:17px;padding:2px 12px;border-radius:8px;color:#fff;white-space:nowrap}
 .note{color:var(--soft);margin:0 0 14px}
@@ -282,7 +286,7 @@ const routes=Object.keys(R).map(k=>`<path class="rt" data-d="${k}" d="${path(k)}
 const pos={air:'start',noko:'end',yobu:'end',kara:'end',naga:'start',takeo:'end'};
 const stations=Object.entries(S).map(([k,[x,y,n]])=>{const a=pos[k]==='end'?'end':'start';const dx=a==='end'?-12:12;return `<g class="st${k==='hakata'?' hub':''}"><circle cx="${x}" cy="${y}" r="${k==='hakata'?9:6}"/><text x="${x+dx}" y="${y-10}" text-anchor="${a}">${n}</text></g>`}).join('');
 map.innerHTML=land+routes+stations;
-document.getElementById('tabs').innerHTML=days.map(d=>`<a href="#day${d.n}" data-d="${d.n}"><span class="dot" style="background:${C[d.n]}"></span>Day ${d.n} ${d.d.slice(0,4)}</a>`).join('')+'<a href="#more">提醒與備案</a><a href="#tools">待辦・預算・記帳</a><button id="allbtn" type="button">全部摺疊</button><button id="rlbtn" type="button" title="強制重新整理" aria-label="強制重新整理">⟳</button>';
+document.getElementById('tabs').innerHTML=days.map(d=>`<a href="#day${d.n}" data-d="${d.n}"><span class="dot" style="background:${C[d.n]}"></span>Day ${d.n} ${d.d.slice(0,4)}</a>`).join('')+'<a href="#more">提醒與備案</a><a href="#tools">待辦・預算・記帳</a><button id="allbtn" type="button">全部摺疊</button><button id="thbtn" type="button">🌓</button><button id="rlbtn" type="button" title="強制重新整理" aria-label="強制重新整理">⟳</button>';
 document.getElementById('days').innerHTML=`<div class="band legendband"><div class="wrap"><p class="lg"><b>交通方式：</b>${MODES.map(([n,c])=>`<span class="leg" style="--m:${c}">${n}</span>`).join('')}</p><p class="lgnote">距離是兩點之間的直線距離，實際路程會比較長。每天的路線都排成單向，只有呼子和能古島是半島、島嶼的盡頭，必須原路回來。</p></div></div>`+days.map(d=>`<section class="band day" id="day${d.n}"><div class="wrap">
 <h2 class="dhead"><button class="tog" type="button" aria-expanded="true" aria-controls="b${d.n}" data-n="${d.n}"><span class="date" style="background:${C[d.n]};${d.n===6?'color:#1b1b1b':''}">Day ${d.n}｜${d.d}</span><span class="ttl">${d.t}</span><span class="tot">當天直線合計約 ${d.total.toFixed(0)} 公里</span><span class="prog" id="p${d.n}"></span><span class="chev" aria-hidden="true"></span></button></h2>
 <div class="dbody" id="b${d.n}"><p class="note">${d.note}</p>
@@ -312,6 +316,7 @@ const saveShut=()=>{try{localStorage.setItem('fk-shut',JSON.stringify(shut))}cat
 days.forEach(d=>setOpen(d.n,!shut[d.n]));saveShut();
 document.querySelectorAll('.tog').forEach(b=>b.addEventListener('click',()=>{setOpen(b.dataset.n,b.getAttribute('aria-expanded')!=='true');saveShut()}));
 allbtn.addEventListener('click',()=>{const open=Object.keys(shut).length===days.length;days.forEach(d=>setOpen(d.n,open));saveShut()});
+(()=>{const b=document.getElementById('thbtn'),R=document.documentElement,O=['auto','light','dark'],N={auto:'🌓',light:'☀️',dark:'🌙'},L={auto:'跟系統',light:'淺色',dark:'深色'};let m='auto';try{m=localStorage.getItem('fk-theme')||'auto'}catch(e){}if(!O.includes(m))m='auto';const ap=()=>{if(m==='auto')delete R.dataset.theme;else R.dataset.theme=m;b.textContent=N[m];b.title=b.ariaLabel='顏色：'+L[m]+'（點一下切換）'};ap();b.addEventListener('click',()=>{m=O[(O.indexOf(m)+1)%3];try{localStorage.setItem('fk-theme',m)}catch(e){}ap()})})();
 document.getElementById('rlbtn').addEventListener('click',async()=>{try{await fetch(location.href,{cache:'reload'})}catch(e){}location.reload()});
 document.querySelector('.jump').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const h=Math.max(0,document.documentElement.scrollHeight-innerHeight);const y=b.dataset.j==='top'?0:b.dataset.j==='mid'?h/2:h;scrollTo({top:y,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})});
 const tabs=[...document.querySelectorAll('#tabs a')];
