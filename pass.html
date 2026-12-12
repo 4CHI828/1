@@ -3,8 +3,15 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>帳號密碼安全管理 v1.3</title>
+<title>帳號密碼安全管理 v1.3.1</title>
+<meta name="version" content="1.3.1">
 <meta name="referrer" content="no-referrer">
+<!-- v1.3.1：禁止這一頁載入任何外部程式／圖片／字型，也禁止把資料送到任何網址（連線、表單送出都擋） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; font-src 'none'; media-src 'none'; frame-src 'none'; worker-src 'none'; manifest-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<script>
+/* v1.3.1：只允許被「同一個網站」的頁面（例如 chi.html）嵌入；被別的網站用 iframe 套住時先隱藏，防止騙點擊 */
+(function(){try{if(window.top!==window.self){void window.top.location.href;}}catch(e){window.__XFRAME=true;document.documentElement.style.visibility='hidden';}})();
+</script>
 <meta name="robots" content="noindex, nofollow">
 <style>
 :root{
@@ -397,6 +404,15 @@ body.mobile-view .scroll-fab button.mid span{width:12px;height:12px}
 body.mobile-view .scroll-fab{right:12px;bottom:calc(72px + env(safe-area-inset-bottom))}
 body.mobile-view .scroll-fab button{width:40px;height:40px;font-size:1.05rem}
 @media print{.scroll-fab{display:none}}
+/* ===== v1.3.1 手機版：小按鈕放大、選單字體 16px（iPhone 點了不會自動放大畫面） ===== */
+body.mobile-view .pw-eye{min-width:44px;min-height:32px;padding:6px 10px;font-size:.8rem;right:5px;bottom:5px}
+body.mobile-view .cal-toolbar select{font-size:16px}
+body.mobile-view .tabbar button:not(.active) .tab-x{display:none}
+body.mobile-view .tabbar button.active{padding-right:36px}
+body.mobile-view .tabbar button.active .tab-x{width:26px;height:26px;top:50%;right:5px;transform:translateY(-50%);font-size:1rem}
+body.mobile-view .tabbar button.active .tab-x:hover{transform:translateY(-50%) scale(1.1)}
+.xframe-msg{max-width:420px;margin:60px auto;padding:24px;border-radius:14px;background:#fff;color:#0e2740;text-align:center;line-height:1.8;font-size:1rem;box-shadow:0 8px 24px -8px rgba(0,80,160,.25)}
+.xframe-msg a{color:#006BBE;font-weight:700}
 </style>
 </head>
 <body>
@@ -694,7 +710,7 @@ body.mobile-view .scroll-fab button{width:40px;height:40px;font-size:1.05rem}
 <script>
 "use strict";
 /*
-  帳號密碼安全管理 v1.2（安全修正版）· 純前端（HTML + JS），不連任何外部網站
+  帳號密碼安全管理 v1.3.1 · 純前端（HTML + JS），不連任何外部網站（v1.3.1 起用 CSP 強制擋掉）
   資料庫：瀏覽器 localStorage
     accounts.json -> 使用者清單（只有帳號、名稱、角色、狀態；不再存任何密碼雜湊）
     vault:<user>  -> 每個使用者各自的加密資料（AES-256-GCM，金鑰 = PBKDF2-SHA256(登入密碼, 60 萬次)）
@@ -1843,6 +1859,15 @@ applyViewMode();
 
 /* ===================== 啟動 ===================== */
 (function boot(){
+  if(window.__XFRAME){ // v1.3.1：被別的網站嵌入 → 不顯示登入畫面，只給「在新分頁開啟」連結
+    const box=document.createElement('div');box.className='xframe-msg';
+    box.appendChild(document.createTextNode('為了安全，這個頁面不能放在別的網站裡使用。'));
+    box.appendChild(document.createElement('br'));
+    const a=document.createElement('a');a.href=location.href;a.target='_blank';a.rel='noopener noreferrer';a.textContent='在新分頁開啟';
+    box.appendChild(a);document.body.textContent='';document.body.appendChild(box);
+    document.documentElement.style.visibility='visible';
+    return;
+  }
   if(!window.crypto||!crypto.subtle){
     $('#cryptoWarn').classList.remove('hidden');
     document.querySelectorAll('#authLayer input,#authLayer button').forEach(x=>x.disabled=true);
