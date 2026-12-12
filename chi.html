@@ -4,6 +4,10 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#1e293b">
+  <meta name="version" content="1.1.2">
+  <!-- 奇奇工作站 版本 1.1.2（2026-12-12）：右上五個主題色點換成一個七彩按鈕，點一下換下一個主題 -->
+  <!-- 1.1.1：手機版把右上工具按鈕收進「更多」選單 -->
+  <link rel="preconnect" href="https://chi.xo.je" crossorigin>
   <title>奇奇｜個人生活工作站</title>
 
   <!-- 在畫面繪製前先套用主題，避免重新整理時閃一下預設色 -->
@@ -79,8 +83,9 @@
       margin: 0;
       padding: 0;
       box-sizing: border-box;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Noto Sans TC", sans-serif;
     }
+
+    button, input, textarea { font: inherit; }
 
     html, body {
       height: 100%;
@@ -89,6 +94,7 @@
     }
 
     body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang TC", "Noto Sans TC", sans-serif;
       background-color: var(--bottom-bg);
       color: var(--text-main);
       transition: background-color 0.3s ease;
@@ -331,6 +337,18 @@
     .dot:hover { transform: scale(1.2); box-shadow: 0 0 0 2px var(--hover-bg); }
     .dot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--text-main); }
 
+    /* 七彩主題按鈕：外圈是目前主題的顏色，點一下換下一個主題 */
+    .theme-rainbow {
+      width: 20px;
+      height: 20px;
+      padding: 0;
+      background: conic-gradient(#ef4444, #f97316, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ef4444);
+      box-shadow: 0 0 0 2px var(--top-bg), 0 0 0 4px var(--accent);
+      transition: transform .35s ease, box-shadow .2s ease;
+    }
+    .theme-rainbow:hover { transform: scale(1.15); box-shadow: 0 0 0 2px var(--top-bg), 0 0 0 4px var(--accent); }
+    .theme-rainbow.spin { transform: rotate(180deg); }
+
     .brand:focus-visible,
     .btn-icon:focus-visible,
     .nav-item:focus-visible,
@@ -474,6 +492,8 @@
       box-shadow: 0 12px 32px rgba(0,0,0,0.28);
       overflow: hidden;
     }
+    .scratch-backdrop { display: none; }
+
     .scratchpad-drawer.open {
       opacity: 1;
       visibility: visible;
@@ -692,6 +712,15 @@
       }
       .scratchpad-drawer.open { transform: translateX(0); }
 
+      /* 抽屜打開時，點旁邊的暗色區域就關閉 */
+      .scratchpad-drawer.open ~ .scratch-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, .4);
+        z-index: 199;
+      }
+
       .scratchpad-header {
         min-height: 58px;
         padding: 10px 14px;
@@ -720,6 +749,47 @@
         font-size: 0.9rem;
         touch-action: manipulation;
       }
+    }
+
+    /* ================= 手機：右上工具收進「更多」選單 ================= */
+    .btn-more { display: none; }
+    .more-menu {
+      position: fixed;
+      top: calc(max(6px, env(safe-area-inset-top)) + 54px);
+      right: max(8px, env(safe-area-inset-right));
+      z-index: 210;
+      min-width: 190px;
+      padding: 6px;
+      border: 1px solid var(--border-color);
+      border-radius: 12px;
+      background: var(--top-bg);
+      box-shadow: 0 12px 32px rgba(0,0,0,.3);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .more-menu[hidden] { display: none; }
+    .more-menu button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border: 0;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--text-main);
+      font-size: 0.92rem;
+      text-align: left;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .more-menu button:hover,
+    .more-menu button:focus-visible { background: var(--hover-bg); outline: none; }
+    .more-menu .icon { width: 18px; height: 18px; flex: none; }
+    @media (max-width: 600px) {
+      #btnRefresh, #btnNewTab, #btnFocus, #btnThemeCycle { display: none; }
+      .btn-more { display: inline-flex; }
     }
 
     @media (max-width: 420px) {
@@ -866,7 +936,7 @@
         </a>
 
         <a href="https://SiteStates.com" target="_blank" rel="noopener" class="nav-item nav-badge" title="站長工具（新分頁）" draggable="false">
-          <img src="https://SiteStates.com/show/image/33713.jpg" border="0" alt="站長工具" draggable="false" />
+          <img src="https://SiteStates.com/show/image/33713.jpg" alt="站長工具" width="88" height="22" loading="lazy" decoding="async" draggable="false">
         </a>
       </nav>
       <button type="button" class="nav-arrow right" id="navArrowRight" aria-label="連結往右捲動" title="滑鼠停在這裡會自動往右捲，點一下跳一段">
@@ -891,20 +961,39 @@
         <button class="btn-icon theme-cycle" id="btnThemeCycle" type="button" title="切換主題" aria-label="切換主題">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"></path></svg>
         </button>
+        <!-- 手機版：重新整理、新分頁、專注模式、主題收在這裡 -->
+        <button class="btn-icon btn-more" id="btnMore" type="button" title="更多" aria-label="更多功能" aria-haspopup="menu" aria-expanded="false" aria-controls="moreMenu">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor"></circle><circle cx="12" cy="12" r="1.6" fill="currentColor"></circle><circle cx="19" cy="12" r="1.6" fill="currentColor"></circle></svg>
+        </button>
 
         <div class="nav-separator" aria-hidden="true"></div>
         <time class="clock" id="clockDisplay">00:00 週一</time>
         <div class="nav-separator" aria-hidden="true"></div>
 
-        <div class="theme-dots" role="group" aria-label="主題">
-          <button class="dot" type="button" data-theme-name="default" style="background-color:#38bdf8;" aria-label="深藍主題" title="深藍"></button>
-          <button class="dot" type="button" data-theme-name="emerald" style="background-color:#34d399;" aria-label="翡翠主題" title="翡翠"></button>
-          <button class="dot" type="button" data-theme-name="cyber"   style="background-color:#c084fc;" aria-label="紫色主題" title="紫色"></button>
-          <button class="dot" type="button" data-theme-name="sunset"  style="background-color:#fb923c;" aria-label="夕陽主題" title="夕陽"></button>
-          <button class="dot" type="button" data-theme-name="light"   style="background-color:#64748b;" aria-label="淺色主題" title="淺色"></button>
+        <div class="theme-dots">
+          <button class="dot theme-rainbow" id="btnRainbow" type="button" aria-label="切換主題" title="點一下換下一個主題"></button>
         </div>
       </div>
     </header>
+
+    <div class="more-menu" id="moreMenu" role="menu" aria-label="更多功能" hidden>
+      <button type="button" role="menuitem" data-proxy="btnRefresh">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+        強制重新整理
+      </button>
+      <button type="button" role="menuitem" data-proxy="btnNewTab">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+        在新分頁開啟
+      </button>
+      <button type="button" role="menuitem" data-proxy="btnFocus">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
+        專注模式
+      </button>
+      <button type="button" role="menuitem" data-proxy="btnThemeCycle">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"></path></svg>
+        切換主題
+      </button>
+    </div>
 
     <main class="content-area">
       <div class="load-bar" id="loadBar" aria-hidden="true"></div>
@@ -922,13 +1011,13 @@
         </div>
       </div>
 
-      <iframe id="content-frame" name="content-frame" title="內容區" src="smart_link_manager.html"
+      <iframe id="content-frame" name="content-frame" title="內容區" data-default-src="smart_link_manager.html"
               allow="clipboard-read; clipboard-write; fullscreen"></iframe>
 
       <button class="exit-focus" id="btnExitFocus" type="button">退出專注模式</button>
 
       <!-- 隨手備忘錄 -->
-      <aside class="scratchpad-drawer" id="scratchpad" aria-label="隨手備忘錄" aria-hidden="true">
+      <aside class="scratchpad-drawer" id="scratchpad" aria-label="隨手備忘錄" aria-hidden="true" inert>
         <div class="scratchpad-header">
           <div class="scratchpad-title">
             <span>隨手備忘錄</span>
@@ -949,6 +1038,7 @@
           <button class="btn-action" type="button" id="btnClear">清空</button>
         </div>
       </aside>
+      <div class="scratch-backdrop" id="scratchBackdrop" aria-hidden="true"></div>
     </main>
 
   </div>
@@ -976,7 +1066,8 @@
     const LAST_PAGE_KEY = 'chichi_last_page';
 
     /* ================= iframe 導覽 ================= */
-    let currentIframeUrl = iframe.getAttribute('src');
+    const DEFAULT_PAGE = iframe.dataset.defaultSrc || 'smart_link_manager.html';
+    let currentIframeUrl = DEFAULT_PAGE;
     let loadTimer;
 
     function markActive(el) {
@@ -1111,6 +1202,9 @@
       if (url) window.open(url, '_blank', 'noopener');
     }
 
+    /* ================= 導覽列：滑鼠拖曳 / 滾輪橫向捲動 ================= */
+    const drag = { down: false, x: 0, left: 0, moved: false };
+
     // 導覽列點擊（事件委派）
     navLeft.addEventListener('click', (e) => {
       const a = e.target.closest('a.nav-item');
@@ -1129,24 +1223,25 @@
     $('#btnRefresh').addEventListener('click', refreshIframe);
     $('#btnNewTab').addEventListener('click', openNewTab);
 
-    // 還原上次開啟的頁面
-    (function restoreLastPage() {
-      let saved;
+    // 開啟第一個頁面：有上次的紀錄就直接開那頁，只載入一次（原本會先載預設頁再換掉）
+    (function openFirstPage() {
+      let saved = null;
       try { saved = JSON.parse(store.get(LAST_PAGE_KEY) || 'null'); } catch (e) {}
-      if (!saved || !saved.url || saved.url === currentIframeUrl) { startLoading(); return; }
-      const el = saved.id ? document.getElementById(saved.id) : null;
-      // 只還原仍存在、且會在下方開啟的項目（或首頁）
-      if (el && el.getAttribute('target') === 'content-frame' && el.getAttribute('href') === saved.url) {
-        loadInFrame(saved.url, el);
-      } else if (!saved.id && saved.url === 'index.html') {
-        loadInFrame('index.html', null);
-      } else {
-        startLoading();
+      if (saved && saved.url) {
+        const el = saved.id ? document.getElementById(saved.id) : null;
+        // 只還原仍存在、且會在下方開啟的項目（或首頁）
+        if (el && el.getAttribute('target') === 'content-frame' && el.getAttribute('href') === saved.url) {
+          loadInFrame(saved.url, el);
+          return;
+        }
+        if (!saved.id && saved.url === 'index.html') {
+          loadInFrame('index.html', null);
+          return;
+        }
       }
+      const defaultLink = navItems.find(a => a.getAttribute('href') === DEFAULT_PAGE) || null;
+      loadInFrame(DEFAULT_PAGE, defaultLink);
     })();
-
-    /* ================= 導覽列：滑鼠拖曳 / 滾輪橫向捲動 ================= */
-    const drag = { down: false, x: 0, left: 0, moved: false };
 
     navLeft.addEventListener('pointerdown', (e) => {
       if (e.pointerType !== 'mouse' || e.button !== 0) return;
@@ -1274,17 +1369,25 @@
     const clockDisplay = $('#clockDisplay');
     const days = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'];
 
-    function updateClock() {
+    let clockTimer;
+
+    function renderClock() {
       const now = new Date();
       const h = String(now.getHours()).padStart(2, '0');
       const m = String(now.getMinutes()).padStart(2, '0');
       clockDisplay.textContent = `${h}:${m} ${days[now.getDay()]}`;
       clockDisplay.dateTime = now.toISOString();
-      setTimeout(updateClock, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 50);
+      return now;
+    }
+
+    function updateClock() {
+      const now = renderClock();
+      clearTimeout(clockTimer);
+      clockTimer = setTimeout(updateClock, 60000 - (now.getSeconds() * 1000 + now.getMilliseconds()) + 50);
     }
     updateClock();
-    // 從背景切回來時立即校正
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { const n = new Date(); clockDisplay.textContent = `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')} ${days[n.getDay()]}`; } });
+    // 從背景切回來時立即校正，並重新對齊整分鐘
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) updateClock(); });
 
     /* ================= 隨手備忘錄 ================= */
     const scratchpad = $('#scratchpad');
@@ -1306,6 +1409,7 @@
     function toggleScratchpad(force) {
       const open = scratchpad.classList.toggle('open', force);
       scratchpad.setAttribute('aria-hidden', open ? 'false' : 'true');
+      scratchpad.inert = !open; // 關閉時 Tab 鍵不會跑進看不見的備忘錄
       btnScratch.setAttribute('aria-pressed', open ? 'true' : 'false');
       if (open) {
         const target = getTargetTextarea();
@@ -1545,6 +1649,7 @@
 
     btnScratch.addEventListener('click', () => toggleScratchpad());
     $('#btnScratchClose').addEventListener('click', () => toggleScratchpad(false));
+    $('#scratchBackdrop').addEventListener('click', () => toggleScratchpad(false));
     $('#btnAddBlock').addEventListener('click', addScratchBlock);
     $('#btnSelect').addEventListener('click', selectAllScratchpad);
     $('#btnCopy').addEventListener('click', copyScratchpad);
@@ -1564,29 +1669,71 @@
 
     /* ================= 主題切換 ================= */
     const THEMES = ['default', 'emerald', 'cyber', 'sunset', 'light'];
+    const THEME_NAMES = { default: '深藍', emerald: '翡翠', cyber: '紫色', sunset: '夕陽', light: '淺色' };
+    const btnRainbow = $('#btnRainbow');
     const metaTheme = document.querySelector('meta[name="theme-color"]');
 
     function setTheme(theme, persist = true) {
       if (!THEMES.includes(theme)) theme = 'default';
       document.documentElement.setAttribute('data-theme', theme);
       if (persist) store.set('chichi_theme', theme);
-      $$('.theme-dots .dot').forEach(dot => {
-        dot.setAttribute('aria-pressed', dot.dataset.themeName === theme ? 'true' : 'false');
-      });
+      if (btnRainbow) {
+        const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
+        btnRainbow.title = `目前：${THEME_NAMES[theme]}，點一下換成${THEME_NAMES[next]}`;
+        btnRainbow.setAttribute('aria-label', `切換主題（目前：${THEME_NAMES[theme]}）`);
+      }
       // 讓手機瀏覽器網址列顏色跟著主題
       const topBg = getComputedStyle(document.documentElement).getPropertyValue('--top-bg').trim();
       if (metaTheme && topBg) metaTheme.setAttribute('content', topBg);
     }
 
-    $$('.theme-dots .dot').forEach(dot => dot.addEventListener('click', () => setTheme(dot.dataset.themeName)));
-
-    $('#btnThemeCycle').addEventListener('click', () => {
+    // 依序循環：深藍 → 翡翠 → 紫色 → 夕陽 → 淺色 → 深藍…
+    function cycleTheme() {
       const cur = document.documentElement.getAttribute('data-theme') || 'default';
       setTheme(THEMES[(THEMES.indexOf(cur) + 1) % THEMES.length]);
-    });
+    }
+
+    if (btnRainbow) {
+      btnRainbow.addEventListener('click', () => {
+        cycleTheme();
+        btnRainbow.classList.toggle('spin'); // 每點一次轉半圈
+      });
+    }
+    $('#btnThemeCycle').addEventListener('click', cycleTheme);
 
     setTheme(store.get('chichi_theme') || 'default', false);
   })();
+  </script>
+  <script>
+    // 手機版「更多」選單：每一項都轉按原本的工具按鈕，功能完全不變
+    (() => {
+      const btn = document.getElementById('btnMore');
+      const menu = document.getElementById('moreMenu');
+      if (!btn || !menu) return;
+      const setOpen = (open) => {
+        menu.hidden = !open;
+        btn.setAttribute('aria-expanded', String(open));
+        if (open) menu.querySelector('button')?.focus();
+      };
+      btn.addEventListener('click', (e) => { e.stopPropagation(); setOpen(menu.hidden); });
+      menu.addEventListener('click', (e) => {
+        const item = e.target.closest('[data-proxy]');
+        if (!item) return;
+        e.stopPropagation();
+        const proxy = item.dataset.proxy;
+        setOpen(false);
+        document.getElementById(proxy)?.click();
+      });
+      document.addEventListener('click', (e) => {
+        if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) setOpen(false);
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); }
+      });
+      window.addEventListener('resize', () => { if (!menu.hidden && getComputedStyle(btn).display === 'none') setOpen(false); });
+      // 框架裡點一下也關閉選單
+      window.addEventListener('blur', () => { if (!menu.hidden) setOpen(false); });
+    })();
   </script>
 </body>
 </html>
