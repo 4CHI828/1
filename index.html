@@ -2,6 +2,8 @@
 <html lang="zh-Hant">
 <head>
   <meta charset="UTF-8">
+  <meta name="version" content="1.0.1">
+  <!-- 主播入口 版本 1.0.1（2026-12-12） -->
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0d0d0d">
   <title>抖音_静静幫🍔 如如幫🐑 芹菜🥬 橙橙幫🍊 桥巴～🐷</title>
@@ -64,6 +66,10 @@
       padding: 6px 2px;
     }
     .links::-webkit-scrollbar { display: none; }
+    /* 選單放不下時，在被切到的那一邊淡出，提示可以左右滑 */
+    .links.more-r { -webkit-mask-image: linear-gradient(to right, #000 82%, transparent); mask-image: linear-gradient(to right, #000 82%, transparent); }
+    .links.more-l { -webkit-mask-image: linear-gradient(to left, #000 82%, transparent); mask-image: linear-gradient(to left, #000 82%, transparent); }
+    .links.more-l.more-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent); mask-image: linear-gradient(to right, transparent, #000 18%, #000 82%, transparent); }
     /* 置中，但放不下時從左邊開始，不會切到第一個 */
     .links a:first-child { margin-left: auto; }
     .links a:last-child { margin-right: auto; }
@@ -122,6 +128,13 @@
       .links { gap: 6px; }
       .links a { padding: 7px 12px; font-size: .88rem; }
       .badge img { height: 20px; }
+    }
+    /* 窄手機：按鈕再縮小一點，多放得下一位 */
+    @media (max-width: 420px) {
+      #nav { gap: 4px; padding: 0 6px; }
+      .links { gap: 5px; }
+      .links a { padding: 6px 10px; font-size: .82rem; }
+      .badge img { height: 18px; }
     }
     @media (prefers-reduced-motion: reduce) {
       * { transition: none !important; animation: none !important; }
@@ -186,6 +199,16 @@
 
       frame.addEventListener('load', () => loading.classList.remove('on'));
 
+      // 選單左右還有沒顯示的主播時，加上淡出提示
+      const bar = document.querySelector('.links');
+      function updateFade() {
+        const max = bar.scrollWidth - bar.clientWidth;
+        bar.classList.toggle('more-l', bar.scrollLeft > 2);
+        bar.classList.toggle('more-r', bar.scrollLeft < max - 2);
+      }
+      bar.addEventListener('scroll', updateFade, { passive: true });
+      window.addEventListener('resize', updateFade);
+
       // 網址 #quiet 這類可以直接分享；上一頁／下一頁也能切換
       const fromHash = () => location.hash ? location.hash.slice(1) + '.html' : null;
       window.addEventListener('popstate', () => open(fromHash() || pages[0], false));
@@ -193,6 +216,8 @@
       let saved = null;
       try { saved = localStorage.getItem(KEY); } catch (e) {}
       open(fromHash() || saved || pages[0], false);
+      updateFade();
+      setTimeout(updateFade, 400); // 等 scrollIntoView 的平滑捲動結束再算一次
 
       // 分頁標題跑馬燈（分頁在背景時暫停，省電）
       const chars = Array.from(' 抖音_静静幫🍔 如如幫🐑 芹菜🥬 橙橙幫🍊 桥巴～🐷  '); // 用 Array.from 才不會把 emoji 切壞
