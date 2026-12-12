@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="version" content="1.0.0">
+<title>碼票本 v1.0.0</title>
+<style>
+:root{
+  --bg:#120c08;--panel:#1d140e;--panel2:#261a12;--line:#3a2a1d;
+  --txt:#f3e9df;--sub:#a8927f;--mute:#76624f;
+  --or:#ff8a1f;--or2:#ffb347;--orbg:#3a2412;--pur:#b9a3ff;--red:#ff6b5b;--green:#5fd38d;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--txt);font-family:-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;font-size:14px}
+body{padding:12px 12px calc(24px + env(safe-area-inset-bottom))}
+button{font:inherit;color:inherit;cursor:pointer;border:none;background:none}
+input,select,textarea{font:inherit;color:var(--txt);background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:9px 11px;outline:none;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--or)}
+input::placeholder,textarea::placeholder{color:var(--mute)}
+.wrap{max-width:1180px;margin:0 auto}
+/* 頂部 */
+.top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#3a2412,#5a3315);display:grid;place-items:center;font-size:22px;border:1px solid var(--line)}
+.top h1{font-size:18px}
+.top small{display:block;color:var(--sub);font-size:11px;font-weight:400}
+.hostTag{margin-left:auto;background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--or2)}
+.tabs{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto}
+.tab{padding:7px 18px;border-radius:20px;background:var(--panel2);border:1px solid var(--line);color:var(--sub);white-space:nowrap}
+.tab.on{background:var(--or);color:#1a0d02;border-color:var(--or);font-weight:700}
+.page{display:none}.page.on{display:block}
+/* 版面 */
+.grid{display:grid;grid-template-columns:400px 1fr;gap:12px;align-items:start}
+@media(max-width:860px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.ttl{display:flex;align-items:center;gap:8px;font-weight:700;font-size:15px;margin-bottom:12px}
+.ttl::before{content:"";width:3px;height:15px;background:var(--or);border-radius:2px}
+.ttl .r{margin-left:auto;font-weight:400;font-size:12px;color:var(--mute)}
+.lbl{color:var(--sub);font-size:12px;margin:10px 0 6px;display:flex;justify-content:space-between}
+/* 主播卡 */
+.host{background:linear-gradient(135deg,#ff9a2e,#e06a10 60%,#b8520a);border-radius:18px;padding:16px;margin-bottom:12px;color:#fff;box-shadow:0 8px 24px rgba(255,120,20,.18)}
+.hostRow{display:flex;gap:12px;align-items:center}
+.avatar{width:58px;height:58px;border-radius:50%;background:#fff3;border:2px solid #fff8;display:grid;place-items:center;font-size:24px;font-weight:700;flex:none}
+.hostName{font-size:17px;font-weight:700;display:flex;align-items:center;gap:6px}
+.chip{font-size:11px;border:1px solid #fff9;border-radius:6px;padding:1px 6px;font-weight:400;background:#fff2}
+.hostSub{font-size:12px;opacity:.92;margin-top:3px}
+.hostStats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.hs{background:#fff2;border:1px solid #fff4;border-radius:12px;padding:8px 12px}
+.hs small{font-size:11px;opacity:.85}.hs b{display:block;font-size:18px;margin-top:2px}
+/* 禮物 */
+.gifts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.gift{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;position:relative;min-height:74px}
+.gift .ic{font-size:20px;line-height:1.2}
+.gift .nm{font-size:12px;font-weight:700;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gift .pr{font-size:10.5px;color:var(--mute);margin-top:1px}
+.gift.on{border-color:var(--or);background:var(--orbg)}
+.gift.on::after{content:"✓";position:absolute;right:6px;top:3px;color:var(--or2);font-size:12px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.btn2{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:9px;font-weight:700;font-size:13px}
+.btn2 small{color:var(--mute);font-weight:400;margin-left:4px}
+.btn2.on{border-color:var(--or);color:var(--or2)}
+.link{color:var(--or2);font-size:12px;margin-top:8px;display:inline-block}
+.qty{display:flex;gap:6px;align-items:center}
+.qty button{width:38px;height:38px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);font-size:18px;flex:none}
+.qty input{text-align:center}
+.qq{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap}
+.qq button{padding:4px 10px;border-radius:14px;background:var(--panel2);border:1px solid var(--line);font-size:12px;color:var(--sub)}
+.calc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;background:var(--panel2);border-radius:12px;padding:10px;text-align:center}
+.calc small{color:var(--mute);font-size:11px}.calc b{display:block;font-size:17px;margin-top:2px}
+.c1{color:var(--or2)}.c3{color:var(--pur)}
+.main{width:100%;margin-top:12px;background:linear-gradient(90deg,var(--or),var(--or2));color:#1a0d02;font-weight:800;font-size:16px;border-radius:12px;padding:12px}
+.main:disabled{opacity:.4}
+.hide{display:none!important}
+/* 右側 */
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.pill{padding:6px 14px;border-radius:18px;background:var(--panel2);border:1px solid var(--line);color:var(--sub);font-size:13px;white-space:nowrap}
+.pill.on{background:var(--or);color:#1a0d02;border-color:var(--or);font-weight:700}
+.big{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}
+.big .k small{color:var(--sub);font-size:12px}
+.big .k b{display:block;font-size:28px;color:var(--pur);margin-top:2px}
+.big .k.o b{color:var(--or2);font-size:20px}
+.search{flex:1;min-width:150px}
+.tbl{width:100%;border-collapse:collapse;margin-top:10px}
+.tbl th{color:var(--mute);font-weight:400;font-size:12px;text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}
+.tbl th:nth-child(-n+3){text-align:left}
+.tbl td{padding:9px 6px;border-bottom:1px solid #2a1e15;text-align:right;font-size:13px;vertical-align:middle}
+.tbl td:nth-child(-n+3){text-align:left}
+.tm{color:var(--mute);font-size:11px;line-height:1.3;text-align:center!important;white-space:nowrap}
+.fan{font-weight:700;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fan small{display:block;font-weight:400;color:var(--mute);font-size:11px;overflow:hidden;text-overflow:ellipsis}
+.gchip{display:inline-block;background:var(--orbg);border:1px solid #5a3a1f;color:var(--or2);border-radius:10px;padding:2px 8px;font-size:12px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.coin{color:var(--or2);font-weight:700}.mp{color:var(--pur)}
+.del{color:var(--mute);font-size:16px;padding:0 4px}
+.del:hover{color:var(--red)}
+.grp td{background:#2a1c10;color:var(--or2);font-weight:700;text-align:left!important;font-size:13px}
+.grp span{color:var(--sub);font-weight:400;margin-left:10px;font-size:12px}
+.grp .left{color:var(--green)}
+input[type=checkbox]{width:16px;height:16px;accent-color:var(--or)}
+.scroll{overflow-x:auto}
+.empty{text-align:center;color:var(--mute);padding:30px 0}
+.selbar{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12px;color:var(--sub)}
+.danger{color:var(--red);border:1px solid #5a2a22;border-radius:8px;padding:4px 10px;font-size:12px}
+/* 福利 */
+.tier{display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,#fff3e2,#ffe2bf);color:#5a2c08;border-radius:12px;padding:10px 14px;margin-bottom:8px;font-weight:700}
+.tier .pt{color:#e46a00;font-size:16px;white-space:nowrap}
+.tier .ds{flex:1}
+.tier input{background:#fff8;border-color:#e9b886;color:#5a2c08;padding:6px 8px}
+.vips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
+@media(max-width:560px){.vips{grid-template-columns:1fr}}
+.vip{background:#fff3e2;color:#5a2c08;border-radius:12px;padding:10px}
+.vip b{display:block;margin-bottom:4px}
+.vip textarea{background:#fff8;border-color:#e9b886;color:#5a2c08;font-size:12px;padding:6px;min-height:50px;resize:vertical}
+.fanRow{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #2a1e15}
+.rank{width:26px;height:26px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-size:12px;color:var(--sub)}
+.rank.t1{background:var(--or);color:#1a0d02;font-weight:800}
+.prog{height:6px;background:var(--panel2);border-radius:4px;margin-top:6px;overflow:hidden}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--or),var(--or2))}
+.got{font-size:11px;color:var(--green);margin-top:3px}
+.next{font-size:11px;color:var(--mute);margin-top:2px}
+/* 存歌本 */
+.song{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #2a1e15}
+.song.done .sn{text-decoration:line-through;color:var(--mute)}
+.sn{font-weight:700}.sn small{display:block;font-weight:400;color:var(--sub);font-size:12px}
+.f3{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+@media(max-width:560px){.f3{grid-template-columns:1fr}}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b1d12;border:1px solid var(--or);color:var(--txt);border-radius:24px;padding:9px 16px;display:flex;gap:12px;align-items:center;z-index:9;box-shadow:0 6px 20px #0008;font-size:13px}
+.toast button{color:var(--or2);font-weight:700}
+.ver{text-align:center;color:var(--mute);font-size:11px;margin-top:10px}
+.modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:10;padding:16px}
+.modal .card{width:100%;max-width:380px;margin:0}
+.mbtns{display:flex;gap:8px;margin-top:14px}
+.mbtns button{flex:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="logo">🥕</div>
+    <h1>碼票本<small>直播禮物台帳 · 抖幣換算</small></h1>
+    <div class="hostTag" id="hostTag"></div>
+  </div>
+  <div class="tabs">
+    <button class="tab on" data-p="book">碼票本</button>
+    <button class="tab" data-p="songs">存歌本</button>
+    <button class="tab" data-p="perks">福利</button>
+    <button class="tab" data-p="check">對賬</button>
+  </div>
+
+  <!-- 碼票本 -->
+  <section class="page on" id="p-book">
+    <div class="grid">
+      <div>
+        <div class="host">
+          <div class="hostRow">
+            <div class="avatar" id="avatar"></div>
+            <div style="min-width:0">
+              <div class="hostName"><span id="hostName"></span><button class="chip" id="renameBtn">改名</button></div>
+              <div class="hostSub" id="hostToday"></div>
+              <div class="hostSub">🥕 <span id="hostSlogan"></span></div>
+            </div>
+          </div>
+          <div class="hostStats">
+            <div class="hs"><small>本月抖幣</small><b id="monthCoins">0</b></div>
+            <div class="hs"><small>本月碼票</small><b id="monthMp">0.00</b></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="ttl">記一筆碼票<span class="r" id="todayLbl"></span></div>
+          <div class="lbl"><span>場次</span><button class="link" style="margin:0" id="newSessBtn">＋ 開新場次</button></div>
+          <select id="sessSel"></select>
+          <div class="lbl"><span>粉絲名字</span></div>
+          <input id="fan" list="fanList" placeholder="輸入或選擇名字" autocomplete="off">
+          <datalist id="fanList"></datalist>
+          <div class="lbl"><span>送的禮物</span><span id="giftCount"></span></div>
+          <input id="giftSearch" placeholder="搜禮物名，如 跑車、嘉年華（留空看常用）" autocomplete="off">
+          <div class="gifts" id="gifts" style="margin-top:8px"></div>
+          <div class="row2">
+            <button class="btn2" id="moreBtn">🎁 更多禮物<small id="moreCnt"></small></button>
+            <button class="btn2" id="customBtn">✏️ 自定義金額</button>
+          </div>
+          <div id="customBox" class="hide">
+            <div class="lbl"><span>自定義抖幣（每個）</span></div>
+            <div class="f3"><input id="customName" placeholder="名稱（可留空）"><input id="customCoins" type="number" min="0" inputmode="numeric" placeholder="抖幣"></div>
+          </div>
+          <button class="link" id="addGiftBtn">＋ 沒有這個禮物？加進價目表</button>
+          <div id="addGiftBox" class="hide">
+            <div class="f3" style="margin-top:6px"><input id="ngName" placeholder="禮物名稱"><input id="ngCoins" type="number" min="0" inputmode="numeric" placeholder="每個多少抖幣"></div>
+            <div class="row2"><input id="ngIcon" placeholder="圖示（可貼表情，如 🎁）" maxlength="4"><button class="btn2" id="ngSave">加入價目表</button></div>
+          </div>
+          <div class="lbl"><span>數量</span></div>
+          <div class="qty"><button id="qMinus">−</button><input id="qty" type="number" min="1" value="1" inputmode="numeric"><button id="qPlus">＋</button></div>
+          <div class="qq"><button data-q="1">×1</button><button data-q="10">×10</button><button data-q="30">×30</button><button data-q="66">×66</button><button data-q="99">×99</button><button data-q="188">×188</button><button data-q="520">×520</button></div>
+          <div class="lbl"><span>備註</span></div>
+          <input id="note" placeholder="例：點歌、PK、上牆（可留空）">
+          <div class="calc">
+            <div><small>抖幣</small><b class="c1" id="cCoins">0</b></div>
+            <div><small>折合金額</small><b id="cMoney">0.00</b></div>
+            <div><small>碼票數</small><b class="c3" id="cMp">0.00</b></div>
+          </div>
+          <button class="main" id="saveBtn" disabled>記下這一筆</button>
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <div class="bar"><span style="color:var(--sub);font-size:12px">帳本</span><select id="bookSel" style="width:auto;flex:1;min-width:160px"></select></div>
+          <div class="big" style="margin-top:12px">
+            <div class="k"><small id="mpLbl">碼票數（1000 抖幣 = 1.0）</small><b id="bigMp">0.00</b></div>
+            <div class="k o"><small>抖幣</small><b id="bigCoins">0</b></div>
+            <div class="k o"><small>折合</small><b id="bigMoney">0.00</b></div>
+            <div class="k o"><small>筆數</small><b id="bigCnt">0</b></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="ttl">碼票記錄<span class="r" id="recCnt"></span></div>
+          <div class="bar">
+            <button class="pill on" data-f="all">全部</button>
+            <button class="pill" data-f="today">今天</button>
+            <button class="pill" data-f="week">本週</button>
+            <button class="pill" data-f="month">本月</button>
+            <input class="search" id="recSearch" placeholder="🔍 搜名字 / 禮物 / 備註">
+          </div>
+          <div class="selbar hide" id="selBar"><span id="selInfo"></span><button class="danger" id="delSel">刪除勾選</button><button class="pill" id="clrSel">取消</button></div>
+          <div class="scroll">
+            <table class="tbl">
+              <thead><tr><th style="width:26px"><input type="checkbox" id="chkAll"></th><th>時間</th><th>粉絲</th><th>禮物</th><th>數量</th><th>抖幣</th><th>折合</th><th>碼票數</th><th></th></tr></thead>
+              <tbody id="recBody"></tbody>
+            </table>
+          </div>
+          <div class="empty hide" id="recEmpty">還沒有紀錄，左邊記下第一筆吧</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 存歌本 -->
+  <section class="page" id="p-songs">
+    <div class="grid">
+      <div class="card">
+        <div class="ttl">存一首歌</div>
+        <div class="lbl"><span>粉絲名字</span></div>
+        <input id="sFan" list="fanList" placeholder="誰存的歌">
+        <div class="lbl"><span>歌名</span></div>
+        <input id="sName" placeholder="歌名／歌手">
+        <div class="lbl"><span>備註</span></div>
+        <input id="sNote" placeholder="例：3000分加錄歌、指定這週唱">
+        <button class="main" id="sAdd">存進歌本</button>
+      </div>
+      <div class="card">
+        <div class="ttl">歌單<span class="r" id="sCnt"></span></div>
+        <div class="bar">
+          <button class="pill on" data-s="todo">待唱</button>
+          <button class="pill" data-s="done">已唱</button>
+          <button class="pill" data-s="all">全部</button>
+          <input class="search" id="sSearch" placeholder="🔍 搜粉絲 / 歌名">
+        </div>
+        <div id="songList" style="margin-top:6px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 福利 -->
+  <section class="page" id="p-perks">
+    <div class="grid">
+      <div class="card">
+        <div class="ttl">福利門檻<span class="r"><button class="link" style="margin:0" id="editTiers">編輯</button></span></div>
+        <div id="tiers"></div>
+        <div class="vips" id="vips"></div>
+        <div class="lbl" style="margin-top:12px"><span>活動說明</span></div>
+        <input id="perkNote" placeholder="例：活動僅限12號當天！！！">
+        <div class="lbl"><span>積分怎麼算</span></div>
+        <select id="ptUnit"><option value="coins">1 抖幣 = 1 分</option><option value="mp">1 碼票 = 1 分</option></select>
+      </div>
+      <div class="card">
+        <div class="ttl">粉絲達標<span class="r" id="perkScopeInfo"></span></div>
+        <div class="bar"><span style="color:var(--sub);font-size:12px">範圍</span><select id="perkScope" style="width:auto;flex:1"></select></div>
+        <div id="perkFans" style="margin-top:6px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 對賬 -->
+  <section class="page" id="p-check">
+    <div class="grid">
+      <div>
+        <div class="card">
+          <div class="ttl">對賬範圍</div>
+          <select id="ckScope"></select>
+          <div id="ckRange" class="f3 hide" style="margin-top:8px"><input type="date" id="ckFrom"><input type="date" id="ckTo"></div>
+          <div class="big" style="margin-top:14px">
+            <div class="k"><small>碼票數</small><b id="ckMp">0.00</b></div>
+            <div class="k o"><small>抖幣</small><b id="ckCoins">0</b></div>
+            <div class="k o"><small>折合</small><b id="ckMoney">0.00</b></div>
+          </div>
+          <div class="row2" style="margin-top:14px">
+            <button class="btn2" id="csvBtn">⬇ 匯出 CSV</button>
+            <button class="btn2" id="copyBtn">📋 複製對賬文字</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="ttl">設定與備份</div>
+          <div class="lbl"><span>多少抖幣 = 1 碼票</span></div>
+          <input id="setMp" type="number" min="1" inputmode="numeric">
+          <div class="lbl"><span>多少抖幣 = 1 元（折合金額）</span></div>
+          <input id="setMoney" type="number" min="0.01" step="0.01" inputmode="decimal">
+          <div class="lbl"><span>主播口號</span></div>
+          <input id="setSlogan">
+          <div class="row2" style="margin-top:12px">
+            <button class="btn2" id="bakBtn">💾 備份資料</button>
+            <button class="btn2" id="resBtn">📂 還原備份</button>
+          </div>
+          <input type="file" id="resFile" accept=".json,application/json" class="hide">
+          <button class="danger" style="margin-top:12px" id="wipeBtn">清空全部資料</button>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="ttl">依粉絲彙總<span class="r" id="ckFanCnt"></span></div>
+          <div class="scroll"><table class="tbl" id="ckFans"></table></div>
+        </div>
+        <div class="card">
+          <div class="ttl">依禮物彙總</div>
+          <div class="scroll"><table class="tbl" id="ckGifts"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ver">碼票本 v1.0.0 · 資料只存在這台裝置的瀏覽器裡，換手機或清除瀏覽器前請先備份</div>
+</div>
+
+<script>
+(()=>{
+const VERSION='1.0.0';
+const KEY='mapiaoben_v1';
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const f2=n=>(Math.round(n*100)/100).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+
+const DEFAULT_GIFTS=[
+ ['小心心',1,'❤️',1],['墨鏡',99,'🕶️',1],['熱氣球',520,'🎈',1],['保時捷',1200,'🏎️',1],
+ ['嘉年華',30000,'🎆',1],['抖音1號',10001,'🥇',1],['宇宙之心',18888,'💎',1],['pk寶箱',600,'🎁',1],
+ ['為你加冕',1000,'👑',1],['私人飛機',3000,'✈️',1],['棒棒糖',9,'🍭',1],['比心兔兔',299,'🐰',1],
+ ['玫瑰',1,'🌹',0],['人氣票',1,'🎫',0],['大啤酒',2,'🍺',0],['加油鴨',15,'🦆',0],['送你花花',49,'💐',0],['跑車',1200,'🚗',0]
+].map(([name,coins,icon,fav],i)=>({id:'g'+i,name,coins,icon,fav:!!fav}));
+
+const DEFAULT_TIERS=[
+ {pts:1000,txt:'上牆＋定製祝福視頻'},{pts:3000,txt:'增加錄歌'},{pts:5000,txt:'增加定製娃娃／簽名杯子'},
+ {pts:10000,txt:'增加月點歌VIP'},{pts:30000,txt:'增加季點歌VIP'},{pts:120000,txt:'增加年點歌VIP'}];
+const DEFAULT_VIPS=[
+ {t:'點歌VIP',d:'當月30天，每天免費點一首歌'},{t:'季點歌VIP',d:'3個月，每天免費點一首歌'},{t:'年點歌VIP',d:'一整年，每天免費點一首歌'}];
+
+let S;
+function load(){
+  try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+  S=Object.assign({host:'我的直播間',slogan:'每一份心意都記清楚',mpRate:1000,moneyRate:10,gifts:DEFAULT_GIFTS,
+    sessions:[],curSess:null,records:[],songs:[],tiers:DEFAULT_TIERS,vips:DEFAULT_VIPS,perkNote:'',ptUnit:'coins'},S||{});
+}
+function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+load();
+
+const mpOf=c=>c/S.mpRate, moneyOf=c=>c/S.moneyRate;
+const sum=list=>list.reduce((a,r)=>a+r.coins,0);
+
+/* 時間範圍 */
+function dayStart(d=new Date()){const x=new Date(d);x.setHours(0,0,0,0);return x}
+function weekStart(){const x=dayStart();const w=(x.getDay()+6)%7;x.setDate(x.getDate()-w);return x}
+function monthStart(){const x=dayStart();x.setDate(1);return x}
+function inRange(r,f){const t=r.ts;if(f==='today')return t>=+dayStart();if(f==='week')return t>=+weekStart();if(f==='month')return t>=+monthStart();return true}
+
+/* 場次 */
+function sessName(ts){const d=new Date(ts);return `${d.getMonth()+1}.${d.getDate()} ${pad(d.getHours())}:00 場`}
+function newSession(ts=Date.now(),target=0){const s={id:uid(),start:ts,name:sessName(ts),target};S.sessions.push(s);S.curSess=s.id;save();return s}
+function ensureSession(){
+  const cur=S.sessions.find(s=>s.id===S.curSess);
+  if(!cur){ if(S.sessions.length){S.curSess=S.sessions[S.sessions.length-1].id;save()} else newSession(); }
+}
+ensureSession();
+const sessById=id=>S.sessions.find(s=>s.id===id);
+
+/* ===== 頁籤 ===== */
+$$('.tab').forEach(b=>b.onclick=()=>{
+  $$('.tab').forEach(x=>x.classList.toggle('on',x===b));
+  $$('.page').forEach(p=>p.classList.toggle('on',p.id==='p-'+b.dataset.p));
+  render();
+});
+
+/* ===== 記一筆 ===== */
+let selGift=null, showAll=false, customMode=false;
+function giftList(){
+  const q=$('#giftSearch').value.trim().toLowerCase();
+  let g=S.gifts;
+  if(q) g=g.filter(x=>x.name.toLowerCase().includes(q));
+  else if(!showAll) g=g.filter(x=>x.fav);
+  return g;
+}
+function renderGifts(){
+  const g=giftList();
+  $('#giftCount').textContent=`共 ${S.gifts.length} 種`;
+  $('#moreCnt').textContent=showAll?'收起':`全部 ${S.gifts.length} 種`;
+  $('#moreBtn').classList.toggle('on',showAll);
+  $('#gifts').innerHTML=g.length?g.map(x=>`<button class="gift ${selGift===x.id&&!customMode?'on':''}" data-id="${x.id}" title="長按或右鍵：設為常用／刪除">
+    <div class="ic">${esc(x.icon||'🎁')}</div><div class="nm">${esc(x.name)}</div><div class="pr">${fmt(x.coins)} 抖幣</div></button>`).join('')
+    :`<div class="empty" style="grid-column:1/-1;padding:12px">找不到「${esc($('#giftSearch').value)}」，可以按下面「加進價目表」</div>`;
+  $$('#gifts .gift').forEach(b=>{
+    b.onclick=()=>{selGift=b.dataset.id;customMode=false;$('#customBox').classList.add('hide');$('#customBtn').classList.remove('on');renderGifts();calc()};
+    b.oncontextmenu=e=>{e.preventDefault();giftMenu(b.dataset.id)};
+    let t;b.ontouchstart=()=>{t=setTimeout(()=>giftMenu(b.dataset.id),600)};b.ontouchend=b.ontouchmove=()=>clearTimeout(t);
+  });
+}
+function giftMenu(id){
+  const g=S.gifts.find(x=>x.id===id);if(!g)return;
+  modal(`<div class="ttl">${esc(g.icon)} ${esc(g.name)}</div>
+   <div class="lbl"><span>每個多少抖幣</span></div><input id="mgC" type="number" min="0" value="${g.coins}">
+   <div class="lbl"><span>名稱</span></div><input id="mgN" value="${esc(g.name)}">
+   <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="mgF" style="width:auto" ${g.fav?'checked':''}> 放在常用格子</label>
+   <div class="mbtns"><button class="danger" id="mgD">從價目表刪除</button><button class="btn2" id="mgX">取消</button><button class="btn2 on" id="mgS">儲存</button></div>`,m=>{
+    m.querySelector('#mgS').onclick=()=>{g.coins=Math.max(0,+m.querySelector('#mgC').value||0);g.name=m.querySelector('#mgN').value.trim()||g.name;g.fav=m.querySelector('#mgF').checked;save();closeModal();renderGifts();calc()};
+    m.querySelector('#mgD').onclick=()=>{S.gifts=S.gifts.filter(x=>x.id!==id);if(selGift===id)selGift=null;save();closeModal();renderGifts();calc()};
+    m.querySelector('#mgX').onclick=closeModal;
+  });
+}
+$('#giftSearch').oninput=renderGifts;
+$('#moreBtn').onclick=()=>{showAll=!showAll;renderGifts()};
+$('#customBtn').onclick=()=>{customMode=!customMode;$('#customBox').classList.toggle('hide',!customMode);$('#customBtn').classList.toggle('on',customMode);renderGifts();calc();if(customMode)$('#customCoins').focus()};
+$('#customCoins').oninput=calc;$('#customName').oninput=calc;
+$('#addGiftBtn').onclick=()=>$('#addGiftBox').classList.toggle('hide');
+$('#ngSave').onclick=()=>{
+  const name=$('#ngName').value.trim(),coins=+$('#ngCoins').value;
+  if(!name||!(coins>=0)||$('#ngCoins').value==='')return toast('請填禮物名稱和抖幣');
+  const g={id:uid(),name,coins,icon:$('#ngIcon').value.trim()||'🎁',fav:true};
+  S.gifts.push(g);save();selGift=g.id;customMode=false;
+  $('#ngName').value=$('#ngCoins').value=$('#ngIcon').value='';$('#addGiftBox').classList.add('hide');
+  $('#customBox').classList.add('hide');$('#customBtn').classList.remove('on');
+  renderGifts();calc();toast(`已加入「${name}」`);
+};
+const qtyVal=()=>Math.max(1,parseInt($('#qty').value)||1);
+$('#qMinus').onclick=()=>{$('#qty').value=Math.max(1,qtyVal()-1);calc()};
+$('#qPlus').onclick=()=>{$('#qty').value=qtyVal()+1;calc()};
+$$('.qq button').forEach(b=>b.onclick=()=>{$('#qty').value=b.dataset.q;calc()});
+$('#qty').oninput=calc;
+$('#fan').oninput=calc;
+
+function current(){
+  if(customMode){const c=+$('#customCoins').value;if($('#customCoins').value===''||!(c>=0))return null;return{name:$('#customName').value.trim()||'自定義',coins:c}}
+  const g=S.gifts.find(x=>x.id===selGift);return g?{name:g.name,coins:g.coins}:null;
+}
+function calc(){
+  const g=current();const total=g?g.coins*qtyVal():0;
+  $('#cCoins').textContent=fmt(total);$('#cMoney').textContent=f2(moneyOf(total));$('#cMp').textContent=f2(mpOf(total));
+  $('#saveBtn').disabled=!(g&&$('#fan').value.trim());
+  $('#saveBtn').textContent=!$('#fan').value.trim()?'先填粉絲名字':!g?'再選一個禮物':`記下這一筆（${fmt(total)} 抖幣）`;
+}
+$('#saveBtn').onclick=()=>{
+  const g=current();const fan=$('#fan').value.trim();if(!g||!fan)return;
+  const qty=qtyVal();
+  const r={id:uid(),ts:Date.now(),fan,gift:g.name,price:g.coins,qty,coins:g.coins*qty,note:$('#note').value.trim(),sess:S.curSess};
+  S.records.push(r);save();
+  $('#qty').value=1;$('#note').value='';$('#fan').value='';
+  calc();render();
+  toast(`已記下 ${fan}：${g.name} ×${qty}`,'復原',()=>{S.records=S.records.filter(x=>x.id!==r.id);save();render()});
+  $('#fan').focus();
+};
+$('#sessSel').onchange=()=>{S.curSess=$('#sessSel').value;save();render()};
+$('#newSessBtn').onclick=()=>{
+  const d=new Date();d.setMinutes(0,0,0);
+  const local=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:00`;
+  modal(`<div class="ttl">開新場次</div>
+    <div class="lbl"><span>開始時間</span></div><input type="datetime-local" id="nsT" value="${local}">
+    <div class="lbl"><span>這場碼票目標（可留空）</span></div><input type="number" id="nsG" min="0" placeholder="例：600">
+    <div class="mbtns"><button class="btn2" id="nsX">取消</button><button class="btn2 on" id="nsOk">開始</button></div>`,m=>{
+    m.querySelector('#nsX').onclick=closeModal;
+    m.querySelector('#nsOk').onclick=()=>{const t=new Date(m.querySelector('#nsT').value).getTime()||Date.now();newSession(t,+m.querySelector('#nsG').value||0);closeModal();bookScope='s:'+S.curSess;render();toast('已開新場次')};
+  });
+};
+$('#renameBtn').onclick=()=>{
+  modal(`<div class="ttl">改名</div><div class="lbl"><span>主播名字</span></div><input id="rnN" value="${esc(S.host)}">
+   <div class="mbtns"><button class="btn2" id="rnX">取消</button><button class="btn2 on" id="rnOk">儲存</button></div>`,m=>{
+    m.querySelector('#rnX').onclick=closeModal;
+    m.querySelector('#rnOk').onclick=()=>{S.host=m.querySelector('#rnN').value.trim()||S.host;save();closeModal();render()};
+  });
+};
+
+/* ===== 紀錄 ===== */
+let recFilter='all', bookScope='all', checked=new Set();
+$$('[data-f]').forEach(b=>b.onclick=()=>{recFilter=b.dataset.f;$$('[data-f]').forEach(x=>x.classList.toggle('on',x===b));renderRecords()});
+$('#recSearch').oninput=renderRecords;
+$('#bookSel').onchange=()=>{bookScope=$('#bookSel').value;renderRecords()};
+function scopedRecords(scope){return S.records.filter(r=>scope==='all'||('s:'+r.sess)===scope)}
+function renderRecords(){
+  const q=$('#recSearch').value.trim().toLowerCase();
+  const base=scopedRecords(bookScope);
+  const list=base.filter(r=>inRange(r,recFilter)&&(!q||(r.fan+' '+r.gift+' '+r.note).toLowerCase().includes(q))).sort((a,b)=>b.ts-a.ts);
+  const tot=sum(base);
+  $('#bigMp').textContent=f2(mpOf(tot));$('#bigCoins').textContent=fmt(tot);$('#bigMoney').textContent=f2(moneyOf(tot));$('#bigCnt').textContent=base.length;
+  $('#mpLbl').textContent=`碼票數（${fmt(S.mpRate)} 抖幣 = 1.0）`;
+  $('#recCnt').textContent=`${list.length} 條記錄`;
+  // 依場次分組
+  const groups=new Map();
+  list.forEach(r=>{if(!groups.has(r.sess))groups.set(r.sess,[]);groups.get(r.sess).push(r)});
+  const sIdx=id=>S.sessions.findIndex(s=>s.id===id);
+  const order=[...groups.keys()].sort((a,b)=>(sessById(b)?.start||0)-(sessById(a)?.start||0)||sIdx(b)-sIdx(a));
+  let h='';
+  order.forEach(sid=>{
+    const s=sessById(sid);const rs=groups.get(sid);const all=S.records.filter(r=>r.sess===sid);const c=sum(all);
+    let goal='';if(s&&s.target){const left=s.target-mpOf(c);goal=left>0?`<span>目標 ${fmt(s.target)}</span><span class="left">還差 ${f2(left)}</span>`:`<span>目標 ${fmt(s.target)}</span><span class="left">已達標 🎉</span>`}
+    h+=`<tr class="grp"><td colspan="9">${esc(s?s.name:'未分場次')}<span>${all.length} 筆</span><span>${fmt(c)} 抖幣</span><span>${f2(mpOf(c))} 碼</span>${goal}${s?` <button class="link" style="margin:0 0 0 8px" data-es="${s.id}">編輯場次</button>`:''}</td></tr>`;
+    h+=rs.map(r=>{const d=new Date(r.ts);return `<tr>
+      <td><input type="checkbox" data-c="${r.id}" ${checked.has(r.id)?'checked':''}></td>
+      <td class="tm">${pad(d.getMonth()+1)}-${pad(d.getDate())}<br>${pad(d.getHours())}:${pad(d.getMinutes())}</td>
+      <td class="fan">${esc(r.fan)}${r.note?`<small>${esc(r.note)}</small>`:''}</td>
+      <td><span class="gchip" title="${esc(r.gift)}（${fmt(r.price)}）">${esc(r.gift)}</span></td>
+      <td>×${r.qty}</td><td class="coin">${fmt(r.coins)}</td><td>${f2(moneyOf(r.coins))}</td><td class="mp">${f2(mpOf(r.coins))}</td>
+      <td><button class="del" data-d="${r.id}" title="刪除">×</button></td></tr>`}).join('');
+  });
+  $('#recBody').innerHTML=h;
+  $('#recEmpty').classList.toggle('hide',list.length>0);
+  $$('#recBody [data-d]').forEach(b=>b.onclick=()=>delRecords([b.dataset.d]));
+  $$('#recBody [data-c]').forEach(b=>b.onchange=()=>{b.checked?checked.add(b.dataset.c):checked.delete(b.dataset.c);selUI()});
+  $$('#recBody [data-es]').forEach(b=>b.onclick=()=>editSession(b.dataset.es));
+  $('#chkAll').checked=list.length>0&&list.every(r=>checked.has(r.id));
+  $('#chkAll').onchange=()=>{list.forEach(r=>$('#chkAll').checked?checked.add(r.id):checked.delete(r.id));renderRecords()};
+  selUI();
+}
+function selUI(){
+  checked.forEach(id=>{if(!S.records.find(r=>r.id===id))checked.delete(id)});
+  const n=checked.size;$('#selBar').classList.toggle('hide',!n);
+  const c=sum(S.records.filter(r=>checked.has(r.id)));
+  $('#selInfo').textContent=`已勾 ${n} 筆 · ${fmt(c)} 抖幣 · ${f2(mpOf(c))} 碼`;
+}
+$('#delSel').onclick=()=>delRecords([...checked]);
+$('#clrSel').onclick=()=>{checked.clear();renderRecords()};
+function delRecords(ids){
+  const removed=S.records.filter(r=>ids.includes(r.id));
+  S.records=S.records.filter(r=>!ids.includes(r.id));ids.forEach(i=>checked.delete(i));save();render();
+  toast(`已刪除 ${removed.length} 筆`,'復原',()=>{S.records.push(...removed);save();render()});
+}
+function editSession(id){
+  const s=sessById(id);if(!s)return;
+  const cnt=S.records.filter(r=>r.sess===id).length;
+  modal(`<div class="ttl">編輯場次</div>
+   <div class="lbl"><span>場次名稱</span></div><input id="esN" value="${esc(s.name)}">
+   <div class="lbl"><span>碼票目標（0 = 不設）</span></div><input id="esG" type="number" min="0" value="${s.target||0}">
+   <div class="mbtns"><button class="danger" id="esD">${cnt?`刪除場次和 ${cnt} 筆`:'刪除場次'}</button><button class="btn2" id="esX">取消</button><button class="btn2 on" id="esOk">儲存</button></div>`,m=>{
+    m.querySelector('#esX').onclick=closeModal;
+    m.querySelector('#esOk').onclick=()=>{s.name=m.querySelector('#esN').value.trim()||s.name;s.target=+m.querySelector('#esG').value||0;save();closeModal();render()};
+    m.querySelector('#esD').onclick=()=>{
+      const recs=S.records.filter(r=>r.sess===id);const idx=S.sessions.indexOf(s);
+      S.records=S.records.filter(r=>r.sess!==id);S.sessions=S.sessions.filter(x=>x!==s);
+      if(S.curSess===id)S.curSess=null;ensureSession();if(bookScope==='s:'+id)bookScope='all';save();closeModal();render();
+      toast(`已刪除場次 ${s.name}`,'復原',()=>{S.sessions.splice(idx,0,s);S.records.push(...recs);save();render()});
+    };
+  });
+}
+
+/* ===== 存歌本 ===== */
+let songFilter='todo';
+$$('[data-s]').forEach(b=>b.onclick=()=>{songFilter=b.dataset.s;$$('[data-s]').forEach(x=>x.classList.toggle('on',x===b));renderSongs()});
+$('#sSearch').oninput=renderSongs;
+$('#sAdd').onclick=()=>{
+  const name=$('#sName').value.trim();if(!name)return toast('請填歌名');
+  S.songs.push({id:uid(),ts:Date.now(),fan:$('#sFan').value.trim(),name,note:$('#sNote').value.trim(),done:false});
+  save();$('#sName').value=$('#sNote').value='';renderSongs();toast('已存進歌本');
+};
+function renderSongs(){
+  const q=$('#sSearch').value.trim().toLowerCase();
+  const list=S.songs.filter(s=>(songFilter==='all'||(songFilter==='done')===s.done)&&(!q||(s.fan+' '+s.name+' '+s.note).toLowerCase().includes(q))).sort((a,b)=>a.done-b.done||a.ts-b.ts);
+  $('#sCnt').textContent=`待唱 ${S.songs.filter(s=>!s.done).length} · 已唱 ${S.songs.filter(s=>s.done).length}`;
+  $('#songList').innerHTML=list.length?list.map(s=>{const d=new Date(s.ts);return `<div class="song ${s.done?'done':''}">
+    <input type="checkbox" data-sd="${s.id}" ${s.done?'checked':''} title="唱過了打勾">
+    <div class="sn">${esc(s.name)}<small>${s.fan?esc(s.fan)+' · ':''}${d.getMonth()+1}/${d.getDate()}${s.note?' · '+esc(s.note):''}</small></div>
+    <button class="del" data-sx="${s.id}">×</button></div>`}).join(''):'<div class="empty">這裡還沒有歌</div>';
+  $$('[data-sd]').forEach(b=>b.onchange=()=>{const s=S.songs.find(x=>x.id===b.dataset.sd);s.done=b.checked;save();renderSongs()});
+  $$('[data-sx]').forEach(b=>b.onclick=()=>{const s=S.songs.find(x=>x.id===b.dataset.sx);S.songs=S.songs.filter(x=>x!==s);save();renderSongs();toast('已刪除歌曲','復原',()=>{S.songs.push(s);save();renderSongs()})});
+}
+
+/* ===== 福利 ===== */
+let editingTiers=false, perkScope=null;
+$('#editTiers').onclick=()=>{
+  if(editingTiers){
+    S.tiers=$$('#tiers .tier').map(t=>({pts:+t.querySelector('.tp').value||0,txt:t.querySelector('.tt').value.trim()})).filter(t=>t.pts>0&&t.txt).sort((a,b)=>a.pts-b.pts);
+    S.vips=$$('#vips .vip').map(v=>({t:v.querySelector('.vt').value.trim(),d:v.querySelector('.vd').value.trim()}));
+    save();
+  }
+  editingTiers=!editingTiers;renderPerks();
+};
+$('#perkNote').oninput=()=>{S.perkNote=$('#perkNote').value;save()};
+$('#ptUnit').onchange=()=>{S.ptUnit=$('#ptUnit').value;save();renderPerks()};
+$('#perkScope').onchange=()=>{perkScope=$('#perkScope').value;renderPerks()};
+const ptsOf=c=>S.ptUnit==='mp'?mpOf(c):c;
+function scopeOptions(withRange){
+  const opts=[['today','今天'],...S.sessions.map((s,i)=>[s,i]).sort((a,b)=>b[0].start-a[0].start||b[1]-a[1]).map(([s])=>['s:'+s.id,s.name]),['month','本月'],['all','全部']];
+  if(withRange)opts.push(['range','自訂日期']);return opts;
+}
+function recordsIn(scope,from,to){
+  if(scope==='today')return S.records.filter(r=>inRange(r,'today'));
+  if(scope==='month')return S.records.filter(r=>inRange(r,'month'));
+  if(scope==='all')return S.records.slice();
+  if(scope==='range'){const a=from?+new Date(from+'T00:00'):0,b=to?+new Date(to+'T00:00')+864e5:Infinity;return S.records.filter(r=>r.ts>=a&&r.ts<b)}
+  return S.records.filter(r=>'s:'+r.sess===scope);
+}
+function fillSelect(sel,opts,val){sel.innerHTML=opts.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join('');if(opts.some(o=>o[0]===val))sel.value=val;return sel.value}
+function byFan(list){const m=new Map();list.forEach(r=>{const o=m.get(r.fan)||{fan:r.fan,n:0,coins:0};o.n++;o.coins+=r.coins;m.set(r.fan,o)});return [...m.values()].sort((a,b)=>b.coins-a.coins)}
+function renderPerks(){
+  $('#editTiers').textContent=editingTiers?'完成':'編輯';
+  $('#tiers').innerHTML=editingTiers
+    ?S.tiers.concat([{pts:'',txt:''}]).map(t=>`<div class="tier"><input class="tp" type="number" style="width:90px" value="${t.pts}" placeholder="分數"><input class="tt" value="${esc(t.txt)}" placeholder="福利內容（空白=刪除）"></div>`).join('')
+    :S.tiers.map((t,i)=>`<div class="tier"><span class="pt">${fmt(t.pts)}分${i?'及以上':''}</span><span style="opacity:.4">|</span><span class="ds">${esc(t.txt)}</span></div>`).join('');
+  $('#vips').innerHTML=S.vips.map(v=>editingTiers
+    ?`<div class="vip"><input class="vt" value="${esc(v.t)}" style="margin-bottom:4px;background:#fff8;border-color:#e9b886;color:#5a2c08;padding:6px"><textarea class="vd">${esc(v.d)}</textarea></div>`
+    :`<div class="vip"><b>${esc(v.t)}：</b><span style="font-size:12px">${esc(v.d)}</span></div>`).join('');
+  if(document.activeElement!==$('#perkNote'))$('#perkNote').value=S.perkNote||'';
+  $('#ptUnit').value=S.ptUnit;
+  perkScope=fillSelect($('#perkScope'),scopeOptions(false),perkScope||('s:'+S.curSess));
+  const fans=byFan(recordsIn(perkScope));
+  const tiers=[...S.tiers].sort((a,b)=>a.pts-b.pts);
+  $('#perkScopeInfo').textContent=`${fans.length} 位粉絲`;
+  $('#perkFans').innerHTML=fans.length?fans.map((f,i)=>{
+    const p=ptsOf(f.coins);const got=tiers.filter(t=>p>=t.pts);const nx=tiers.find(t=>p<t.pts);
+    const prev=got.length?got[got.length-1].pts:0;const pct=nx?Math.min(100,(p-prev)/(nx.pts-prev)*100):100;
+    return `<div class="fanRow"><div class="rank ${i<3?'t1':''}">${i+1}</div><div style="min-width:0">
+      <div class="fan" style="max-width:none">${esc(f.fan)}</div>
+      <div class="prog"><i style="width:${pct}%"></i></div>
+      ${got.length?`<div class="got">✓ 已達 ${fmt(got[got.length-1].pts)}分：${got.map(t=>esc(t.txt)).join('、')}</div>`:''}
+      ${nx?`<div class="next">再 ${S.ptUnit==='mp'?f2(nx.pts-p):fmt(nx.pts-p)} 分到 ${fmt(nx.pts)}分（${esc(nx.txt)}）</div>`:'<div class="next">已達最高門檻 🎉</div>'}
+    </div><div style="text-align:right"><b class="coin">${S.ptUnit==='mp'?f2(p):fmt(p)}</b><div class="next">分 · ${f.n} 筆</div></div></div>`}).join('')
+    :'<div class="empty">這個範圍還沒有紀錄</div>';
+}
+
+/* ===== 對賬 ===== */
+let ckScope='all';
+$('#ckScope').onchange=()=>{ckScope=$('#ckScope').value;renderCheck()};
+$('#ckFrom').onchange=$('#ckTo').onchange=renderCheck;
+function ckList(){return recordsIn(ckScope,$('#ckFrom').value,$('#ckTo').value).sort((a,b)=>a.ts-b.ts)}
+function renderCheck(){
+  ckScope=fillSelect($('#ckScope'),scopeOptions(true),ckScope);
+  $('#ckRange').classList.toggle('hide',ckScope!=='range');
+  const list=ckList();const tot=sum(list);
+  $('#ckMp').textContent=f2(mpOf(tot));$('#ckCoins').textContent=fmt(tot);$('#ckMoney').textContent=f2(moneyOf(tot));
+  const fans=byFan(list);
+  $('#ckFanCnt').textContent=`${fans.length} 位 · ${list.length} 筆`;
+  $('#ckFans').innerHTML=`<thead><tr><th>#</th><th>粉絲</th><th></th><th>筆數</th><th>抖幣</th><th>折合</th><th>碼票數</th></tr></thead><tbody>`+
+    (fans.length?fans.map((f,i)=>`<tr><td class="tm">${i+1}</td><td class="fan">${esc(f.fan)}</td><td></td><td>${f.n}</td><td class="coin">${fmt(f.coins)}</td><td>${f2(moneyOf(f.coins))}</td><td class="mp">${f2(mpOf(f.coins))}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">沒有紀錄</td></tr>')+'</tbody>';
+  const gm=new Map();list.forEach(r=>{const o=gm.get(r.gift)||{g:r.gift,q:0,coins:0};o.q+=r.qty;o.coins+=r.coins;gm.set(r.gift,o)});
+  const gs=[...gm.values()].sort((a,b)=>b.coins-a.coins);
+  $('#ckGifts').innerHTML=`<thead><tr><th>禮物</th><th></th><th></th><th>個數</th><th>抖幣</th><th>碼票數</th></tr></thead><tbody>`+
+    (gs.length?gs.map(g=>`<tr><td><span class="gchip">${esc(g.g)}</span></td><td></td><td></td><td>${fmt(g.q)}</td><td class="coin">${fmt(g.coins)}</td><td class="mp">${f2(mpOf(g.coins))}</td></tr>`).join(''):'<tr><td colspan="6" class="empty">沒有紀錄</td></tr>')+'</tbody>';
+  if(document.activeElement!==$('#setMp'))$('#setMp').value=S.mpRate;
+  if(document.activeElement!==$('#setMoney'))$('#setMoney').value=S.moneyRate;
+  if(document.activeElement!==$('#setSlogan'))$('#setSlogan').value=S.slogan;
+}
+function scopeLabel(){return $('#ckScope').selectedOptions[0]?.textContent||''}
+function download(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+function stamp(){const d=new Date();return `${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`}
+$('#csvBtn').onclick=()=>{
+  const list=ckList();if(!list.length)return toast('這個範圍沒有紀錄');
+  const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const rows=[['時間','場次','粉絲','禮物','單價抖幣','數量','抖幣','折合','碼票數','備註']].concat(list.map(r=>{const d=new Date(r.ts);
+    return [`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`,sessById(r.sess)?.name||'',r.fan,r.gift,r.price,r.qty,r.coins,(moneyOf(r.coins)).toFixed(2),(mpOf(r.coins)).toFixed(2),r.note]}));
+  download(`碼票本-${stamp()}.csv`,'﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv;charset=utf-8');
+};
+$('#copyBtn').onclick=()=>{
+  const list=ckList();if(!list.length)return toast('這個範圍沒有紀錄');const tot=sum(list);
+  const txt=`【${S.host}｜${scopeLabel()} 對賬】\n共 ${list.length} 筆｜${fmt(tot)} 抖幣｜折合 ${f2(moneyOf(tot))}｜碼票 ${f2(mpOf(tot))}\n`+
+    byFan(list).map((f,i)=>`${i+1}. ${f.fan}：${fmt(f.coins)} 抖幣（${f2(mpOf(f.coins))} 碼）`).join('\n');
+  (navigator.clipboard?.writeText(txt)||Promise.reject()).then(()=>toast('已複製對賬文字'),()=>{modal(`<div class="ttl">對賬文字</div><textarea style="min-height:200px">${esc(txt)}</textarea><div class="mbtns"><button class="btn2" id="cpX">關閉</button></div>`,m=>{m.querySelector('#cpX').onclick=closeModal;m.querySelector('textarea').select()})});
+};
+$('#setMp').onchange=()=>{const v=+$('#setMp').value;if(v>0){S.mpRate=v;save();render()}};
+$('#setMoney').onchange=()=>{const v=+$('#setMoney').value;if(v>0){S.moneyRate=v;save();render()}};
+$('#setSlogan').oninput=()=>{S.slogan=$('#setSlogan').value;save();renderHost()};
+$('#bakBtn').onclick=()=>download(`碼票本備份-${stamp()}.json`,JSON.stringify({app:'碼票本',version:VERSION,data:S},null,1),'application/json');
+$('#resBtn').onclick=()=>$('#resFile').click();
+$('#resFile').onchange=()=>{
+  const f=$('#resFile').files[0];if(!f)return;const rd=new FileReader();
+  rd.onload=()=>{try{const j=JSON.parse(rd.result);const d=j.data||j;if(!Array.isArray(d.records))throw 0;
+    modal(`<div class="ttl">還原備份</div><p style="color:var(--sub)">備份裡有 ${d.records.length} 筆紀錄、${(d.songs||[]).length} 首歌。還原會取代現在這台裝置上的資料。</p>
+      <div class="mbtns"><button class="btn2" id="rsX">取消</button><button class="btn2 on" id="rsOk">還原</button></div>`,m=>{
+      m.querySelector('#rsX').onclick=closeModal;
+      m.querySelector('#rsOk').onclick=()=>{localStorage.setItem(KEY,JSON.stringify(d));load();ensureSession();closeModal();render();toast('已還原備份')};
+    })}catch(e){toast('這個檔案不是碼票本備份')}
+    $('#resFile').value='';};
+  rd.readAsText(f);
+};
+$('#wipeBtn').onclick=()=>{
+  modal(`<div class="ttl">清空全部資料？</div><p style="color:var(--sub)">所有紀錄、場次、歌單都會刪掉，而且不能復原。建議先按「備份資料」。</p>
+   <div class="mbtns"><button class="btn2" id="wpX">取消</button><button class="danger" id="wpOk">確定清空</button></div>`,m=>{
+    m.querySelector('#wpX').onclick=closeModal;
+    m.querySelector('#wpOk').onclick=()=>{localStorage.removeItem(KEY);load();ensureSession();bookScope='all';closeModal();render();toast('已清空')};
+  });
+};
+
+/* ===== 共用 ===== */
+let toastTimer;
+function toast(msg,act,fn){
+  document.querySelector('.toast')?.remove();clearTimeout(toastTimer);
+  const t=document.createElement('div');t.className='toast';t.innerHTML=`<span>${esc(msg)}</span>${act?`<button>${esc(act)}</button>`:''}`;
+  if(act)t.querySelector('button').onclick=()=>{fn();t.remove();};
+  document.body.appendChild(t);toastTimer=setTimeout(()=>t.remove(),act?5000:2200);
+}
+function modal(html,init){closeModal();const m=document.createElement('div');m.className='modal';m.innerHTML=`<div class="card">${html}</div>`;m.onclick=e=>{if(e.target===m)closeModal()};document.body.appendChild(m);init&&init(m)}
+function closeModal(){document.querySelector('.modal')?.remove()}
+
+function renderHost(){
+  const today=S.records.filter(r=>inRange(r,'today')),month=S.records.filter(r=>inRange(r,'month'));
+  $('#hostName').textContent=S.host;$('#hostTag').textContent=S.host;
+  $('#avatar').textContent=[...S.host][0]||'🥕';
+  $('#hostToday').textContent=`今天 ${today.length} 筆 · ${fmt(sum(today))} 抖幣`;
+  $('#hostSlogan').textContent=S.slogan;
+  $('#monthCoins').textContent=fmt(sum(month));$('#monthMp').textContent=f2(mpOf(sum(month)));
+  const d=new Date();$('#todayLbl').textContent=`${d.getMonth()+1}月${d.getDate()}日`;
+}
+function render(){
+  renderHost();
+  const sorted=S.sessions.map((s,i)=>[s,i]).sort((a,b)=>b[0].start-a[0].start||b[1]-a[1]).map(x=>x[0]);
+  fillSelect($('#sessSel'),sorted.map(s=>[s.id,s.name+(s.target?`（目標 ${s.target}）`:'')]),S.curSess);
+  bookScope=fillSelect($('#bookSel'),[['all','全部場次'],...sorted.map(s=>['s:'+s.id,s.name])],bookScope);
+  const fans=[...new Set(S.records.slice().sort((a,b)=>b.ts-a.ts).map(r=>r.fan))];
+  $('#fanList').innerHTML=fans.slice(0,200).map(f=>`<option value="${esc(f)}">`).join('');
+  renderGifts();calc();renderRecords();
+  if($('#p-songs').classList.contains('on'))renderSongs();
+  if($('#p-perks').classList.contains('on'))renderPerks();
+  if($('#p-check').classList.contains('on'))renderCheck();
+}
+render();
+})();
+</script>
+</body>
+</html>
