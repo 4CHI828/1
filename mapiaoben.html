@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="version" content="1.3.1">
-<title>碼票本 v1.3.1</title>
+<meta name="version" content="1.4.0">
+<title>碼票本 v1.4.0</title>
 <link rel="manifest" href="mapiaoben.webmanifest">
 <meta name="theme-color" content="#120c08">
 <link rel="icon" type="image/png" sizes="192x192" href="mapiaoben-icon-192.png">
@@ -220,6 +220,15 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--or)}
 .help details[open] summary::after{content:'－'}
 .help ul,.help ol{margin:0 0 10px 18px;padding:0;color:var(--sub);font-size:13px;line-height:1.75}
 .help li b{color:var(--txt)}
+/* 1.4.0 帳號同步 */
+.help details[open]{padding-bottom:10px}
+.help p{color:var(--sub);font-size:12px;line-height:1.6;margin:6px 0}
+.mem{font-size:13px}
+.memRow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--line2)}
+.memRow small{color:var(--mute);font-size:11px}
+.help .row2{grid-template-columns:1fr auto}
+.help .row2 input+input{grid-column:auto}
+.fan small.by{color:var(--sub)}
 .help p{margin:0 0 10px;color:var(--sub);font-size:13px;line-height:1.7}
 /* OBS 掛件 */
 html.ov,html.ov body{background:transparent!important}
@@ -245,7 +254,7 @@ html.ov .wrap,html.ov .modal,html.ov .toast{display:none!important}
     <div class="hostTag" id="hostTag"></div>
     <button class="hostTag themeBtn" id="themeBtn">🎨<span> 風格</span></button>
     <button class="hostTag themeBtn" id="ovBtn" title="OBS 直播掛件">📺<span> 掛件</span></button>
-    <button class="hostTag themeBtn" id="syncBtn" title="多裝置同步">☁️<span> 同步</span></button>
+    <button class="hostTag themeBtn" id="syncBtn" title="帳號同步">☁️<span> 同步</span></button>
     <button class="hostTag themeBtn" id="helpBtn" title="使用說明">❓<span> 說明</span></button>
     <button class="hostTag themeBtn hide" id="instBtn" title="加到手機桌面">📱<span> 加到桌面</span></button>
   </div>
@@ -469,13 +478,17 @@ html.ov .wrap,html.ov .modal,html.ov .toast{display:none!important}
     </div>
   </section>
 
-  <div class="ver" id="verTxt">碼票本 v1.3.1 · 沒開同步時，資料只存在這台裝置的瀏覽器裡，換手機或清除瀏覽器前請先備份</div>
+  <div class="ver" id="verTxt">碼票本 v1.4.0 · 沒登入同步時，資料只存在這台裝置的瀏覽器裡，換手機或清除瀏覽器前請先備份</div>
 </div>
 
 <script>
 (()=>{
-const VERSION='1.3.1';
-const KEY='mapiaoben_v1';
+const VERSION='1.4.0';
+const SYNC_KEY='mapiaoben_sync', LOCAL_KEY='mapiaoben_v1';
+var SY;try{SY=JSON.parse(localStorage.getItem(SYNC_KEY))||{}}catch(e){SY={}}
+if(SY.key&&!SY.token){SY={url:SY.url,old:1};localStorage.setItem(SYNC_KEY,JSON.stringify(SY))} /* 1.3.x 單一同步密碼 → 1.4.0 帳號版，要重新登入 */
+function roomKey(){return SY&&SY.user&&SY.room?'mapiaoben_room_'+SY.room:LOCAL_KEY}
+let KEY=roomKey(), BASE_KEY=KEY+'_base';
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -607,9 +620,9 @@ function runOverlay(){
     }
     if(box.innerHTML!==h)box.innerHTML=h;
   }
-  const su=P.get('su'),sk=P.get('sk');
-  if(su&&sk){
-    const pull=async()=>{try{const r=await fetch(su.replace(/\/+$/,'')+'/data',{headers:{Authorization:'Bearer '+sk},cache:'no-store'});
+  const su=P.get('su'),sk=P.get('sk'),sr=P.get('sr');
+  if(su&&sk&&/^[0-9a-f]{24}$/.test(sr||'')){
+    const pull=async()=>{try{const r=await fetch(su.replace(/\/+$/,'')+'/rooms/'+sr+'/data',{headers:{Authorization:'View '+sk},cache:'no-store'});
       if(r.ok){const j=await r.json();if(j&&j.data){const th=S.theme;load(j.data);S.theme=th;draw()}}}catch(e){}};
     pull();setInterval(pull,5000);
   }else{
@@ -684,22 +697,27 @@ const HELP=[
   <li>按上方 <b>📺 掛件</b>，勾要顯示的「本場目標」和「Top 5」，選 Top 5 範圍和字的大小。背景很亮可以勾半透明黑底。</li>
   <li>按 <b>📋 複製網址</b>。</li>
   <li>OBS「來源」按 ＋ → 選「瀏覽器」→ 貼上網址，寬 600、高 400，再拉到想放的位置。</li></ol>
-  <p>要讓 OBS 看到用手機記的帳，要先開 ☁️ 同步並設「掛件唯讀密碼」，再重新複製掛件網址。</p>`],
+  <p>要讓 OBS 看到用手機記的帳，要先用 ☁️ 同步登入，在「📺 掛件唯讀密碼」設一組，再重新複製掛件網址。只有帳本主人能設。</p>`],
  ['📱 加到手機桌面',`<ul>
   <li><b>Android</b>：用 Chrome 打開 → 右上角 ⋮ →「加到主畫面」或「安裝應用程式」。</li>
   <li><b>iPhone</b>：用 Safari 打開 → 分享 ⬆️ →「加入主畫面」。</li>
-  <li>加到桌面後，沒網路也能打開記帳。iPhone 桌面版和 Safari 的資料是分開的，要用備份還原或開同步。</li>
+  <li>加到桌面後，沒網路也能打開記帳。iPhone 桌面版和 Safari 的資料是分開的，要用備份還原，或兩邊都登入同一個帳號。</li>
   <li>已經裝到桌面時，上方不會顯示這個按鈕。</li></ul>`],
- ['☁️ 多裝置同步設定',`<ol>
-  <li>按上方 <b>☁️ 同步</b>。</li>
-  <li><b>同步網址</b> 貼上你的 Cloudflare Worker 網址（xxx.workers.dev 那串）。</li>
-  <li><b>同步密碼</b> 自己設，至少 8 個字。第一台裝置設的密碼就是正式密碼，之後別人不能再設。</li>
-  <li>要給 OBS 用，再設 <b>掛件唯讀密碼</b>（至少 8 個字，不能和同步密碼一樣），可以留空。</li>
-  <li>按 <b>儲存並同步</b>。其他手機、電腦填一樣的網址和密碼就會自動合併。</li></ol>
-  <p>開同步後每 30 秒、以及每次打開網頁時會自動同步。☁️ 按鈕右上角的小圓點：綠色是已同步，橘色是同步中，紅色是失敗。公用電腦請不要開同步。</p>`],
+ ['☁️ 帳號同步（多裝置、多主播、幫手）',`<ol>
+  <li>按上方 <b>☁️ 同步</b>，<b>同步網址</b> 貼上 Cloudflare Worker 網址（xxx.workers.dev 那串）。</li>
+  <li>第一次用：填想要的 <b>帳號</b>、<b>密碼</b>（至少 8 個字），按 <b>註冊新帳號</b>，再輸入一次密碼按 <b>確定註冊</b>。之後就按 <b>登入</b>。</li>
+  <li>可以勾「把這台裝置現有的紀錄併進我自己的帳本」，舊紀錄就會一起上雲端。</li>
+  <li>其他手機、電腦登入<b>同一個帳號</b>，紀錄會自動合併。</li></ol>
+  <ul>
+  <li><b>多位主播共用</b>：每位主播註冊自己的帳號，各有一本帳，彼此看不到。第一個註冊的是<b>站長</b>，在「🛡️ 站長設定」決定別人要不要<b>邀請碼</b>才能註冊（預設要邀請碼，沒設邀請碼前不開放），也能幫忘記密碼的人重設。</li>
+  <li><b>幫手一起記</b>：主播在「👥 幫手（場控）」輸入幫手的帳號加入，或直接幫他開一個帳號。幫手登入後在上方選「幫 某某 記帳」那本，就能一起記。每筆紀錄會顯示 <b>✍ 誰記的</b>，修改過的會加 <b>✎ 誰改的</b>，匯出 CSV 也有「記帳者」。</li>
+  <li><b>OBS 掛件</b>：帳本主人在「📺 掛件唯讀密碼」設一組，掛件只能看不能改。</li>
+  <li><b>登出</b>：會先同步，再刪掉這台裝置上的雲端副本（雲端資料還在），回到這台裝置自己的紀錄。</li>
+  <li>密碼在雲端只存加密過的雜湊，連錯 5 次會鎖 10 分鐘。公用電腦用完記得登出。</li></ul>
+  <p>登入後每 30 秒、以及每次打開網頁時會自動同步。☁️ 按鈕右上角的小圓點：綠色是已同步，橘色是同步中，紅色是失敗。</p>`],
  ['❔ 常見問題',`<ul>
-  <li><b>資料存在哪？</b> 沒開同步時只存在這台裝置的瀏覽器裡，清除瀏覽器資料就會不見，記得常備份。</li>
-  <li><b>換手機？</b> 舊手機按「備份資料」，新手機按「還原備份」；或兩台都開同步。</li>
+  <li><b>資料存在哪？</b> 沒登入同步時只存在這台裝置的瀏覽器裡，清除瀏覽器資料就會不見，記得常備份。登入後也會存在雲端。</li>
+  <li><b>換手機？</b> 舊手機按「備份資料」，新手機按「還原備份」；或兩台都登入同一個帳號。</li>
   <li><b>碼票怎麼算？</b> 抖幣 ÷ 設定的比例（預設 1000 抖幣 = 1 碼票）。</li>
   <li><b>禮物價格不對？</b> 長按或右鍵那個禮物就能改，改過的價錢之後更新也不會被蓋掉。</li></ul>`]
 ];
@@ -787,7 +805,7 @@ function calc(){
 $('#saveBtn').onclick=()=>{
   const g=current();const fan=$('#fan').value.trim();if(!g||!fan)return;
   const qty=qtyVal();
-  const r={id:uid(),ts:Date.now(),fan,gift:g.name,price:g.coins,qty,coins:g.coins*qty,note:$('#note').value.trim(),sess:S.curSess};
+  const r={id:uid(),ts:Date.now(),fan,gift:g.name,price:g.coins,qty,coins:g.coins*qty,note:$('#note').value.trim(),sess:S.curSess};if(who())r.by=who();
   S.records.push(r);save();
   $('#qty').value=1;$('#note').value='';$('#fan').value='';
   calc();render();
@@ -823,7 +841,8 @@ function scopedRecords(scope){return S.records.filter(r=>scope==='all'||('s:'+r.
 function renderRecords(){
   const q=$('#recSearch').value.trim().toLowerCase();
   const base=scopedRecords(bookScope);
-  const list=base.filter(r=>inRange(r,recFilter)&&(!q||(r.fan+' '+r.gift+' '+r.note).toLowerCase().includes(q))).sort((a,b)=>b.ts-a.ts);
+  const list=base.filter(r=>inRange(r,recFilter)&&(!q||(r.fan+' '+r.gift+' '+r.note+' '+(r.by||'')).toLowerCase().includes(q))).sort((a,b)=>b.ts-a.ts);
+  const showBy=new Set(S.records.map(r=>r.by).filter(Boolean)).size>1||(syncOn()&&(SY.role==='helper'||SY.members>1));
   const tot=sum(base);
   $('#bigMp').textContent=f2(mpOf(tot));$('#bigCoins').textContent=fmt(tot);$('#bigMoney').textContent=f2(moneyOf(tot));$('#bigCnt').textContent=base.length;
   $('#mpLbl').textContent=`碼票數（${fmt(S.mpRate)} 抖幣 = 1.0）`;
@@ -841,7 +860,7 @@ function renderRecords(){
     h+=rs.map(r=>{const d=new Date(r.ts);return `<tr>
       <td><input type="checkbox" data-c="${r.id}" ${checked.has(r.id)?'checked':''}></td>
       <td class="tm">${pad(d.getMonth()+1)}-${pad(d.getDate())}<br>${pad(d.getHours())}:${pad(d.getMinutes())}</td>
-      <td class="fan">${esc(r.fan)}${r.note?`<small>${esc(r.note)}</small>`:''}</td>
+      <td class="fan">${esc(r.fan)}${r.note?`<small>${esc(r.note)}</small>`:''}${showBy&&r.by?`<small class="by" title="誰記的">✍ ${esc(r.by)}${r.eb?` · ✎ ${esc(r.eb)}`:''}</small>`:''}</td>
       <td><span class="gchip" title="${esc(r.gift)}（${fmt(r.price)}）">${esc(r.gift)}</span></td>
       <td>×${r.qty}</td><td class="coin">${fmt(r.coins)}</td><td>${f2(moneyOf(r.coins))}</td><td class="mp">${f2(mpOf(r.coins))}</td>
       <td class="acts"><button data-rp="${r.id}" title="再送一次（同粉絲同禮物）">↻</button><button data-ed="${r.id}" title="修改">✎</button><button class="del" data-d="${r.id}" title="刪除">×</button></td></tr>`}).join('');
@@ -873,7 +892,7 @@ function delRecords(ids){
 }
 function repeatRecord(id){
   const o=S.records.find(r=>r.id===id);if(!o)return;
-  const r=Object.assign({},o,{id:uid(),ts:Date.now(),sess:S.curSess});
+  const r=Object.assign({},o,{id:uid(),ts:Date.now(),sess:S.curSess});delete r.eb;if(who())r.by=who();else delete r.by;
   S.records.push(r);save();render();
   toast(`再記一筆 ${r.fan}：${r.gift} ×${r.qty}`,'復原',()=>{S.records=S.records.filter(x=>x.id!==r.id);save();render()});
 }
@@ -893,7 +912,7 @@ function editRecord(id){
       const old=Object.assign({},r);
       r.fan=m.querySelector('#erF').value.trim()||r.fan;r.gift=m.querySelector('#erG').value.trim()||r.gift;
       r.price=Math.max(0,+m.querySelector('#erP').value||0);r.qty=Math.max(1,parseInt(m.querySelector('#erQ').value)||1);
-      r.coins=r.price*r.qty;r.note=m.querySelector('#erN').value.trim();r.sess=m.querySelector('#erS').value||r.sess;
+      r.coins=r.price*r.qty;r.note=m.querySelector('#erN').value.trim();r.sess=m.querySelector('#erS').value||r.sess;if(who()&&who()!==r.by)r.eb=who();
       save();closeModal();render();
       toast('已修改','復原',()=>{Object.assign(r,old);save();render()});
     };
@@ -1023,8 +1042,8 @@ function stamp(){const d=new Date();return `${d.getFullYear()}${pad(d.getMonth()
 $('#csvBtn').onclick=()=>{
   const list=ckList();if(!list.length)return toast('這個範圍沒有紀錄');
   const q=v=>{v=String(v??'');return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const rows=[['時間','場次','粉絲','禮物','單價抖幣','數量','抖幣','折合','碼票數','備註']].concat(list.map(r=>{const d=new Date(r.ts);
-    return [`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`,sessById(r.sess)?.name||'',r.fan,r.gift,r.price,r.qty,r.coins,(moneyOf(r.coins)).toFixed(2),(mpOf(r.coins)).toFixed(2),r.note]}));
+  const rows=[['時間','場次','粉絲','禮物','單價抖幣','數量','抖幣','折合','碼票數','備註','記帳者']].concat(list.map(r=>{const d=new Date(r.ts);
+    return [`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`,sessById(r.sess)?.name||'',r.fan,r.gift,r.price,r.qty,r.coins,(moneyOf(r.coins)).toFixed(2),(mpOf(r.coins)).toFixed(2),r.note,r.by||'']}));
   download(`碼票本-${stamp()}.csv`,'﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv;charset=utf-8');
 };
 $('#copyBtn').onclick=()=>{
@@ -1041,7 +1060,7 @@ $('#resBtn').onclick=()=>$('#resFile').click();
 $('#resFile').onchange=()=>{
   const f=$('#resFile').files[0];if(!f)return;const rd=new FileReader();
   rd.onload=()=>{try{const j=JSON.parse(rd.result);const d=j.data||j;if(!Array.isArray(d.records))throw 0;
-    modal(`<div class="ttl">還原備份</div><p style="color:var(--sub)">備份裡有 ${d.records.length} 筆紀錄、${(d.songs||[]).length} 首歌。還原會取代現在這台裝置上的資料。${syncOn()?'<br><b>已開同步：其他裝置下次同步後，也會變成這份備份的內容。</b>':''}</p>
+    modal(`<div class="ttl">還原備份</div><p style="color:var(--sub)">備份裡有 ${d.records.length} 筆紀錄、${(d.songs||[]).length} 首歌。還原會取代現在這台裝置上的資料。${syncOn()?`<br><b>已登入同步：會還原到「${esc(SY.roomName)}」，其他裝置下次同步後也會變成這份備份的內容。</b>`:''}</p>
       <div class="mbtns"><button class="btn2" id="rsX">取消</button><button class="btn2 on" id="rsOk">還原</button></div>`,m=>{
       m.querySelector('#rsX').onclick=closeModal;
       m.querySelector('#rsOk').onclick=()=>{localStorage.setItem(KEY,JSON.stringify(d));load();ensureSession();closeModal();render();toast('已還原備份')};
@@ -1050,7 +1069,7 @@ $('#resFile').onchange=()=>{
   rd.readAsText(f);
 };
 $('#wipeBtn').onclick=()=>{
-  modal(`<div class="ttl">清空全部資料？</div><p style="color:var(--sub)">所有紀錄、場次、歌單都會刪掉，而且不能復原。建議先按「備份資料」。${syncOn()?'<br><b>已開同步：其他裝置下次同步後也會被清空。</b>':''}</p>
+  modal(`<div class="ttl">清空全部資料？</div><p style="color:var(--sub)">所有紀錄、場次、歌單都會刪掉，而且不能復原。建議先按「備份資料」。${syncOn()?`<br><b>已登入同步：「${esc(SY.roomName)}」在其他裝置和幫手那邊下次同步後也會被清空。</b>`:''}</p>
    <div class="mbtns"><button class="btn2" id="wpX">取消</button><button class="danger" id="wpOk">確定清空</button></div>`,m=>{
     m.querySelector('#wpX').onclick=closeModal;
     m.querySelector('#wpOk').onclick=()=>{localStorage.removeItem(KEY);load();ensureSession();bookScope='all';closeModal();render();toast('已清空')};
@@ -1154,7 +1173,7 @@ function renderChart(){
 
 /* ===== 1.3.0 OBS 掛件設定 ===== */
 $('#ovBtn').onclick=()=>{
-  const sy=syncOn()&&SY.viewKey;
+  const vkey=syncOn()&&SY.role==='owner'&&SY.vk&&SY.viewKeys&&SY.viewKeys[SY.room], sy=!!vkey;
   modal(`<div class="ttl">📺 OBS 直播掛件</div>
    <div class="note">透明背景，可以疊在直播畫面上，記帳後會自動更新。</div>
    <label class="ckl"><input type="checkbox" id="ovG" checked> 本場目標進度條</label>
@@ -1168,7 +1187,9 @@ $('#ovBtn').onclick=()=>{
    <input id="ovU" readonly>
    <div class="row2" style="margin-top:8px"><button class="btn2" id="ovC">📋 複製網址</button><button class="btn2" id="ovP">👀 開啟預覽</button></div>
    <div class="note">${sy?'<b>✅ 已接上同步（唯讀）</b>：OBS 會每 5 秒從雲端抓最新資料，用哪台手機記帳都會更新。':
-     '<b>⚠️ 還沒接上同步</b>：OBS 是另一個瀏覽器，看不到這台裝置的資料。要讓 OBS 顯示，請先按 ☁️ 同步，並填一組「掛件唯讀密碼」。沒有同步的話，只有在<b>同一個瀏覽器</b>開這個網址才會顯示。'}</div>
+     (syncOn()&&SY.role==='helper'?`<b>⚠️ 掛件要用帳本主人的帳號開</b>：掛件唯讀密碼只有 ${esc(SY.owner)} 能設。請 ${esc(SY.owner)} 在自己的裝置按 📺 複製網址。`
+     :syncOn()&&SY.vk?'<b>⚠️ 這台裝置不知道掛件唯讀密碼</b>：請按 ☁️ 同步 →「📺 掛件唯讀密碼」重新設一次（可以設一樣的），再回來複製網址。'
+     :'<b>⚠️ 還沒接上同步</b>：OBS 是另一個瀏覽器，看不到這台裝置的資料。要讓 OBS 顯示，請先按 ☁️ 同步登入帳號，再到「📺 掛件唯讀密碼」設一組。沒有同步的話，只有在<b>同一個瀏覽器</b>開這個網址才會顯示。')}</div>
    <ol class="steps"><li>OBS「來源」按 ＋ → 選「瀏覽器」</li><li>網址貼上面那串，寬 600、高 400</li><li>拉到畫面上想放的位置</li></ol>
    <div class="mbtns"><button class="btn2 on" id="ovX">完成</button></div>`,m=>{
     const g=id=>m.querySelector(id);
@@ -1177,7 +1198,7 @@ $('#ovBtn').onclick=()=>{
       let u=location.href.split('#')[0].split('?')[0]+`?overlay=1&show=${show}&top=${g('#ovR').value}&size=${g('#ovS').value}`;
       if(g('#ovB').checked)u+='&bg=1';
       if(S.theme&&S.theme!=='orange')u+='&theme='+S.theme;
-      if(sy)u+='&su='+encodeURIComponent(SY.url)+'&sk='+encodeURIComponent(SY.viewKey);
+      if(sy)u+='&su='+encodeURIComponent(SY.url)+'&sr='+SY.room+'&sk='+encodeURIComponent(vkey);
       g('#ovU').value=u;
     };
     ['#ovG','#ovT','#ovR','#ovS','#ovB'].forEach(id=>g(id).onchange=build);build();
@@ -1205,13 +1226,11 @@ $('#instBtn').onclick=async()=>{
    <div class="mbtns"><button class="btn2 on" id="inX">知道了</button></div>`,m=>m.querySelector('#inX').onclick=closeModal);
 };
 
-/* ===== 1.3.0 多裝置同步（Cloudflare） ===== */
-var SY=null, syBusy=false, syAgain=false, syTimer=null;
-const SYNC_KEY='mapiaoben_sync', BASE_KEY='mapiaoben_sync_base';
+/* ===== 1.4.0 帳號同步（多用戶，Cloudflare） ===== */
+var syBusy=false, syAgain=false, syTimer=null;
 const LOCAL_ONLY=['theme'], BY_KEY={records:'id',sessions:'id',songs:'id',gifts:'name'};
-try{SY=JSON.parse(localStorage.getItem(SYNC_KEY))||{}}catch(e){SY={}}
 function sySave(){localStorage.setItem(SYNC_KEY,JSON.stringify(SY))}
-function syncOn(){return !!(SY&&SY.on&&SY.url&&SY.key)}
+function syncOn(){return !!(SY&&SY.on&&SY.url&&SY.token&&SY.room)}
 function scheduleSync(ms){if(!syncOn())return;clearTimeout(syTimer);syTimer=setTimeout(()=>syncNow(),ms||2500)}
 const J=x=>JSON.stringify(x);
 function hh(str){let h=0x811c9dc5;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,0x01000193)}return (h>>>0).toString(36)+str.length.toString(36)}
@@ -1255,37 +1274,67 @@ function merge3(base,L,R){
   return JSON.parse(J(out));
 }
 function syBase(){try{return JSON.parse(localStorage.getItem(BASE_KEY))}catch(e){return null}}
-async function syApi(path,method,body,key){
-  const h={'Content-Type':'application/json'};const k=key===undefined?SY.key:key;if(k)h.Authorization='Bearer '+k;
-  const r=await fetch(SY.url.replace(/\/+$/,'')+path,{method:method||'GET',headers:h,body:body?J(body):undefined,cache:'no-store'});
+async function syApi(path,method,body,auth,url){
+  const h={'Content-Type':'application/json'};const a=auth===undefined?(SY.token?'Bearer '+SY.token:''):auth;if(a)h.Authorization=a;
+  const r=await fetch((url||SY.url).replace(/\/+$/,'')+path,{method:method||'GET',headers:h,body:body?J(body):undefined,cache:'no-store'});
   let j=null;try{j=await r.json()}catch(e){}
-  return {s:r.status,j};
+  return {s:r.status,j:j||{}};
 }
 function setSySt(st){
   const b=$('#syncBtn');if(st)b.dataset.st=st;else delete b.dataset.st;
   const t=SY&&SY.last?new Date(SY.last):null;
-  $('#verTxt').textContent=syncOn()?`碼票本 v${VERSION} · ☁️ 已開同步${t?`（最後同步 ${pad(t.getHours())}:${pad(t.getMinutes())}）`:''}${st==='err'?' · 同步失敗，稍後會再試':''}`
-    :`碼票本 v${VERSION} · 沒開同步時，資料只存在這台裝置的瀏覽器裡，換手機或清除瀏覽器前請先備份`;
+  $('#verTxt').textContent=syncOn()?`碼票本 v${VERSION} · ☁️ ${SY.user}${SY.role==='helper'?` 幫 ${SY.owner} 記帳`:''}${t?`（最後同步 ${pad(t.getHours())}:${pad(t.getMinutes())}）`:''}${st==='err'?' · '+(SY_ERR[SY.err]||'同步失敗，稍後會再試'):''}`
+    :SY&&SY.user&&SY.room?`碼票本 v${VERSION} · ☁️ ${SY.user} 登入已過期，按 ☁️ 重新登入`
+    :`碼票本 v${VERSION} · 沒登入同步時，資料只存在這台裝置的瀏覽器裡，換手機或清除瀏覽器前請先備份`;
 }
-const SY_ERR={auth:'同步密碼不對',net:'連不上同步網址',big:'資料太大，雲端存不下',conflict:'其他裝置同時在改，稍後再試',origin:'這個網址沒有被允許使用同步'};
+const SY_ERR={auth:'登入已過期，請重新登入',gone:'你已經不是這本帳本的幫手',net:'連不上同步網址',big:'資料太大，雲端存不下',conflict:'其他裝置同時在改，稍後再試',origin:'這個網址沒有被允許使用同步'};
+const API_ERR={bad_name:'帳號要 2～20 個字，只能用中英文、數字、底線、點、減號',weak:'密碼至少 8 個字',name_taken:'這個帳號已經有人用了',
+  reg_closed:'目前不開放註冊，請找站長',bad_code:'邀請碼不對',bad_login:'帳號或密碼不對',locked:'密碼錯太多次，請 10 分鐘後再試',
+  no_user:'找不到這個帳號，請他先註冊（或用下面「幫幫手開帳號」）',too_many:'幫手太多了（一本最多 19 位）',owner_only:'只有帳本主人可以改',
+  admin_only:'只有站長可以改',need_code:'選「要邀請碼」時要先填一組邀請碼',owner_cannot_leave:'帳本主人不能離開自己的帳本',origin:'這個網址沒有被允許使用同步',unauthorized:'登入已過期，請重新登入'};
+const apiMsg=(r,dflt)=>API_ERR[r.j&&r.j.error]||(r.s===0?'連不上同步網址':dflt||'出了點問題，請再試一次');
+function who(){return syncOn()?SY.user:''}
+
+/* 切換帳本：每本帳本在這台裝置各存一份 */
+function applyBook(){
+  const th=S.theme;KEY=roomKey();BASE_KEY=KEY+'_base';load();if(th)S.theme=th;applyTheme();ensureSession();
+  checked.clear();bookScope='all';render();setSySt(syncOn()?(SY.err?'err':'ok'):null);
+}
+async function useRoom(id,seedLocal){
+  const r=(SY.rooms||[]).find(x=>x.id===id);if(!r)return false;
+  Object.assign(SY,{room:r.id,roomName:r.name,role:r.role,owner:r.owner,vk:r.vk,rev:0,err:''});sySave();
+  const k=roomKey();
+  if(!localStorage.getItem(k)){
+    if(seedLocal){localStorage.setItem(k,seedLocal);localStorage.removeItem(k+'_base')}
+    else{ /* 這台第一次開這本：先拿雲端的，避免多出一個空場次 */
+      try{const g=await syApi('/rooms/'+r.id+'/data');if(g.s===200&&g.j.data){localStorage.setItem(k,J(g.j.data));localStorage.setItem(k+'_base',J(hashes(g.j.data)));SY.rev=g.j.rev;sySave()}}catch(e){}
+    }
+  }
+  applyBook();return true;
+}
+function dropRoomCaches(){Object.keys(localStorage).filter(k=>k.startsWith('mapiaoben_room_')).forEach(k=>localStorage.removeItem(k))}
 async function syncNow(force){
   if(!syncOn())return {ok:false};
   if(syBusy){syAgain=true;return {ok:false,busy:true}}
   if(!force&&document.querySelector('.modal')){scheduleSync(4000);return {ok:false}}
   if(navigator.onLine===false){setSySt('err');return {ok:false,err:'net'}}
   syBusy=true;setSySt('busy');
+  const room=SY.room, P='/rooms/'+room+'/data';
   try{
     for(let t=0;t<4;t++){
-      let g;try{g=await syApi('/data')}catch(e){throw new Error('net')}
-      if(g.s===401)throw new Error('auth');if(g.s===403)throw new Error('origin');if(g.s!==200)throw new Error('net');
+      let g;try{g=await syApi(P)}catch(e){throw new Error('net')}
+      if(g.s===401)throw new Error('auth');if(g.s===403)throw new Error(g.j.error==='not_member'?'gone':'origin');if(g.s!==200)throw new Error('net');
+      if(SY.room!==room)return {ok:false};
       const base=syBase(), remote=g.j.data;
       const merged=remote?merge3(base,S,remote):strip(JSON.parse(J(S)));
       let rev=g.j.rev;
       if(!remote||canon(merged)!==canon(remote)){
-        let p;try{p=await syApi('/data','PUT',{baseRev:rev,data:merged})}catch(e){throw new Error('net')}
-        if(p.s===409)continue;if(p.s===413)throw new Error('big');if(p.s===401)throw new Error('auth');if(p.s!==200)throw new Error('net');
+        let p;try{p=await syApi(P,'PUT',{baseRev:rev,data:merged})}catch(e){throw new Error('net')}
+        if(p.s===409)continue;if(p.s===413)throw new Error('big');if(p.s===401)throw new Error('auth');
+        if(p.s===403)throw new Error(p.j.error==='not_member'?'gone':'origin');if(p.s!==200)throw new Error('net');
         rev=p.j.rev;
       }
+      if(SY.room!==room)return {ok:false};
       const fin=merge3(base,S,merged);
       localStorage.setItem(BASE_KEY,J(hashes(merged)));
       SY.rev=rev;SY.last=Date.now();SY.err='';sySave();
@@ -1294,45 +1343,216 @@ async function syncNow(force){
       setSySt('ok');return {ok:true,n:merged.records?merged.records.length:0};
     }
     throw new Error('conflict');
-  }catch(e){SY.err=e.message;sySave();setSySt('err');return {ok:false,err:e.message}}
-  finally{syBusy=false;if(syAgain){syAgain=false;scheduleSync(1500)}}
+  }catch(e){
+    SY.err=e.message;if(e.message==='auth')SY.token='';sySave();setSySt('err');return {ok:false,err:e.message};
+  }
+  finally{syBusy=false;if(syAgain&&syncOn()){syAgain=false;scheduleSync(1500)}}
 }
-$('#syncBtn').onclick=()=>{
-  const on=syncOn();
-  modal(`<div class="ttl">☁️ 多裝置同步</div>
-   <div class="note">每台手機、電腦都填<b>一樣的網址和密碼</b>，紀錄就會自動合併，改一台、其他台也會跟著更新。資料存在你自己的 Cloudflare。</div>
-   <div class="lbl"><span>同步網址</span></div><input id="syU" placeholder="https://mapiaoben-sync.xxx.workers.dev" value="${esc(SY.url||'')}" autocomplete="off" inputmode="url">
-   <div class="lbl"><span>同步密碼（至少 8 個字，自己設）</span></div><input id="syK" type="password" autocomplete="new-password" value="${esc(on?SY.key:'')}">
-   <div class="lbl"><span>掛件唯讀密碼（給 OBS 用，可留空）</span></div><input id="syV" type="password" autocomplete="new-password" value="${esc(SY.viewKey||'')}">
-   <div class="note">第一台裝置填的密碼會成為這個同步的密碼，之後別人就不能再設。密碼會存在這台裝置上，公用電腦請不要開同步。</div>
-   <div class="syst" id="syS">${on?(SY.err?'上次同步失敗：'+esc(SY_ERR[SY.err]||SY.err):SY.last?'已開同步，最後同步 '+new Date(SY.last).toLocaleString():'已開同步'):'還沒開同步'}</div>
-   <div class="mbtns">${on?'<button class="danger" id="syOff">關閉同步</button>':''}<button class="btn2" id="syX">取消</button><button class="btn2 on" id="syOk">${on?'立即同步':'儲存並同步'}</button></div>`,m=>{
-    const g=id=>m.querySelector(id), st=(t,c)=>{const e=g('#syS');e.textContent=t;e.className='syst'+(c?' '+c:'')};
-    g('#syX').onclick=closeModal;
-    if(g('#syOff'))g('#syOff').onclick=()=>{SY={url:SY.url};sySave();localStorage.removeItem(BASE_KEY);setSySt();closeModal();toast('已關閉同步，資料留在這台裝置')};
-    g('#syOk').onclick=async()=>{
-      const url=g('#syU').value.trim().replace(/\/+$/,''), key=g('#syK').value, vk=g('#syV').value;
+
+$('#syncBtn').onclick=()=>{if(SY.token&&SY.room)acctDialog();else loginDialog()};
+
+function loginDialog(msg){
+  const localN=(()=>{try{const d=JSON.parse(localStorage.getItem(LOCAL_KEY));return d&&d.records?d.records.length:0}catch(e){return 0}})();
+  const merged=localStorage.getItem('mapiaoben_v1_merged');
+  const expired=SY.user&&SY.room&&!SY.token;
+  modal(`<div class="ttl">☁️ 帳號同步</div>
+   <div class="note">用<b>自己的帳號</b>登入，紀錄存在雲端，換手機、電腦登入同一個帳號就會自動合併。主播還可以加<b>幫手</b>（例如場控）一起記同一本帳，每筆會記下是誰記的。</div>
+   ${SY.old?'<div class="note"><b>同步已升級成帳號版</b>：之前的同步密碼不能再用，請登入或註冊一個帳號。</div>':''}
+   ${expired?`<div class="note"><b>${esc(SY.user)} 的登入已過期</b>，請重新登入。這台裝置上的紀錄都還在。</div>`:''}
+   <div class="lbl"><span>同步網址</span></div><input id="lgU" placeholder="https://mapiaoben-sync.xxx.workers.dev" value="${esc(SY.url||'')}" autocomplete="off" inputmode="url">
+   <div class="lbl"><span>帳號</span></div><input id="lgN" autocomplete="username" autocapitalize="off" value="${esc(SY.user||'')}" maxlength="20">
+   <div class="lbl"><span>密碼</span></div><input id="lgP" type="password" autocomplete="current-password">
+   <div id="lgReg" class="hide">
+     <div class="lbl"><span>再輸入一次密碼</span></div><input id="lgP2" type="password" autocomplete="new-password">
+     <div id="lgCodeBox"><div class="lbl"><span>邀請碼（跟站長要）</span></div><input id="lgC" autocomplete="off"></div>
+   </div>
+   ${localN&&!expired?`<label class="ckl"><input type="checkbox" id="lgM" ${merged?'':'checked'}> 把這台裝置現有的 ${localN} 筆紀錄，併進我自己的帳本</label>`:''}
+   <div class="syst" id="lgS">${esc(msg||'')}</div>
+   <div class="mbtns"><button class="btn2" id="lgX">取消</button><button class="btn2" id="lgR">註冊新帳號</button><button class="btn2 on" id="lgOk">登入</button></div>`,m=>{
+    const g=id=>m.querySelector(id), st=(t,c)=>{const e=g('#lgS');e.textContent=t;e.className='syst'+(c?' '+c:'')};
+    let stat=null;
+    const getStatus=async()=>{
+      const url=g('#lgU').value.trim().replace(/\/+$/,'');stat=null;
+      if(!/^https:\/\/[^\s/]+/.test(url))return null;
+      try{const r=await syApi('/status','GET',null,null,url);if(r.s===200&&r.j.v===2){stat=r.j;return stat}
+        if(r.s===200)st('這個同步網址還是舊版，要先更新 Cloudflare 上的 Worker','err');else if(r.s===403)st(API_ERR.origin,'err')}catch(e){st('連不上同步網址','err')}
+      return null;
+    };
+    const showStat=()=>{if(!stat)return;
+      if(stat.first)st('這個同步還沒有人用：第一個註冊的帳號會成為「站長」，可以決定別人要不要邀請碼。');
+      g('#lgCodeBox').classList.toggle('hide',!(stat.reg==='code'&&!stat.first));
+    };
+    g('#lgU').onchange=async()=>{await getStatus();showStat()};
+    g('#lgX').onclick=closeModal;
+    const done=async(r,url,name)=>{
+      const prevUser=SY.user, prevRoom=SY.room, j=r.j;
+      if(!j.rooms||!j.rooms.length){try{await syApi('/logout','POST',null,'Bearer '+j.token,url)}catch(e){}return st('這個帳號目前沒有任何帳本（可能被主人移出了），請找主播再加你一次','err')}
+      if(prevUser&&prevUser.toLowerCase()!==j.user.name.toLowerCase())dropRoomCaches();
+      const keep=prevUser&&prevUser.toLowerCase()===j.user.name.toLowerCase()&&j.rooms.some(x=>x.id===prevRoom);
+      SY={url,token:j.token,user:j.user.name,admin:j.user.admin,rooms:j.rooms,on:true,viewKeys:SY.viewKeys||{}};
+      const own=j.rooms.find(x=>x.role==='owner')||j.rooms[0];
+      let seed=null;
+      if(!keep&&g('#lgM')&&g('#lgM').checked&&own&&own.role==='owner'){seed=localStorage.getItem(LOCAL_KEY);localStorage.setItem('mapiaoben_v1_merged',j.user.name)}
+      await useRoom(keep?prevRoom:own.id,seed);
+      st('同步中…');const s=await syncNow(true);
+      if(s.ok){closeModal();toast(`☁️ ${SY.user} 已登入，${SY.roomName} 共 ${s.n} 筆紀錄`);startSyncLoop()}
+      else st('已登入，但同步失敗：'+(SY_ERR[s.err]||''),'err');
+    };
+    const go=async reg=>{
+      const url=g('#lgU').value.trim().replace(/\/+$/,''), name=g('#lgN').value.trim(), pw=g('#lgP').value;
       if(!/^https:\/\/[^\s/]+/.test(url))return st('網址要用 https:// 開頭','err');
-      if(key.length<8)return st('同步密碼至少 8 個字','err');
-      if(vk&&vk.length<8)return st('掛件唯讀密碼至少 8 個字，或留空','err');
-      if(vk&&vk===key)return st('掛件唯讀密碼不能和同步密碼一樣','err');
-      g('#syOk').disabled=true;st('連線中…');
-      const prev=SY, fresh=!(on&&prev.url===url&&prev.key===key);
-      SY=Object.assign({},prev,{url,key});
+      if(!name)return st('請填帳號','err');if(pw.length<8)return st(API_ERR.weak,'err');
+      if(reg){
+        if(g('#lgReg').classList.contains('hide')){g('#lgReg').classList.remove('hide');g('#lgOk').textContent='返回登入';g('#lgR').textContent='確定註冊';
+          await getStatus();showStat();if(stat&&stat.reg==='closed'&&!stat.first)st(API_ERR.reg_closed,'err');else if(!stat||!stat.first)st('再輸入一次密碼'+(stat&&stat.reg==='code'?'，並填邀請碼':'')+'，然後按「確定註冊」');g('#lgP2').focus();return}
+        if(g('#lgP2').value!==pw)return st('兩次密碼不一樣','err');
+      }
+      g('#lgOk').disabled=g('#lgR').disabled=true;st(reg?'註冊中…':'登入中…');
       try{
-        const s0=await syApi('/status','GET',null,null);
-        if(s0.s===403)throw new Error('origin');if(s0.s!==200)throw new Error('net');
-        if(!s0.j.claimed){const c=await syApi('/claim','POST',{key},null);if(c.s!==200&&c.s!==409)throw new Error('net')}
-        const t=await syApi('/data');if(t.s===401)throw new Error('auth');if(t.s!==200)throw new Error('net');
-        if(vk!==(prev.viewKey||'')||(vk&&fresh)){const v=await syApi('/viewkey','POST',{viewKey:vk});if(v.s!==200)throw new Error('net')}
-      }catch(e){SY=prev;g('#syOk').disabled=false;return st(SY_ERR[e.message]||'連不上同步網址','err')}
-      SY.viewKey=vk;SY.on=true;if(fresh){SY.rev=0;localStorage.removeItem(BASE_KEY)}sySave();
-      st('同步中…');const r=await syncNow(true);g('#syOk').disabled=false;
-      if(r.ok){closeModal();toast(`☁️ 已同步，共 ${r.n} 筆紀錄`);startSyncLoop()}
-      else st('同步失敗：'+(SY_ERR[r.err]||r.err||''),'err');
+        const r=await syApi(reg?'/register':'/login','POST',reg?{name,password:pw,code:g('#lgC').value.trim()}:{name,password:pw},null,url);
+        if(r.s===200&&r.j.token){await done(r,url,name)}
+        else if(r.s===404||(r.s===200&&!r.j.token))st('這個同步網址還是舊版，要先更新 Cloudflare 上的 Worker','err');
+        else st(apiMsg(r)+(r.j.left?`（還可以試 ${r.j.left} 次）`:''),'err');
+      }catch(e){st('連不上同步網址','err')}
+      g('#lgOk').disabled=g('#lgR').disabled=false;
+    };
+    g('#lgOk').onclick=()=>{if(!g('#lgReg').classList.contains('hide')){g('#lgReg').classList.add('hide');g('#lgOk').textContent='登入';g('#lgR').textContent='註冊新帳號';st('');return}go(false)};
+    g('#lgR').onclick=()=>go(true);
+    g('#lgP').onkeydown=e=>{if(e.key==='Enter'&&g('#lgReg').classList.contains('hide'))go(false)};
+    if(SY.url)getStatus().then(()=>{if(stat&&stat.first)showStat()});
+  });
+}
+
+function acctDialog(){
+  const owner=SY.role==='owner';
+  const t=SY.last?new Date(SY.last):null;
+  modal(`<div class="ttl">☁️ 帳號同步<span class="r">${esc(SY.user)}${SY.admin?' · 站長':''}</span></div>
+   <div class="lbl"><span>正在記的帳本</span></div>
+   <select id="acR">${(SY.rooms||[]).map(r=>`<option value="${r.id}" ${r.id===SY.room?'selected':''}>${esc(r.name)}${r.role==='owner'?'（我的帳本）':`（幫 ${esc(r.owner)} 記帳）`}</option>`).join('')}</select>
+   <div class="syst" id="acS">${SY.err?'上次同步失敗：'+esc(SY_ERR[SY.err]||SY.err):t?'最後同步 '+t.toLocaleString():''}</div>
+   <div class="help">
+   ${owner?`<details id="acHelp"><summary>👥 幫手（場控）</summary>
+     <p>幫手用自己的帳號登入，就能一起記這本帳，每筆會顯示是誰記的。幫手不能加人、不能改掛件密碼。</p>
+     <div id="acMem" class="mem">讀取中…</div>
+     <div class="lbl"><span>加入已經註冊的帳號</span></div>
+     <div class="row2"><input id="acAdd" placeholder="幫手的帳號" autocomplete="off" maxlength="20"><button class="btn2" id="acAddB">加入</button></div>
+     <div class="lbl"><span>幫手還沒有帳號？直接幫他開一個</span></div>
+     <div class="row2"><input id="acNewN" placeholder="帳號" autocomplete="off" maxlength="20"><input id="acNewP" type="password" placeholder="密碼（至少 8 個字）" autocomplete="new-password"></div>
+     <button class="btn2" id="acNewB" style="margin-top:8px;width:100%">建立帳號並加入</button>
+     <p>開好後把帳號密碼告訴幫手，他登入後可以自己改密碼。</p>
+   </details>
+   <details><summary>📺 掛件唯讀密碼（OBS 用）</summary>
+     <p>OBS 掛件用這組密碼讀雲端資料，只能看、不能改。${SY.vk?'<b>目前已設定。</b>':'目前沒設定。'}</p>
+     <input id="acV" type="password" placeholder="至少 8 個字，不要和登入密碼一樣" autocomplete="new-password">
+     <div class="row2" style="margin-top:8px"><button class="btn2" id="acVClr">清除</button><button class="btn2 on" id="acVB">儲存</button></div>
+   </details>`:`<details><summary>🚪 離開這本帳本</summary>
+     <p>離開後就不能再看、再記 ${esc(SY.owner)} 的帳本，要主人再加你一次。這台裝置上這本的副本也會刪掉。</p>
+     <button class="danger" id="acLeave">離開 ${esc(SY.roomName)}</button>
+   </details>`}
+   <details><summary>🔑 改我的密碼</summary>
+     <input id="acO" type="password" placeholder="現在的密碼" autocomplete="current-password">
+     <input id="acN" type="password" placeholder="新密碼（至少 8 個字）" autocomplete="new-password" style="margin-top:8px">
+     <input id="acN2" type="password" placeholder="再輸入一次新密碼" autocomplete="new-password" style="margin-top:8px">
+     <button class="btn2" id="acPB" style="margin-top:8px;width:100%">改密碼</button>
+     <p>改好後，其他已登入的裝置要重新登入。</p>
+   </details>
+   ${SY.admin?`<details id="acAdm"><summary>🛡️ 站長設定</summary>
+     <div class="lbl"><span>別人要怎麼註冊</span></div>
+     <select id="adM"><option value="code">要邀請碼才能註冊</option><option value="open">任何人都能註冊</option><option value="closed">不開放註冊</option></select>
+     <input id="adC" placeholder="新的邀請碼（至少 4 個字，留空＝不改）" autocomplete="off" style="margin-top:8px">
+     <button class="btn2" id="adB" style="margin-top:8px;width:100%">儲存註冊設定</button>
+     <div class="lbl"><span>所有帳號</span></div><div id="adU" class="mem">讀取中…</div>
+     <div class="lbl"><span>幫某個帳號重設密碼（忘記密碼時用）</span></div>
+     <div class="row2"><select id="adRN"></select><input id="adRP" type="password" placeholder="新密碼" autocomplete="new-password"></div>
+     <button class="btn2" id="adRB" style="margin-top:8px;width:100%">重設密碼</button>
+   </details>`:''}
+   </div>
+   <div class="mbtns"><button class="danger" id="acOut">登出</button><button class="btn2" id="acX">關閉</button><button class="btn2 on" id="acSync">立即同步</button></div>`,m=>{
+    m.classList.add('wide');
+    const g=id=>m.querySelector(id), st=(t,c)=>{const e=g('#acS');e.textContent=t;e.className='syst'+(c?' '+c:'')};
+    const fail=r=>{if(r.s===401){SY.token='';SY.err='auth';sySave();setSySt('err');closeModal();loginDialog('登入已過期，請重新登入')}else st(apiMsg(r),'err')};
+    g('#acX').onclick=closeModal;
+    g('#acSync').onclick=async()=>{st('同步中…');const r=await syncNow(true);if(r.ok){st('已同步，共 '+r.n+' 筆紀錄','ok')}else if(r.err==='auth'){closeModal();loginDialog('登入已過期，請重新登入')}else st('同步失敗：'+(SY_ERR[r.err]||''),'err')};
+    g('#acR').onchange=async()=>{
+      const id=g('#acR').value;if(id===SY.room)return;
+      if(syncOn()){st('先同步目前這本…');await syncNow(true)}
+      st('切換中…');await useRoom(id);const r=await syncNow(true);closeModal();
+      toast(r.ok?`已切到 ${SY.roomName}`:`已切到 ${SY.roomName}，同步失敗：${SY_ERR[r.err]||''}`);
+    };
+    /* 重新抓帳本清單（可能被加成幫手） */
+    syApi('/me').then(r=>{
+      if(r.s===401)return fail(r);if(r.s!==200)return;
+      SY.rooms=r.j.rooms;SY.admin=r.j.user.admin;
+      const cur=SY.rooms.find(x=>x.id===SY.room);
+      if(!cur){ /* 被移出這本帳本：刪掉副本，切回自己的帳本 */
+        const gone=SY.roomName;localStorage.removeItem(KEY);localStorage.removeItem(BASE_KEY);
+        const own=SY.rooms.find(x=>x.role==='owner')||SY.rooms[0];
+        if(own){closeModal();useRoom(own.id).then(()=>syncNow(true));toast(`你已經不是「${gone}」的幫手，已切回 ${own.name}`)}
+        else{dropRoomCaches();SY={url:SY.url};sySave();closeModal();applyBook();toast('這個帳號目前沒有任何帳本，已登出')}
+        return;
+      }
+      SY.vk=cur.vk;SY.roomName=cur.name;sySave();
+      const sel=g('#acR');if(sel&&document.body.contains(sel))
+        sel.innerHTML=SY.rooms.map(r=>`<option value="${r.id}" ${r.id===SY.room?'selected':''}>${esc(r.name)}${r.role==='owner'?'（我的帳本）':`（幫 ${esc(r.owner)} 記帳）`}</option>`).join('');
+    }).catch(()=>{});
+    if(owner){
+      const loadMem=async()=>{const r=await syApi('/rooms/'+SY.room+'/members');if(r.s!==200)return fail(r);
+        SY.members=r.j.members.length;sySave();
+        g('#acMem').innerHTML=r.j.members.map(x=>`<div class="memRow"><span>${x.role==='owner'?'👑':'🙋'} ${esc(x.name)}</span>${x.role==='owner'?'<small>主人</small>':`<button class="link" data-rm="${esc(x.name)}">移除</button>`}</div>`).join('');
+        m.querySelectorAll('[data-rm]').forEach(b=>b.onclick=async()=>{
+          if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='確定移除？';return}
+          const r=await syApi('/rooms/'+SY.room+'/members','POST',{action:'remove',name:b.dataset.rm});if(r.s!==200)return fail(r);st('已移除 '+b.dataset.rm,'ok');loadMem()});
+      };
+      g('#acHelp').ontoggle=()=>{if(g('#acHelp').open)loadMem()};
+      g('#acAddB').onclick=async()=>{const n=g('#acAdd').value.trim();if(!n)return st('請填幫手的帳號','err');
+        const r=await syApi('/rooms/'+SY.room+'/members','POST',{action:'add',name:n});if(r.s!==200)return fail(r);g('#acAdd').value='';st('已加入 '+n+'，他重新打開 ☁️ 就能選這本帳本','ok');loadMem()};
+      g('#acNewB').onclick=async()=>{const n=g('#acNewN').value.trim(),p=g('#acNewP').value;if(!n)return st('請填幫手的帳號','err');if(p.length<8)return st(API_ERR.weak,'err');
+        const r=await syApi('/rooms/'+SY.room+'/members','POST',{action:'create',name:n,password:p});if(r.s!==200)return fail(r);
+        g('#acNewN').value=g('#acNewP').value='';st('已開好帳號「'+n+'」並加入，把帳號密碼告訴他就能登入','ok');loadMem()};
+      const setVk=async vk=>{
+        if(vk&&vk.length<8)return st('掛件唯讀密碼至少 8 個字','err');
+        const r=await syApi('/rooms/'+SY.room+'/viewkey','POST',{viewKey:vk});if(r.s!==200)return fail(r);
+        SY.vk=!!vk;SY.viewKeys=SY.viewKeys||{};if(vk)SY.viewKeys[SY.room]=vk;else delete SY.viewKeys[SY.room];
+        const cur=(SY.rooms||[]).find(x=>x.id===SY.room);if(cur)cur.vk=!!vk;sySave();g('#acV').value='';
+        st(vk?'已設定掛件唯讀密碼，到 📺 OBS 掛件重新複製網址':'已清除掛件唯讀密碼，舊的掛件網址不能用了','ok');
+      };
+      g('#acVB').onclick=()=>{const v=g('#acV').value;if(!v)return st('請填掛件唯讀密碼','err');setVk(v)};
+      g('#acVClr').onclick=()=>setVk('');
+    }else{
+      g('#acLeave').onclick=async()=>{
+        const b=g('#acLeave');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='確定離開？再按一次';return}
+        const r=await syApi('/rooms/'+SY.room+'/members','POST',{action:'leave'});if(r.s!==200)return fail(r);
+        localStorage.removeItem(KEY);localStorage.removeItem(BASE_KEY);
+        SY.rooms=(SY.rooms||[]).filter(x=>x.id!==SY.room);const own=SY.rooms.find(x=>x.role==='owner')||SY.rooms[0];
+        closeModal();if(own){await useRoom(own.id);syncNow(true)}else{try{await syApi('/logout','POST')}catch(e){}dropRoomCaches();SY={url:SY.url};sySave();applyBook()}toast('已離開帳本');
+      };
+    }
+    g('#acPB').onclick=async()=>{const o=g('#acO').value,n=g('#acN').value;if(n.length<8)return st('新密碼至少 8 個字','err');if(n!==g('#acN2').value)return st('兩次新密碼不一樣','err');
+      const r=await syApi('/password','POST',{old:o,new:n});if(r.s===401&&r.j.error==='bad_login')return st('現在的密碼不對','err');if(r.s!==200)return fail(r);
+      g('#acO').value=g('#acN').value=g('#acN2').value='';st('密碼已改好','ok')};
+    if(SY.admin){
+      const loadAdm=async()=>{const r=await syApi('/admin');if(r.s!==200)return fail(r);
+        g('#adM').value=r.j.mode;
+        g('#adC').placeholder=r.j.hasCode?'新的邀請碼（已設定過，留空＝不改）':'邀請碼（至少 4 個字）';
+        g('#adU').innerHTML=r.j.users.map(u=>`<div class="memRow"><span>${u.admin?'🛡️':'👤'} ${esc(u.name)}</span><small>${u.own?'主播':'幫手'} · ${new Date(u.created).toLocaleDateString()}</small></div>`).join('');
+        g('#adRN').innerHTML=r.j.users.filter(u=>!u.admin).map(u=>`<option>${esc(u.name)}</option>`).join('')||'<option value="">（沒有其他帳號）</option>';
+      };
+      g('#acAdm').ontoggle=()=>{if(g('#acAdm').open)loadAdm()};
+      g('#adB').onclick=async()=>{const r=await syApi('/admin','POST',{mode:g('#adM').value,code:g('#adC').value.trim()});if(r.s!==200)return fail(r);
+        g('#adC').value='';st({code:'已改成「要邀請碼才能註冊」，把邀請碼告訴要註冊的主播',open:'已改成「任何人都能註冊」',closed:'已改成「不開放註冊」'}[r.j.reg]||'已儲存','ok');loadAdm()};
+      g('#adRB').onclick=async()=>{const n=g('#adRN').value,p=g('#adRP').value;if(!n)return;if(p.length<8)return st(API_ERR.weak,'err');
+        const r=await syApi('/admin/reset','POST',{name:n,password:p});if(r.s!==200)return fail(r);g('#adRP').value='';st('已重設 '+n+' 的密碼，他的其他裝置要重新登入','ok')};
+    }
+    g('#acOut').onclick=async()=>{
+      const b=g('#acOut');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='確定登出？';st('登出前會先同步一次。登出後，這台裝置上的雲端帳本副本會刪掉（雲端的資料還在），回到這台裝置自己的紀錄。');return}
+      st('同步中…');const s=await syncNow(true);
+      if(!s.ok&&b.dataset.sure!=='2'){b.dataset.sure='2';b.textContent='仍然登出';return st('同步失敗，現在登出的話，還沒同步的紀錄會不見。確定的話再按一次「仍然登出」。','err')}
+      try{await syApi('/logout','POST')}catch(e){}
+      dropRoomCaches();SY={url:SY.url};sySave();closeModal();applyBook();toast('已登出，回到這台裝置自己的紀錄');
     };
   });
-};
+}
+
 let syLoop=null;
 function startSyncLoop(){if(syLoop||!syncOn())return;syLoop=setInterval(()=>{if(document.visibilityState!=='hidden')syncNow()},30000)}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleSync(300)});
