@@ -2,7 +2,7 @@
 <html lang="zh-TW" style="font-size: 16px;">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2.7.1">
+<meta name="app-version" content="2.7.2">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
 <link rel="dns-prefetch" href="//accounts.google.com">
 <link rel="preconnect" href="https://accounts.google.com">
@@ -816,11 +816,11 @@ body.app-v7.kb-open .v7-nav { display: none; }
 <button type="button" onclick="cancelEdit(false)" class="v7-link-btn">取消修改</button>
 </div>
 <div class="v7-seg" role="group" aria-label="紀錄類型">
-<button type="button" onclick="setRecordType('expense')" id="btnTypeExpense" aria-pressed="true">分帳</button>
-<button type="button" onclick="setRecordType('personal')" id="btnTypePersonal" aria-pressed="false">個人</button>
+<button type="button" onclick="setRecordType('expense')" id="btnTypeExpense" aria-pressed="false">分帳</button>
+<button type="button" onclick="setRecordType('personal')" id="btnTypePersonal" aria-pressed="true">個人</button>
 <button type="button" onclick="setRecordType('income')" id="btnTypeIncome" aria-pressed="false">收入</button>
 </div>
-<input type="hidden" id="type" value="expense">
+<input type="hidden" id="type" value="personal">
 
 <section class="v7-card v7-amount-card">
 <div class="v7-row-between">
@@ -7447,7 +7447,7 @@ function cancelEdit() {
     const customCurrency=document.getElementById("customSplitCurrency"); if(customCurrency) customCurrency.value="auto";
     const multiCurrency=document.getElementById("multiPayerCurrency"); if(multiCurrency) multiCurrency.value="auto";
     categoryManuallyChosen = false;
-    setRecordType("expense"); clearReceiptPhoto(); editingReceiptStoragePathPendingDelete = ""; pendingReceiptCloneRecord = null;
+    setRecordType(V7_DEFAULT_TYPE); clearReceiptPhoto(); editingReceiptStoragePathPendingDelete = ""; pendingReceiptCloneRecord = null;
     const date=document.getElementById("date"); if(date) date.value=getTodayString();
     const banner=document.getElementById("editModeBanner"); if(banner) banner.classList.add("hidden");
     const saveText=document.getElementById("saveBtnText"); if(saveText) saveText.textContent="儲存紀錄 (Enter)";
@@ -7497,7 +7497,7 @@ window.addEventListener("storage", e => { if (e.key === "chichi_theme" && e.newV
 // ===== 說明 =====
 var V7_HELP = [
     ["上方按鈕", ["⟳ 強制重新整理：清掉手機裡存的舊頁面，抓最新版重新載入。", "七彩圓點：換顏色（淺色、深藍、翡翠、紫色、夕陽），和 CHI 共用設定。", "帳本圖示：新增、重新命名、刪除帳本。", "左上角的帳本名稱可以切換帳本。"]],
-    ["記一筆帳", ["選「分帳／個人／收入」，輸入金額（可以打算式，例如 250*4）。", "填項目、選類別和付款人，按「儲存紀錄」或在金額欄按 Enter。", "外幣直接選幣別，會自動換算台幣。", "多人一起付錢時按「多人合付」；分攤方式在「分攤」裡改（均分、自訂金額）。"]],
+    ["記一筆帳", ["預設是「個人」；要和別人分的帳選「分帳」，收入選「收入」。輸入金額（可以打算式，例如 250*4）。", "填項目、選類別和付款人，按「儲存紀錄」或在金額欄按 Enter。", "外幣直接選幣別，會自動換算台幣。", "多人一起付錢時按「多人合付」；分攤方式在「分攤」裡改（均分、自訂金額）。"]],
     ["語音輸入（麥克風）", ["一句話可以填好幾個欄位，例如「晚餐 900 小美付的 我跟小美分」「昨天計程車 1500 日幣」。", "聽得懂付款人、分攤的人、幣別、今天／昨天／12月8號、中文數字。", "說完按「完成」，或停頓 2.5 秒自動結束；瀏覽器不支援時會改成輸入框，用鍵盤的麥克風聽寫。"]],
     ["收據與電子發票", ["QR 圖示：打開鏡頭對準電子發票的兩個 QR Code，讀到就自動帶入。", "相機：拍收據；相片：從相簿選，可以一次選多張。", "電子發票會直接讀出品項和總額；一般收據用文字辨識，結果可以先修改再按「套用」。", "多張收據可以勾選後「一次儲存」；重複的發票會提醒並預設不勾。", "日本收據請到「設定 → 收據辨識」打開日文辨識。"]],
     ["品項明細", ["項目旁的「＋ 品項明細」可以記每個品項和金額。", "要依品項分給不同人，用分攤裡的「按品項分攤」。"]],
@@ -9519,9 +9519,11 @@ function v7BindItemSplit() {
 
 // ===== 版本與更新 =====
 // 每次推新版請把 APP_VERSION、APP_BUILD 和 <meta name="app-version"> 一起改
-var APP_VERSION = "2.7.1";
+var APP_VERSION = "2.7.2";
+// 記帳頁預設的類型：個人
+var V7_DEFAULT_TYPE = "personal";
 var APP_BUILD = "2026-12-13";
-var APP_NOTES = "上方新增強制重新整理、換顏色（和 CHI 共用）；設定裡新增使用說明";
+var APP_NOTES = "記帳頁預設改為「個人」；上方新增強制重新整理、換顏色；設定裡新增使用說明";
 var v7LastUpdateCheck = 0;
 function v7CompareVersion(a, b) {
     const pa = String(a || "0").split(".").map(n => parseInt(n, 10) || 0), pb = String(b || "0").split(".").map(n => parseInt(n, 10) || 0);
@@ -9792,6 +9794,7 @@ window.addEventListener("offline", () => { v7UpdateOnlineBadge(); showToast("目
 function v7InitUi() {
     try { v7RenderOcrLangSetting(); } catch (_) {}
     try { v7InitVersionUi(); v7InitBudgetRecurringUi(); } catch (e) { console.warn(e); }
+    if (!editingRecordId && document.getElementById("type")?.value !== V7_DEFAULT_TYPE) setRecordType(V7_DEFAULT_TYPE);
     document.getElementById("forceReloadBtn")?.addEventListener("click", v7ForceReload);
     document.getElementById("colorCycleBtn")?.addEventListener("click", v7CycleColor);
     v7UpdateColorButton(); applyThemeColorMeta();
