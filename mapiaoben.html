@@ -3,14 +3,66 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="version" content="1.1.0">
-<title>碼票本 v1.1.0</title>
+<meta name="version" content="1.2.1">
+<title>碼票本 v1.2.1</title>
 <style>
 :root{
   --bg:#120c08;--panel:#1d140e;--panel2:#261a12;--line:#3a2a1d;
   --txt:#f3e9df;--sub:#a8927f;--mute:#76624f;
   --or:#ff8a1f;--or2:#ffb347;--orbg:#3a2412;--pur:#b9a3ff;--red:#ff6b5b;--green:#5fd38d;
+  --onAcc:#1a0d02;--logo:linear-gradient(135deg,#3a2412,#5a3315);
+  --hostGrad:linear-gradient(135deg,#ff9a2e,#e06a10 60%,#b8520a);--hostShadow:rgba(255,120,20,.18);
+  --line2:#2a1e15;--chipLine:#5a3a1f;--grpBg:#2a1c10;--dangerLine:#5a2a22;
+  --tierBg:linear-gradient(90deg,#fff3e2,#ffe2bf);--tierTxt:#5a2c08;--tierPt:#e46a00;--vipBg:#fff3e2;--tierLine:#e9b886;
+  color-scheme:dark;
 }
+/* 風格 */
+[data-theme=purple]{--bg:#0e0a1a;--panel:#171128;--panel2:#211838;--line:#33284f;--txt:#efe9ff;--sub:#a99cc9;--mute:#76699a;
+  --or:#ff4fa3;--or2:#ff8cc6;--orbg:#3a1838;--pur:#8fd3ff;--onAcc:#1a0412;--logo:linear-gradient(135deg,#2a1840,#4a1f55);
+  --hostGrad:linear-gradient(135deg,#ff5fa8,#a442ff 60%,#5a2bd6);--hostShadow:rgba(200,80,255,.22);
+  --line2:#221a35;--chipLine:#5a2a55;--grpBg:#24173a;--dangerLine:#5a2a3a;
+  --tierBg:linear-gradient(90deg,#fde9ff,#f3d6ff);--tierTxt:#4a1a5a;--tierPt:#c2189a;--vipBg:#fbeaff;--tierLine:#d9a8e8}
+[data-theme=mint]{--bg:#07130f;--panel:#0e1d18;--panel2:#142822;--line:#21402f;--txt:#e3f5ee;--sub:#8fb8a8;--mute:#5f8a7a;
+  --or:#2ed3a0;--or2:#7ef0c8;--orbg:#103a2c;--pur:#ffd36b;--onAcc:#03140e;--logo:linear-gradient(135deg,#103a2c,#175242);
+  --hostGrad:linear-gradient(135deg,#3fe0b0,#14a37f 60%,#0b6e5a);--hostShadow:rgba(40,210,160,.2);
+  --line2:#13261f;--chipLine:#1f5a45;--grpBg:#10281f;
+  --tierBg:linear-gradient(90deg,#e4fbf3,#cdf3e4);--tierTxt:#0b4a38;--tierPt:#0e8f6a;--vipBg:#e6fbf3;--tierLine:#9ed9c3}
+[data-theme=blue]{--bg:#070d1a;--panel:#0e1628;--panel2:#152038;--line:#24345a;--txt:#e6eeff;--sub:#93a6cc;--mute:#62749c;
+  --or:#3aa0ff;--or2:#8cc8ff;--orbg:#13284a;--pur:#ffb35c;--onAcc:#03101f;--logo:linear-gradient(135deg,#13284a,#1c3a6a);
+  --hostGrad:linear-gradient(135deg,#4fb2ff,#2a6fe0 60%,#1a46b0);--hostShadow:rgba(60,140,255,.22);
+  --line2:#162540;--chipLine:#244a7a;--grpBg:#13213c;
+  --tierBg:linear-gradient(90deg,#e6f1ff,#d2e5ff);--tierTxt:#103463;--tierPt:#1a6fe0;--vipBg:#e9f3ff;--tierLine:#a8c8f0}
+[data-theme=latte]{--bg:#f7f2ec;--panel:#fffdfa;--panel2:#f3ebe2;--line:#e6d8c8;--txt:#3a2a1d;--sub:#8a735e;--mute:#b09a85;
+  --or:#f07c12;--or2:#c9600a;--orbg:#ffeedd;--pur:#6d4bd8;--red:#d9463a;--green:#1f9d5a;--onAcc:#fff;
+  --logo:linear-gradient(135deg,#ffe3c4,#ffcf9a);--hostShadow:rgba(240,124,18,.22);
+  --line2:#efe4d7;--chipLine:#f2c79a;--grpBg:#fbeedd;--dangerLine:#efb8b0;color-scheme:light}
+[data-theme=sakura]{--bg:#fff5f8;--panel:#fff;--panel2:#fff0f5;--line:#f6d3df;--txt:#4a2633;--sub:#9a6a7a;--mute:#c09aa8;
+  --or:#ff5c8d;--or2:#d93d70;--orbg:#ffe3ec;--pur:#7b4fe6;--red:#e5484d;--green:#1f9d5a;--onAcc:#fff;
+  --logo:linear-gradient(135deg,#ffd6e3,#ffb8cf);--hostGrad:linear-gradient(135deg,#ff9cbb,#ff5c8d 60%,#e0457a);--hostShadow:rgba(255,92,141,.25);
+  --line2:#fbe3eb;--chipLine:#f6b8cb;--grpBg:#ffeaf1;--dangerLine:#f3b9bd;
+  --tierBg:linear-gradient(90deg,#fff0f5,#ffdce8);--tierTxt:#6a1d3a;--tierPt:#d93d70;--vipBg:#fff0f5;--tierLine:#f2a9c2;color-scheme:light}
+.themeBtn{margin-left:6px!important;color:var(--sub)!important}
+.themes{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.th{border-radius:14px;border:2px solid var(--line);padding:10px;text-align:left;display:flex;flex-direction:column;gap:6px}
+.th.on{border-color:var(--or)}
+.th .sw{display:flex;gap:4px}.th .sw i{width:18px;height:18px;border-radius:50%;display:block;border:1px solid #0002}
+.th b{font-size:13px}
+/* 1.2.0 新功能 */
+.goal{background:#fff2;border:1px solid #fff4;border-radius:12px;padding:8px 12px;margin-top:10px;font-size:12px}
+.goal .gl{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.goal .gl b{font-size:15px}
+.gbar{height:7px;background:#0002;border-radius:4px;margin-top:6px;overflow:hidden}
+.gbar i{display:block;height:100%;background:#fff;border-radius:4px;transition:width .3s}
+.goal .chip{color:#fff}
+.fchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.fchips button{padding:3px 10px;border-radius:14px;background:var(--orbg);border:1px solid var(--chipLine);color:var(--or2);font-size:12px;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top5{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.top5 .t{display:flex;align-items:center;gap:6px;background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:5px 10px;font-size:12px;max-width:100%}
+.top5 .t b{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top5 .t .mp{font-weight:700}
+.acts{white-space:nowrap}
+.acts button{color:var(--mute);font-size:14px;padding:0 3px}
+.acts button:hover{color:var(--or2)}
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:var(--bg);color:var(--txt);font-family:-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif;font-size:14px}
 body{padding:12px 12px calc(24px + env(safe-area-inset-bottom))}
@@ -21,13 +73,13 @@ input::placeholder,textarea::placeholder{color:var(--mute)}
 .wrap{max-width:1180px;margin:0 auto}
 /* 頂部 */
 .top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
-.logo{width:40px;height:40px;border-radius:12px;background:linear-gradient(135deg,#3a2412,#5a3315);display:grid;place-items:center;font-size:22px;border:1px solid var(--line)}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--logo);display:grid;place-items:center;font-size:22px;border:1px solid var(--line)}
 .top h1{font-size:18px}
 .top small{display:block;color:var(--sub);font-size:11px;font-weight:400}
 .hostTag{margin-left:auto;background:var(--panel2);border:1px solid var(--line);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--or2)}
 .tabs{display:flex;gap:8px;margin-bottom:12px;overflow-x:auto}
 .tab{padding:7px 18px;border-radius:20px;background:var(--panel2);border:1px solid var(--line);color:var(--sub);white-space:nowrap}
-.tab.on{background:var(--or);color:#1a0d02;border-color:var(--or);font-weight:700}
+.tab.on{background:var(--or);color:var(--onAcc);border-color:var(--or);font-weight:700}
 .page{display:none}.page.on{display:block}
 /* 版面 */
 .grid{display:grid;grid-template-columns:400px 1fr;gap:12px;align-items:start}
@@ -38,7 +90,7 @@ input::placeholder,textarea::placeholder{color:var(--mute)}
 .ttl .r{margin-left:auto;font-weight:400;font-size:12px;color:var(--mute)}
 .lbl{color:var(--sub);font-size:12px;margin:10px 0 6px;display:flex;justify-content:space-between}
 /* 主播卡 */
-.host{background:linear-gradient(135deg,#ff9a2e,#e06a10 60%,#b8520a);border-radius:18px;padding:16px;margin-bottom:12px;color:#fff;box-shadow:0 8px 24px rgba(255,120,20,.18)}
+.host{background:var(--hostGrad);border-radius:18px;padding:16px;margin-bottom:12px;color:#fff;box-shadow:0 8px 24px var(--hostShadow)}
 .hostRow{display:flex;gap:12px;align-items:center}
 .avatar{width:58px;height:58px;border-radius:50%;background:#fff3;border:2px solid #fff8;display:grid;place-items:center;font-size:24px;font-weight:700;flex:none}
 .hostName{font-size:17px;font-weight:700;display:flex;align-items:center;gap:6px}
@@ -68,13 +120,13 @@ input::placeholder,textarea::placeholder{color:var(--mute)}
 .calc{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;background:var(--panel2);border-radius:12px;padding:10px;text-align:center}
 .calc small{color:var(--mute);font-size:11px}.calc b{display:block;font-size:17px;margin-top:2px}
 .c1{color:var(--or2)}.c3{color:var(--pur)}
-.main{width:100%;margin-top:12px;background:linear-gradient(90deg,var(--or),var(--or2));color:#1a0d02;font-weight:800;font-size:16px;border-radius:12px;padding:12px}
+.main{width:100%;margin-top:12px;background:linear-gradient(90deg,var(--or),var(--or2));color:var(--onAcc);font-weight:800;font-size:16px;border-radius:12px;padding:12px}
 .main:disabled{opacity:.4}
 .hide{display:none!important}
 /* 右側 */
 .bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .pill{padding:6px 14px;border-radius:18px;background:var(--panel2);border:1px solid var(--line);color:var(--sub);font-size:13px;white-space:nowrap}
-.pill.on{background:var(--or);color:#1a0d02;border-color:var(--or);font-weight:700}
+.pill.on{background:var(--or);color:var(--onAcc);border-color:var(--or);font-weight:700}
 .big{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}
 .big .k small{color:var(--sub);font-size:12px}
 .big .k b{display:block;font-size:28px;color:var(--pur);margin-top:2px}
@@ -83,47 +135,47 @@ input::placeholder,textarea::placeholder{color:var(--mute)}
 .tbl{width:100%;border-collapse:collapse;margin-top:10px}
 .tbl th{color:var(--mute);font-weight:400;font-size:12px;text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}
 .tbl th:nth-child(-n+3){text-align:left}
-.tbl td{padding:9px 6px;border-bottom:1px solid #2a1e15;text-align:right;font-size:13px;vertical-align:middle}
+.tbl td{padding:9px 6px;border-bottom:1px solid var(--line2);text-align:right;font-size:13px;vertical-align:middle}
 .tbl td:nth-child(-n+3){text-align:left}
 .tm{color:var(--mute);font-size:11px;line-height:1.3;text-align:center!important;white-space:nowrap}
 .fan{font-weight:700;max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fan small{display:block;font-weight:400;color:var(--mute);font-size:11px;overflow:hidden;text-overflow:ellipsis}
-.gchip{display:inline-block;background:var(--orbg);border:1px solid #5a3a1f;color:var(--or2);border-radius:10px;padding:2px 8px;font-size:12px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
+.gchip{display:inline-block;background:var(--orbg);border:1px solid var(--chipLine);color:var(--or2);border-radius:10px;padding:2px 8px;font-size:12px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
 .coin{color:var(--or2);font-weight:700}.mp{color:var(--pur)}
 .del{color:var(--mute);font-size:16px;padding:0 4px}
 .del:hover{color:var(--red)}
-.grp td{background:#2a1c10;color:var(--or2);font-weight:700;text-align:left!important;font-size:13px}
+.grp td{background:var(--grpBg);color:var(--or2);font-weight:700;text-align:left!important;font-size:13px}
 .grp span{color:var(--sub);font-weight:400;margin-left:10px;font-size:12px}
 .grp .left{color:var(--green)}
 input[type=checkbox]{width:16px;height:16px;accent-color:var(--or)}
 .scroll{overflow-x:auto}
 .empty{text-align:center;color:var(--mute);padding:30px 0}
 .selbar{display:flex;gap:8px;align-items:center;margin-top:8px;font-size:12px;color:var(--sub)}
-.danger{color:var(--red);border:1px solid #5a2a22;border-radius:8px;padding:4px 10px;font-size:12px}
+.danger{color:var(--red);border:1px solid var(--dangerLine);border-radius:8px;padding:4px 10px;font-size:12px}
 /* 福利 */
-.tier{display:flex;align-items:center;gap:10px;background:linear-gradient(90deg,#fff3e2,#ffe2bf);color:#5a2c08;border-radius:12px;padding:10px 14px;margin-bottom:8px;font-weight:700}
-.tier .pt{color:#e46a00;font-size:16px;white-space:nowrap}
+.tier{display:flex;align-items:center;gap:10px;background:var(--tierBg);color:var(--tierTxt);border-radius:12px;padding:10px 14px;margin-bottom:8px;font-weight:700}
+.tier .pt{color:var(--tierPt);font-size:16px;white-space:nowrap}
 .tier .ds{flex:1}
-.tier input{background:#fff8;border-color:#e9b886;color:#5a2c08;padding:6px 8px}
+.tier input{background:#fff8;border-color:var(--tierLine);color:var(--tierTxt);padding:6px 8px}
 .vips{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px}
 @media(max-width:560px){.vips{grid-template-columns:1fr}}
-.vip{background:#fff3e2;color:#5a2c08;border-radius:12px;padding:10px}
+.vip{background:var(--vipBg);color:var(--tierTxt);border-radius:12px;padding:10px}
 .vip b{display:block;margin-bottom:4px}
-.vip textarea{background:#fff8;border-color:#e9b886;color:#5a2c08;font-size:12px;padding:6px;min-height:50px;resize:vertical}
-.fanRow{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #2a1e15}
+.vip textarea{background:#fff8;border-color:var(--tierLine);color:var(--tierTxt);font-size:12px;padding:6px;min-height:50px;resize:vertical}
+.fanRow{display:grid;grid-template-columns:30px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line2)}
 .rank{width:26px;height:26px;border-radius:50%;background:var(--panel2);display:grid;place-items:center;font-size:12px;color:var(--sub)}
-.rank.t1{background:var(--or);color:#1a0d02;font-weight:800}
+.rank.t1{background:var(--or);color:var(--onAcc);font-weight:800}
 .prog{height:6px;background:var(--panel2);border-radius:4px;margin-top:6px;overflow:hidden}
 .prog i{display:block;height:100%;background:linear-gradient(90deg,var(--or),var(--or2))}
 .got{font-size:11px;color:var(--green);margin-top:3px}
 .next{font-size:11px;color:var(--mute);margin-top:2px}
 /* 存歌本 */
-.song{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #2a1e15}
+.song{display:grid;grid-template-columns:26px 1fr auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line2)}
 .song.done .sn{text-decoration:line-through;color:var(--mute)}
 .sn{font-weight:700}.sn small{display:block;font-weight:400;color:var(--sub);font-size:12px}
 .f3{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 @media(max-width:560px){.f3{grid-template-columns:1fr}}
-.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#2b1d12;border:1px solid var(--or);color:var(--txt);border-radius:24px;padding:9px 16px;display:flex;gap:12px;align-items:center;z-index:9;box-shadow:0 6px 20px #0008;font-size:13px}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--panel2);border:1px solid var(--or);color:var(--txt);border-radius:24px;padding:9px 16px;display:flex;gap:12px;align-items:center;z-index:9;box-shadow:0 6px 20px #0008;font-size:13px}
 .toast button{color:var(--or2);font-weight:700}
 .ver{text-align:center;color:var(--mute);font-size:11px;margin-top:10px}
 .modal{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:10;padding:16px}
@@ -135,9 +187,10 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--or)}
 <body>
 <div class="wrap">
   <div class="top">
-    <div class="logo">🥕</div>
+    <div class="logo">🍔</div>
     <h1>碼票本<small>直播禮物台帳 · 抖幣換算</small></h1>
     <div class="hostTag" id="hostTag"></div>
+    <button class="hostTag themeBtn" id="themeBtn">🎨 風格</button>
   </div>
   <div class="tabs">
     <button class="tab on" data-p="book">碼票本</button>
@@ -156,12 +209,16 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--or)}
             <div style="min-width:0">
               <div class="hostName"><span id="hostName"></span><button class="chip" id="renameBtn">改名</button></div>
               <div class="hostSub" id="hostToday"></div>
-              <div class="hostSub">🥕 <span id="hostSlogan"></span></div>
+              <div class="hostSub">🍔 <span id="hostSlogan"></span></div>
             </div>
           </div>
           <div class="hostStats">
             <div class="hs"><small>本月抖幣</small><b id="monthCoins">0</b></div>
             <div class="hs"><small>本月碼票</small><b id="monthMp">0.00</b></div>
+          </div>
+          <div class="goal" id="hostGoal">
+            <div class="gl"><span id="goalTxt"></span><button class="chip" id="goalBtn">設目標</button></div>
+            <div class="gbar hide" id="goalBarWrap"><i id="goalBar"></i></div>
           </div>
         </div>
 
@@ -172,6 +229,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--or)}
           <div class="lbl"><span>粉絲名字</span></div>
           <input id="fan" list="fanList" placeholder="輸入或選擇名字" autocomplete="off">
           <datalist id="fanList"></datalist>
+          <div class="fchips" id="fanChips"></div>
           <div class="lbl"><span>送的禮物</span><span id="giftCount"></span></div>
           <input id="giftSearch" placeholder="搜禮物名，如 跑車、嘉年華（留空看常用）" autocomplete="off">
           <div class="gifts" id="gifts" style="margin-top:8px"></div>
@@ -211,6 +269,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--or)}
             <div class="k o"><small>折合</small><b id="bigMoney">0.00</b></div>
             <div class="k o"><small>筆數</small><b id="bigCnt">0</b></div>
           </div>
+          <div class="top5" id="top5"></div>
         </div>
         <div class="card">
           <div class="ttl">碼票記錄<span class="r" id="recCnt"></span></div>
@@ -327,12 +386,12 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--or)}
     </div>
   </section>
 
-  <div class="ver">碼票本 v1.1.0 · 資料只存在這台裝置的瀏覽器裡，換手機或清除瀏覽器前請先備份</div>
+  <div class="ver">碼票本 v1.2.1 · 資料只存在這台裝置的瀏覽器裡，換手機或清除瀏覽器前請先備份</div>
 </div>
 
 <script>
 (()=>{
-const VERSION='1.1.0';
+const VERSION='1.2.1';
 const KEY='mapiaoben_v1';
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -397,6 +456,17 @@ function load(){
 function save(){localStorage.setItem(KEY,JSON.stringify(S))}
 load();
 
+/* ===== 風格 ===== */
+const THEMES=[
+ ['orange','暖橘夜','#120c08','#ff8a1f','#ffb347'],['purple','星空紫','#0e0a1a','#ff4fa3','#a442ff'],
+ ['blue','海洋藍','#070d1a','#3aa0ff','#8cc8ff'],['mint','薄荷綠','#07130f','#2ed3a0','#7ef0c8'],
+ ['latte','奶茶白','#f7f2ec','#f07c12','#e6d8c8'],['sakura','櫻花粉','#fff5f8','#ff5c8d','#f6d3df']];
+function applyTheme(){
+  const t=THEMES.some(x=>x[0]===S.theme)?S.theme:'orange';
+  if(t==='orange')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;
+}
+applyTheme();
+
 const mpOf=c=>c/S.mpRate, moneyOf=c=>c/S.moneyRate;
 const sum=list=>list.reduce((a,r)=>a+r.coins,0);
 
@@ -415,6 +485,16 @@ function ensureSession(){
 }
 ensureSession();
 const sessById=id=>S.sessions.find(s=>s.id===id);
+
+$('#themeBtn').onclick=()=>{
+  const cur=S.theme||'orange';
+  modal(`<div class="ttl">選一個風格</div><div class="themes">${THEMES.map(([id,nm,bg,a,b])=>`<button class="th ${id===cur?'on':''}" data-th="${id}" style="background:${bg};color:${['latte','sakura'].includes(id)?'#3a2a1d':'#f3e9df'}">
+    <div class="sw"><i style="background:${a}"></i><i style="background:${b}"></i><i style="background:${bg}"></i></div><b>${nm}</b></button>`).join('')}</div>
+    <div class="mbtns"><button class="btn2 on" id="thX">完成</button></div>`,m=>{
+    m.querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{S.theme=b.dataset.th;save();applyTheme();m.querySelectorAll('[data-th]').forEach(x=>x.classList.toggle('on',x===b))});
+    m.querySelector('#thX').onclick=closeModal;
+  });
+};
 
 /* ===== 頁籤 ===== */
 $$('.tab').forEach(b=>b.onclick=()=>{
@@ -479,6 +559,7 @@ $('#qPlus').onclick=()=>{$('#qty').value=qtyVal()+1;calc()};
 $$('.qq button').forEach(b=>b.onclick=()=>{$('#qty').value=b.dataset.q;calc()});
 $('#qty').oninput=calc;
 $('#fan').oninput=calc;
+['#fan','#qty','#note','#customCoins','#customName'].forEach(id=>$(id).addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.isComposing&&!$('#saveBtn').disabled){e.preventDefault();$('#saveBtn').click()}}));
 
 function current(){
   if(customMode){const c=+$('#customCoins').value;if($('#customCoins').value===''||!(c>=0))return null;return{name:$('#customName').value.trim()||'自定義',coins:c}}
@@ -550,13 +631,16 @@ function renderRecords(){
       <td class="fan">${esc(r.fan)}${r.note?`<small>${esc(r.note)}</small>`:''}</td>
       <td><span class="gchip" title="${esc(r.gift)}（${fmt(r.price)}）">${esc(r.gift)}</span></td>
       <td>×${r.qty}</td><td class="coin">${fmt(r.coins)}</td><td>${f2(moneyOf(r.coins))}</td><td class="mp">${f2(mpOf(r.coins))}</td>
-      <td><button class="del" data-d="${r.id}" title="刪除">×</button></td></tr>`}).join('');
+      <td class="acts"><button data-rp="${r.id}" title="再送一次（同粉絲同禮物）">↻</button><button data-ed="${r.id}" title="修改">✎</button><button class="del" data-d="${r.id}" title="刪除">×</button></td></tr>`}).join('');
   });
   $('#recBody').innerHTML=h;
   $('#recEmpty').classList.toggle('hide',list.length>0);
   $$('#recBody [data-d]').forEach(b=>b.onclick=()=>delRecords([b.dataset.d]));
   $$('#recBody [data-c]').forEach(b=>b.onchange=()=>{b.checked?checked.add(b.dataset.c):checked.delete(b.dataset.c);selUI()});
   $$('#recBody [data-es]').forEach(b=>b.onclick=()=>editSession(b.dataset.es));
+  $$('#recBody [data-rp]').forEach(b=>b.onclick=()=>repeatRecord(b.dataset.rp));
+  $$('#recBody [data-ed]').forEach(b=>b.onclick=()=>editRecord(b.dataset.ed));
+  renderTop5(base);
   $('#chkAll').checked=list.length>0&&list.every(r=>checked.has(r.id));
   $('#chkAll').onchange=()=>{list.forEach(r=>$('#chkAll').checked?checked.add(r.id):checked.delete(r.id));renderRecords()};
   selUI();
@@ -573,6 +657,38 @@ function delRecords(ids){
   const removed=S.records.filter(r=>ids.includes(r.id));
   S.records=S.records.filter(r=>!ids.includes(r.id));ids.forEach(i=>checked.delete(i));save();render();
   toast(`已刪除 ${removed.length} 筆`,'復原',()=>{S.records.push(...removed);save();render()});
+}
+function repeatRecord(id){
+  const o=S.records.find(r=>r.id===id);if(!o)return;
+  const r=Object.assign({},o,{id:uid(),ts:Date.now(),sess:S.curSess});
+  S.records.push(r);save();render();
+  toast(`再記一筆 ${r.fan}：${r.gift} ×${r.qty}`,'復原',()=>{S.records=S.records.filter(x=>x.id!==r.id);save();render()});
+}
+function editRecord(id){
+  const r=S.records.find(x=>x.id===id);if(!r)return;
+  const sorted=S.sessions.map((s,i)=>[s,i]).sort((a,b)=>b[0].start-a[0].start||b[1]-a[1]).map(x=>x[0]);
+  modal(`<div class="ttl">修改這一筆</div>
+   <div class="lbl"><span>粉絲名字</span></div><input id="erF" list="fanList" value="${esc(r.fan)}">
+   <div class="f3"><div><div class="lbl"><span>禮物</span></div><input id="erG" value="${esc(r.gift)}"></div>
+   <div><div class="lbl"><span>每個多少抖幣</span></div><input id="erP" type="number" min="0" value="${r.price}"></div></div>
+   <div class="lbl"><span>數量</span></div><input id="erQ" type="number" min="1" value="${r.qty}">
+   <div class="lbl"><span>備註</span></div><input id="erN" value="${esc(r.note)}">
+   <div class="lbl"><span>場次</span></div><select id="erS">${sorted.map(s=>`<option value="${s.id}" ${s.id===r.sess?'selected':''}>${esc(s.name)}</option>`).join('')}</select>
+   <div class="mbtns"><button class="btn2" id="erX">取消</button><button class="btn2 on" id="erOk">儲存</button></div>`,m=>{
+    m.querySelector('#erX').onclick=closeModal;
+    m.querySelector('#erOk').onclick=()=>{
+      const old=Object.assign({},r);
+      r.fan=m.querySelector('#erF').value.trim()||r.fan;r.gift=m.querySelector('#erG').value.trim()||r.gift;
+      r.price=Math.max(0,+m.querySelector('#erP').value||0);r.qty=Math.max(1,parseInt(m.querySelector('#erQ').value)||1);
+      r.coins=r.price*r.qty;r.note=m.querySelector('#erN').value.trim();r.sess=m.querySelector('#erS').value||r.sess;
+      save();closeModal();render();
+      toast('已修改','復原',()=>{Object.assign(r,old);save();render()});
+    };
+  });
+}
+function renderTop5(list){
+  const top=byFan(list).slice(0,5);
+  $('#top5').innerHTML=top.map((f,i)=>`<div class="t">${['🥇','🥈','🥉','4.','5.'][i]}<b>${esc(f.fan)}</b><span class="mp">${f2(mpOf(f.coins))}</span></div>`).join('');
 }
 function editSession(id){
   const s=sessById(id);if(!s)return;
@@ -646,7 +762,7 @@ function renderPerks(){
     ?S.tiers.concat([{pts:'',txt:''}]).map(t=>`<div class="tier"><input class="tp" type="number" style="width:90px" value="${t.pts}" placeholder="分數"><input class="tt" value="${esc(t.txt)}" placeholder="福利內容（空白=刪除）"></div>`).join('')
     :S.tiers.map((t,i)=>`<div class="tier"><span class="pt">${fmt(t.pts)}分${i?'及以上':''}</span><span style="opacity:.4">|</span><span class="ds">${esc(t.txt)}</span></div>`).join('');
   $('#vips').innerHTML=S.vips.map(v=>editingTiers
-    ?`<div class="vip"><input class="vt" value="${esc(v.t)}" style="margin-bottom:4px;background:#fff8;border-color:#e9b886;color:#5a2c08;padding:6px"><textarea class="vd">${esc(v.d)}</textarea></div>`
+    ?`<div class="vip"><input class="vt" value="${esc(v.t)}" style="margin-bottom:4px;background:#fff8;border-color:var(--tierLine);color:var(--tierTxt);padding:6px"><textarea class="vd">${esc(v.d)}</textarea></div>`
     :`<div class="vip"><b>${esc(v.t)}：</b><span style="font-size:12px">${esc(v.d)}</span></div>`).join('');
   if(document.activeElement!==$('#perkNote'))$('#perkNote').value=S.perkNote||'';
   $('#ptUnit').value=S.ptUnit;
@@ -742,12 +858,22 @@ function closeModal(){document.querySelector('.modal')?.remove()}
 function renderHost(){
   const today=S.records.filter(r=>inRange(r,'today')),month=S.records.filter(r=>inRange(r,'month'));
   $('#hostName').textContent=S.host;$('#hostTag').textContent=S.host;
-  $('#avatar').textContent=[...S.host][0]||'🥕';
+  $('#avatar').textContent=[...S.host][0]||'🍔';
   $('#hostToday').textContent=`今天 ${today.length} 筆 · ${fmt(sum(today))} 抖幣`;
   $('#hostSlogan').textContent=S.slogan;
   $('#monthCoins').textContent=fmt(sum(month));$('#monthMp').textContent=f2(mpOf(sum(month)));
   const d=new Date();$('#todayLbl').textContent=`${d.getMonth()+1}月${d.getDate()}日`;
+  const s=sessById(S.curSess);const sr=S.records.filter(r=>r.sess===S.curSess);const mp=mpOf(sum(sr));
+  if(s&&s.target){
+    const pct=Math.min(100,mp/s.target*100);
+    $('#goalTxt').innerHTML=`本場 <b>${f2(mp)}</b> / 目標 ${fmt(s.target)} 碼　${mp>=s.target?'已達標 🎉':'還差 '+f2(s.target-mp)}`;
+    $('#goalBarWrap').classList.remove('hide');$('#goalBar').style.width=pct+'%';$('#goalBtn').textContent='改目標';
+  }else{
+    $('#goalTxt').innerHTML=`本場 <b>${f2(mp)}</b> 碼 · ${sr.length} 筆`;
+    $('#goalBarWrap').classList.add('hide');$('#goalBtn').textContent='設目標';
+  }
 }
+$('#goalBtn').onclick=()=>editSession(S.curSess);
 function render(){
   renderHost();
   const sorted=S.sessions.map((s,i)=>[s,i]).sort((a,b)=>b[0].start-a[0].start||b[1]-a[1]).map(x=>x[0]);
@@ -755,6 +881,8 @@ function render(){
   bookScope=fillSelect($('#bookSel'),[['all','全部場次'],...sorted.map(s=>['s:'+s.id,s.name])],bookScope);
   const fans=[...new Set(S.records.slice().sort((a,b)=>b.ts-a.ts).map(r=>r.fan))];
   $('#fanList').innerHTML=fans.slice(0,200).map(f=>`<option value="${esc(f)}">`).join('');
+  $('#fanChips').innerHTML=fans.slice(0,8).map(f=>`<button data-fc="${esc(f)}">${esc(f)}</button>`).join('');
+  $$('#fanChips [data-fc]').forEach(b=>b.onclick=()=>{$('#fan').value=b.dataset.fc;calc()});
   renderGifts();calc();renderRecords();
   if($('#p-songs').classList.contains('on'))renderSongs();
   if($('#p-perks').classList.contains('on'))renderPerks();
