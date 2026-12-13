@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="version" content="1.3.0">
-<title>碼票本 v1.3.0</title>
+<meta name="version" content="1.3.1">
+<title>碼票本 v1.3.1</title>
 <link rel="manifest" href="mapiaoben.webmanifest">
 <meta name="theme-color" content="#120c08">
 <link rel="icon" type="image/png" sizes="192x192" href="mapiaoben-icon-192.png">
@@ -211,6 +211,16 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--or)}
 .syst.err{color:var(--red)}
 .syst.ok{color:var(--green)}
 .steps{margin:8px 0 0 18px;color:var(--sub);font-size:12px;line-height:1.7}
+/* 1.3.1 說明 */
+.modal.wide .card{max-width:560px;max-height:88vh;overflow:auto}
+.help details{border:1px solid var(--line,#ffffff1f);border-radius:10px;margin-top:8px;padding:0 12px}
+.help summary{cursor:pointer;font-weight:700;font-size:14px;padding:10px 0;list-style:none}
+.help summary::-webkit-details-marker{display:none}
+.help summary::after{content:'＋';float:right;color:var(--mute)}
+.help details[open] summary::after{content:'－'}
+.help ul,.help ol{margin:0 0 10px 18px;padding:0;color:var(--sub);font-size:13px;line-height:1.75}
+.help li b{color:var(--txt)}
+.help p{margin:0 0 10px;color:var(--sub);font-size:13px;line-height:1.7}
 /* OBS 掛件 */
 html.ov,html.ov body{background:transparent!important}
 html.ov body{padding:0}
@@ -236,6 +246,7 @@ html.ov .wrap,html.ov .modal,html.ov .toast{display:none!important}
     <button class="hostTag themeBtn" id="themeBtn">🎨<span> 風格</span></button>
     <button class="hostTag themeBtn" id="ovBtn" title="OBS 直播掛件">📺<span> 掛件</span></button>
     <button class="hostTag themeBtn" id="syncBtn" title="多裝置同步">☁️<span> 同步</span></button>
+    <button class="hostTag themeBtn" id="helpBtn" title="使用說明">❓<span> 說明</span></button>
     <button class="hostTag themeBtn hide" id="instBtn" title="加到手機桌面">📱<span> 加到桌面</span></button>
   </div>
   <div class="tabs">
@@ -458,12 +469,12 @@ html.ov .wrap,html.ov .modal,html.ov .toast{display:none!important}
     </div>
   </section>
 
-  <div class="ver" id="verTxt">碼票本 v1.3.0 · 沒開同步時，資料只存在這台裝置的瀏覽器裡，換手機或清除瀏覽器前請先備份</div>
+  <div class="ver" id="verTxt">碼票本 v1.3.1 · 沒開同步時，資料只存在這台裝置的瀏覽器裡，換手機或清除瀏覽器前請先備份</div>
 </div>
 
 <script>
 (()=>{
-const VERSION='1.3.0';
+const VERSION='1.3.1';
 const KEY='mapiaoben_v1';
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -634,6 +645,70 @@ $('#themeBtn').onclick=()=>{
   });
 };
 
+/* ===== 1.3.1 使用說明 ===== */
+const HELP=[
+ ['🚀 快速上手',`<ol>
+  <li>按 <b>＋ 開新場次</b> 開一場直播，可以順便設這場的碼票目標。</li>
+  <li>填 <b>粉絲名字</b> → 點 <b>禮物</b> → 選 <b>數量</b> → 按 <b>記下這一筆</b>。在名字、數量、備註欄按 Enter 也能直接記。</li>
+  <li>右邊的帳本會馬上算出碼票、抖幣、折合金額和 Top 5。</li></ol>
+  <p>換算預設 1000 抖幣 = 1 碼票、10 抖幣 = 1 元，可以到「對賬 → 設定與備份」改。記錯了可以按畫面下方跳出的 <b>復原</b>。</p>`],
+ ['📒 碼票本（記帳頁）',`<ul>
+  <li><b>主播卡</b>：改名、看本月抖幣和碼票；<b>設目標</b> 會顯示本場目標進度條。</li>
+  <li><b>場次</b>：下拉選要記到哪一場。紀錄表每場標題旁的 <b>編輯場次</b> 可以改名、改目標或刪除。</li>
+  <li><b>粉絲名字</b>：打過的名字會出現在下拉清單和快捷按鈕，點一下就填好。</li>
+  <li><b>禮物</b>：格子是常用禮物，<b>🎁 更多禮物</b> 看全部。搜尋框打名字找，打「神秘」可以找神秘商店禮物。</li>
+  <li><b>改禮物</b>：手機長按、電腦按右鍵，可以改價錢、改名、放進常用格子或刪除。</li>
+  <li><b>✏️ 自定義金額</b> 直接填抖幣數；<b>＋ 沒有這個禮物？</b> 把新禮物加進價目表。</li>
+  <li><b>數量</b>：用 ＋／− 或 ×10、×66、×520 這些快捷鍵。備註可以寫點歌、PK、上牆。</li></ul>`],
+ ['🧾 碼票記錄',`<ul>
+  <li>上方 <b>帳本</b> 下拉可以看全部或某一場的合計和 Top 5。</li>
+  <li>用 全部／今天／本週／本月 篩選，搜尋框可以搜名字、禮物、備註。</li>
+  <li>每筆右邊：<b>↻</b> 再送一次（同粉絲、同禮物，記到目前場次）、<b>✎</b> 修改、<b>×</b> 刪除。</li>
+  <li>勾選多筆會顯示合計，可以一次刪除；刪了也能按 <b>復原</b>。</li></ul>`],
+ ['🎤 存歌本',`<ul>
+  <li>填粉絲、歌名、備註，按 <b>存進歌本</b>。</li>
+  <li>唱過就打勾，會移到「已唱」；用 待唱／已唱／全部 切換，<b>×</b> 刪除。</li></ul>`],
+ ['🎁 福利',`<ul>
+  <li><b>福利門檻</b>：按 <b>編輯</b> 改分數和福利內容，內容留空就是刪掉那一級；VIP 說明也能改，改完按 <b>完成</b>。</li>
+  <li><b>積分怎麼算</b>：選 1 抖幣 = 1 分，或 1 碼票 = 1 分。</li>
+  <li>右邊選範圍（今天、某一場、本月、全部），看每位粉絲達到哪一級、還差多少分。</li></ul>`],
+ ['📊 對賬',`<ul>
+  <li>選範圍（今天、某一場、本月、全部或自訂日期），看合計、依粉絲彙總和依禮物彙總。</li>
+  <li><b>⬇ 匯出 CSV</b> 可以用 Excel 開；<b>📋 複製對賬文字</b> 可以直接貼到群組。</li>
+  <li><b>設定與備份</b>：改換算比例和主播口號；<b>💾 備份資料</b>、<b>📂 還原備份</b>。<b>清空全部資料</b> 會刪光，請小心。</li></ul>`],
+ ['📈 圖表',`<ul>
+  <li>選 每場／每週／每月，再選 碼票／抖幣／折合，看收入長條圖。</li>
+  <li>下面有合計、平均每期、最高；右邊是每一期的明細。</li></ul>`],
+ ['🎨 風格',`<p>按上方 <b>🎨 風格</b>，有暖橘夜、星空紫、海洋藍、薄荷綠、奶茶白、櫻花粉 6 種，點一下就換，會自動記住。</p>`],
+ ['📺 OBS 直播掛件',`<ol>
+  <li>按上方 <b>📺 掛件</b>，勾要顯示的「本場目標」和「Top 5」，選 Top 5 範圍和字的大小。背景很亮可以勾半透明黑底。</li>
+  <li>按 <b>📋 複製網址</b>。</li>
+  <li>OBS「來源」按 ＋ → 選「瀏覽器」→ 貼上網址，寬 600、高 400，再拉到想放的位置。</li></ol>
+  <p>要讓 OBS 看到用手機記的帳，要先開 ☁️ 同步並設「掛件唯讀密碼」，再重新複製掛件網址。</p>`],
+ ['📱 加到手機桌面',`<ul>
+  <li><b>Android</b>：用 Chrome 打開 → 右上角 ⋮ →「加到主畫面」或「安裝應用程式」。</li>
+  <li><b>iPhone</b>：用 Safari 打開 → 分享 ⬆️ →「加入主畫面」。</li>
+  <li>加到桌面後，沒網路也能打開記帳。iPhone 桌面版和 Safari 的資料是分開的，要用備份還原或開同步。</li>
+  <li>已經裝到桌面時，上方不會顯示這個按鈕。</li></ul>`],
+ ['☁️ 多裝置同步設定',`<ol>
+  <li>按上方 <b>☁️ 同步</b>。</li>
+  <li><b>同步網址</b> 貼上你的 Cloudflare Worker 網址（xxx.workers.dev 那串）。</li>
+  <li><b>同步密碼</b> 自己設，至少 8 個字。第一台裝置設的密碼就是正式密碼，之後別人不能再設。</li>
+  <li>要給 OBS 用，再設 <b>掛件唯讀密碼</b>（至少 8 個字，不能和同步密碼一樣），可以留空。</li>
+  <li>按 <b>儲存並同步</b>。其他手機、電腦填一樣的網址和密碼就會自動合併。</li></ol>
+  <p>開同步後每 30 秒、以及每次打開網頁時會自動同步。☁️ 按鈕右上角的小圓點：綠色是已同步，橘色是同步中，紅色是失敗。公用電腦請不要開同步。</p>`],
+ ['❔ 常見問題',`<ul>
+  <li><b>資料存在哪？</b> 沒開同步時只存在這台裝置的瀏覽器裡，清除瀏覽器資料就會不見，記得常備份。</li>
+  <li><b>換手機？</b> 舊手機按「備份資料」，新手機按「還原備份」；或兩台都開同步。</li>
+  <li><b>碼票怎麼算？</b> 抖幣 ÷ 設定的比例（預設 1000 抖幣 = 1 碼票）。</li>
+  <li><b>禮物價格不對？</b> 長按或右鍵那個禮物就能改，改過的價錢之後更新也不會被蓋掉。</li></ul>`]
+];
+$('#helpBtn').onclick=()=>{
+  modal(`<div class="ttl">❓ 使用說明<span class="r">v${VERSION}</span></div><div class="help">${HELP.map(([t,b],i)=>`<details${i?'':' open'}><summary>${t}</summary>${b}</details>`).join('')}</div>
+   <div class="mbtns"><button class="btn2 on" id="hpX">知道了</button></div>`,m=>{
+    m.classList.add('wide');m.querySelector('#hpX').onclick=closeModal;
+  });
+};
 /* ===== 頁籤 ===== */
 $$('.tab').forEach(b=>b.onclick=()=>{
   $$('.tab').forEach(x=>x.classList.toggle('on',x===b));
