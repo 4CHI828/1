@@ -2,6 +2,7 @@
 <html lang="zh-TW" style="font-size: 16px;">
 <head>
 <meta charset="UTF-8">
+<meta name="app-version" content="2.7.0">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
 <link rel="dns-prefetch" href="//accounts.google.com">
 <link rel="preconnect" href="https://accounts.google.com">
@@ -417,6 +418,29 @@ body.app-v7 .v7-taskbar-btn.is-primary { background: var(--v7-accent); border-co
 .v7-qr-actions { display: flex; gap: 10px; justify-content: center; }
 .v7-qr-btn { min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,.6); background: rgba(0,0,0,.3); color: #fff; font-weight: 700; }
 .v7-qr-btn.is-primary { background: #fff; color: #111; border-color: #fff; }
+.v7-sheet-panel { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
+.v7-update-bar { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 50%; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 8px; background: var(--v7-text); color: var(--v7-bg); border-radius: 999px; padding: 6px 6px 6px 16px; font-size: .875rem; font-weight: 700; box-shadow: 0 8px 24px rgba(0,0,0,.2); max-width: calc(100% - 24px); }
+.v7-update-bar span, .v7-update-bar button { white-space: nowrap; }
+.v7-update-bar button { min-height: 34px; border-radius: 999px; border: 0; padding: 0 14px; font-weight: 700; cursor: pointer; }
+#v7UpdateBtn { background: var(--v7-accent); color: #fff; }
+#v7UpdateLater { background: transparent; color: inherit; padding: 0 10px; font-size: 1.1rem; }
+.v7-budget-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+.v7-budget-row { margin-top: 10px; }
+.v7-budget-row:first-of-type { margin-top: 0; }
+.v7-budget-line { display: flex; justify-content: space-between; gap: 8px; font-size: .875rem; }
+.v7-budget-line b { font-variant-numeric: tabular-nums; }
+.v7-budget-track { height: 8px; border-radius: 8px; background: var(--v7-field); margin-top: 5px; overflow: hidden; }
+.v7-budget-fill { height: 100%; border-radius: 8px; background: var(--v7-accent); transition: width .3s; }
+.v7-budget-fill.is-warn { background: #D97706; }
+.v7-budget-fill.is-over { background: #DC2626; }
+.v7-budget-note { font-size: .75rem; color: var(--v7-muted); margin-top: 3px; }
+.v7-budget-note.is-over { color: #DC2626; font-weight: 700; }
+html.dark .v7-budget-note.is-over { color: #F87171; }
+.v7-recur-banner { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--v7-accent-soft); }
+.v7-recur-list { font-size: .875rem; color: var(--v7-text); }
+.v7-recur-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.v7-recur-item { display: flex; align-items: center; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--v7-line); }
+.v7-recur-item:last-child { border-bottom: 0; }
 .v7-ocr-photo { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 8px 10px; border-radius: 12px; background: var(--v7-field); font-size: .8125rem; color: var(--v7-text); }
 body.app-v7 .v7-ocr-thumb { width: 40px; height: 40px; min-height: 40px; border-radius: 8px; border: 1px solid var(--v7-line); background-size: cover; background-position: center; flex-shrink: 0; padding: 0; cursor: zoom-in; }
 .v7-dup-tag { display: inline-block; margin-top: 3px; font-size: .75rem; font-weight: 700; color: #B45309; background: #FEF3C7; border-radius: 6px; padding: 1px 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -742,6 +766,7 @@ body.app-v7.kb-open .v7-nav { display: none; }
 <main class="v7-main max-w-2xl mx-auto w-full">
 <!-- Record View -->
 <div id="view-record" class="app-view v7-stack">
+<div id="recurringBanner" class="hidden v7-card v7-pad v7-recur-banner" role="status"></div>
 <div id="editModeBanner" class="hidden v7-edit-banner">
 <span class="min-w-0 truncate">正在修改：<strong id="editingIdText"></strong></span>
 <button type="button" onclick="cancelEdit(false)" class="v7-link-btn">取消修改</button>
@@ -951,6 +976,7 @@ body.app-v7.kb-open .v7-nav { display: none; }
 </div>
 </div>
 <div id="aiStatusNotice" class="hidden v7-notice">AI 正在分析中...</div>
+<div id="v7UpdateBar" class="hidden v7-update-bar" role="status"><span id="v7UpdateText">有新版本</span><button type="button" id="v7UpdateBtn">更新</button><button type="button" id="v7UpdateLater" aria-label="稍後">×</button></div>
 <div id="v7TaskBar" class="hidden v7-taskbar" role="status" aria-live="polite"><div class="v7-taskbar-main"><span id="v7TaskText"></span><div class="v7-taskbar-track"><div id="v7TaskProgress"></div></div></div><button type="button" id="v7TaskDone" class="hidden v7-taskbar-btn is-primary">完成</button><button type="button" id="v7TaskCancel" class="v7-taskbar-btn">取消</button></div>
 <div id="receiptOcrResult" class="hidden v7-card v7-pad text-xs">
   <div class="flex items-center justify-between gap-2 mb-2">
@@ -1025,6 +1051,7 @@ body.app-v7.kb-open .v7-nav { display: none; }
 <span id="recordCountDisplay">0</span>
 </div>
 </div>
+<div id="budgetCard" class="hidden v7-card v7-pad v7-budget" aria-live="polite"></div>
 <div id="filteredSubtotalBanner" class="v7-summary-line">
 <span><span id="filterSubCount">0</span> 筆紀錄</span>
 <span>支出 <strong class="v7-strong">NT$ <span id="filterSubExpense">0</span></strong><span id="filterSubIncomeWrap" class="hidden"> · 收入 <strong class="v7-pos">NT$ <span id="filterSubIncome">0</span></strong></span><span id="filterSubNet" class="hidden">0</span></span>
@@ -1181,6 +1208,13 @@ body.app-v7.kb-open .v7-nav { display: none; }
 </section>
 </div>
 <section class="v7-section">
+<h2 class="v7-h2">預算與固定支出</h2>
+<div class="v7-card v7-list">
+<button type="button" id="budgetSettingsBtn" class="v7-list-row"><span>每月預算<span class="v7-meta block" id="budgetSettingsSub">這本帳本</span></span><span class="v7-row-value" id="budgetSettingsValue">未設定</span></button>
+<button type="button" id="recurringSettingsBtn" class="v7-list-row"><span>固定支出<span class="v7-meta block">房租、訂閱、電話費等每月固定的帳</span></span><span class="v7-row-value" id="recurringSettingsValue">0 筆</span></button>
+</div>
+</section>
+<section class="v7-section">
 <h2 class="v7-h2">收據辨識</h2>
 <div class="v7-card v7-list">
 <div class="v7-kv v7-kv-tall">
@@ -1257,6 +1291,8 @@ body.app-v7.kb-open .v7-nav { display: none; }
 </div>
 </details>
 <footer class="text-center text-[0.75rem] v7-meta flex flex-wrap items-center justify-center gap-2 pt-4 pb-2">
+<div>版本 <span id="appVersionDisplay" class="font-mono"></span> <button type="button" id="checkUpdateBtn" class="v7-link-btn" style="font-size:inherit">檢查更新</button></div>
+<span aria-hidden="true">|</span>
 <div>最後修改時間 <span id="lastUpdatedDisplay" class="font-mono"></span></div>
 <span aria-hidden="true">|</span>
 <a href="https://v.douyin.com/XmUkpVat8Lg/" target="_blank" rel="noopener noreferrer" class="font-bold v7-accent-text flex items-center gap-0.5">奇奇828 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg></a>
@@ -1355,6 +1391,8 @@ let configSaveQueue = Promise.resolve();
 let currentSheet = localStorage.getItem("app_active_sheet") || "預設帳本";
 let members = loadJSON("split_members", ["我", "他"]);
 if (!Array.isArray(members) || !members.length) members = ["我", "他"];
+var v7Budgets = loadJSON("app_budgets", {});
+var v7Recurring = loadJSON("app_recurring", []);
 let categories = loadJSON("app_categories", ["餐飲", "交通", "住宿", "購物", "門票", "娛樂", "生活", "公費", "平帳還款", "其他"]);
 if (!Array.isArray(categories) || !categories.length) categories = ["餐飲", "交通", "住宿", "購物", "門票", "娛樂", "生活", "公費", "平帳還款", "其他"];
 const DEFAULT_TEMPLATES = [
@@ -2234,6 +2272,7 @@ function isViewVisible(id) {
 function renderAllViews() {
     // 同一輪渲染共用 active records，避免大型帳本重複 filter 全部紀錄。
     const active = getActiveRecords();
+    try { v7RenderBudgetCard(active); v7CheckRecurring(); } catch (e) { console.warn("budget/recurring", e); }
     // 效能：只重繪目前顯示中的分頁。隱藏中的分頁在 switchTab() 切換時一定會用最新資料重繪，
     // 因此每次儲存／同步不必再重建看不到的明細清單、結算卡片與圖表。
     if (isViewVisible("view-history")) {
@@ -4731,6 +4770,8 @@ async function startFirestoreSessionForUser() {
     await loadWorkbooksFromFirestore();
     await loadConfigFromFirestore();
     await loadRecordsFromFirestore(currentSheet);
+    v7CloudReady = true;
+    setTimeout(() => { try { v7CheckRecurring(); } catch (_) {} }, 500);
     startFirestoreConfigRealtimeListener();
     startFirestoreWorkbookRealtimeListener();
     startFirestoreRealtimeListener(currentSheet);
@@ -4813,6 +4854,8 @@ function applyFirestoreConfigData(cfg = {}) {
         if (Array.isArray(cfg.categories)) categories = cfg.categories.slice();
         if (Array.isArray(cfg.quickTemplates)) quickTemplates = JSON.parse(JSON.stringify(cfg.quickTemplates));
         if (cfg.exchangeRates && typeof cfg.exchangeRates === "object" && !Array.isArray(cfg.exchangeRates)) exchangeRates = { ...cfg.exchangeRates, TWD: 1 };
+        if (cfg.budgets && typeof cfg.budgets === "object" && !Array.isArray(cfg.budgets)) { v7Budgets = JSON.parse(JSON.stringify(cfg.budgets)); safeSetLocalStorage("app_budgets", JSON.stringify(v7Budgets)); }
+        if (Array.isArray(cfg.recurring)) { v7Recurring = JSON.parse(JSON.stringify(cfg.recurring)); safeSetLocalStorage("app_recurring", JSON.stringify(v7Recurring)); }
         safeSetLocalStorage("split_members", JSON.stringify(members));
         safeSetLocalStorage("app_categories", JSON.stringify(categories));
         safeSetLocalStorage("app_quick_templates", JSON.stringify(quickTemplates));
@@ -5594,6 +5637,8 @@ async function syncConfigToFirestore(interactive = false, preserveLocalVersion =
                 categories: Array.isArray(categories) ? categories.slice() : [],
                 quickTemplates: Array.isArray(quickTemplates) ? JSON.parse(JSON.stringify(quickTemplates)) : [],
                 exchangeRates: exchangeRates && typeof exchangeRates === "object" ? JSON.parse(JSON.stringify(exchangeRates)) : {},
+                budgets: JSON.parse(JSON.stringify(v7Budgets || {})),
+                recurring: JSON.parse(JSON.stringify(v7Recurring || [])),
                 activeSheet: currentSheet, clientUpdatedAt, updatedAt: f.firestore.serverTimestamp()
             }, { merge: true });
             clearFirestoreConfigPending();
@@ -7025,8 +7070,11 @@ async function saveRecord() {
     if (saveRecordInFlight) return;
     saveRecordInFlight = true;
     setSaveButtonsBusy(true);
+    const budgetBefore = v7BudgetSnapshot();
     try {
-        return await saveRecordImpl();
+        const result = await saveRecordImpl();
+        if (!v7BatchSaving) v7BudgetAlertAfterSave(budgetBefore);
+        return result;
     } finally {
         saveRecordInFlight = false;
         setSaveButtonsBusy(false);
@@ -8645,7 +8693,7 @@ function openUiSheet({ id = "uiSheetModal", title, message = "", bodyHtml = "", 
         const modal = document.createElement("div");
         modal.id = id;
         modal.className = "fixed inset-0 z-[130] flex items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4";
-        modal.innerHTML = `<div class="w-full max-w-sm bg-white dark:bg-gray-800 rounded-3xl shadow-2xl border border-gray-100 dark:border-gray-700 p-5 space-y-4 text-left" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
+        modal.innerHTML = `<div class="w-full max-w-sm bg-white dark:bg-gray-800 rounded-3xl shadow-2xl border border-gray-100 dark:border-gray-700 p-5 space-y-4 text-left v7-sheet-panel" role="dialog" aria-modal="true" aria-label="${escapeHtml(title)}">
             <div class="flex items-start justify-between gap-3">
               <div class="min-w-0"><div class="font-bold text-base text-gray-800 dark:text-gray-100">${escapeHtml(title)}</div>${message ? `<div class="text-xs text-gray-500 dark:text-gray-400 mt-1" style="white-space:pre-line">${escapeHtml(message)}</div>` : ""}</div>
               <button type="button" data-ui-close class="w-9 h-9 flex-shrink-0 rounded-xl bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-200 font-bold text-lg" aria-label="關閉">×</button>
@@ -9345,6 +9393,266 @@ function v7BindItemSplit() {
     if (customBox) new MutationObserver(() => { if (v7ItemSplit.active) { v7RenderItemSplit(); v7RecalcItemSplit(); } }).observe(customBox, { childList: true });
 }
 
+// ===== 版本與更新 =====
+// 每次推新版請把 APP_VERSION、APP_BUILD 和 <meta name="app-version"> 一起改
+var APP_VERSION = "2.7.0";
+var APP_BUILD = "2026-12-13";
+var APP_NOTES = "每月預算、固定支出、版本與更新提醒";
+var v7LastUpdateCheck = 0;
+function v7CompareVersion(a, b) {
+    const pa = String(a || "0").split(".").map(n => parseInt(n, 10) || 0), pb = String(b || "0").split(".").map(n => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) { const d = (pa[i] || 0) - (pb[i] || 0); if (d) return d > 0 ? 1 : -1; }
+    return 0;
+}
+async function v7CheckForUpdate(manual = false) {
+    if (!/^https?:$/.test(location.protocol)) { if (manual) showToast(`目前版本 v${APP_VERSION}（${APP_BUILD}）；本機檔案無法檢查更新`, "info"); return; }
+    if (!navigator.onLine) { if (manual) showToast("目前離線，連上網路後再檢查", "info"); return; }
+    v7LastUpdateCheck = Date.now();
+    try {
+        const res = await fetch(`${location.pathname}?v=${Date.now()}`, { cache: "no-store" });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const html = await res.text();
+        const m = html.match(/<meta\s+name="app-version"\s+content="([^"]+)"/i);
+        const remote = m ? m[1] : "";
+        if (remote && v7CompareVersion(remote, APP_VERSION) > 0) {
+            document.getElementById("v7UpdateText").textContent = `有新版本 v${remote}`;
+            document.getElementById("v7UpdateBar")?.classList.remove("hidden");
+        } else if (manual) showToast(`已是最新版本 v${APP_VERSION}（${APP_BUILD}）`, "success");
+    } catch (e) {
+        if (manual) showToast(`檢查更新失敗：${e?.message || e}`, "error");
+    }
+}
+function v7InitVersionUi() {
+    const el = document.getElementById("appVersionDisplay");
+    if (el) el.textContent = `v${APP_VERSION}（${APP_BUILD}）`;
+    document.getElementById("checkUpdateBtn")?.addEventListener("click", () => v7CheckForUpdate(true));
+    document.getElementById("v7UpdateBtn")?.addEventListener("click", () => { document.getElementById("v7UpdateText").textContent = "正在更新…"; location.reload(); });
+    document.getElementById("v7UpdateLater")?.addEventListener("click", () => document.getElementById("v7UpdateBar")?.classList.add("hidden"));
+    let seen = ""; try { seen = localStorage.getItem("app_seen_version") || ""; } catch (_) {}
+    if (seen && v7CompareVersion(APP_VERSION, seen) > 0) setTimeout(() => showToast(`已更新到 v${APP_VERSION}：${APP_NOTES}`, "success"), 1200);
+    try { localStorage.setItem("app_seen_version", APP_VERSION); } catch (_) {}
+    setTimeout(() => v7CheckForUpdate(false), 8000);
+    document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - v7LastUpdateCheck > 30 * 60 * 1000) v7CheckForUpdate(false); });
+}
+
+// ===== 每月預算 =====
+function v7Ym(d = new Date()) { return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; }
+function v7SheetBudget() { const b = v7Budgets?.[currentSheet]; return b && typeof b === "object" ? b : { total: 0, cats: {} }; }
+function v7SaveConfigExtras() {
+    safeSetLocalStorage("app_budgets", JSON.stringify(v7Budgets || {}));
+    safeSetLocalStorage("app_recurring", JSON.stringify(v7Recurring || []));
+    if (isFirestoreMode() && getFirebaseUser()) syncConfigToFirestore().catch(() => {});
+}
+function v7MonthSpending(records, ym = v7Ym()) {
+    const out = { total: 0, cats: {} };
+    for (const r of records || getActiveRecords()) {
+        if (r.deleted || r.purged || !(r.type === "expense" || r.type === "personal")) continue;
+        if (!String(r.date || "").startsWith(ym)) continue;
+        const a = getChartTwdAmount(r);
+        out.total += a;
+        out.cats[r.category || "其他"] = (out.cats[r.category || "其他"] || 0) + a;
+    }
+    return out;
+}
+function v7BudgetSnapshot() {
+    const b = v7SheetBudget();
+    if (!(b.total > 0) && !Object.values(b.cats || {}).some(v => v > 0)) return null;
+    return { sheet: currentSheet, ym: v7Ym(), spend: v7MonthSpending() };
+}
+function v7Money(n) { return `NT$ ${Math.round(n).toLocaleString()}`; }
+function v7BudgetAlertAfterSave(before) {
+    if (!before || before.sheet !== currentSheet) return;
+    const b = v7SheetBudget(), after = v7MonthSpending();
+    const checks = [];
+    if (b.total > 0) checks.push(["本月總預算", b.total, before.spend.total, after.total]);
+    for (const [c, lim] of Object.entries(b.cats || {})) if (lim > 0) checks.push([`${c}預算`, lim, before.spend.cats[c] || 0, after.cats[c] || 0]);
+    for (const [label, lim, was, now] of checks) {
+        if (now <= was) continue;
+        if (was <= lim && now > lim) return setTimeout(() => showToast(`${label}已超支 ${v7Money(now - lim)}（${Math.round(now / lim * 100)}%）`, "error"), 500);
+        if (was < lim * 0.8 && now >= lim * 0.8) return setTimeout(() => showToast(`${label}已用 ${Math.round(now / lim * 100)}%，還剩 ${v7Money(lim - now)}`, "info"), 500);
+    }
+}
+function v7RenderBudgetCard(active) {
+    const card = document.getElementById("budgetCard");
+    const b = v7SheetBudget();
+    const cats = Object.entries(b.cats || {}).filter(([, v]) => v > 0);
+    const val = document.getElementById("budgetSettingsValue");
+    if (val) val.textContent = b.total > 0 ? v7Money(b.total) : cats.length ? `${cats.length} 個類別` : "未設定";
+    const sub = document.getElementById("budgetSettingsSub"); if (sub) sub.textContent = `帳本：${currentSheet}`;
+    if (!card) return;
+    if (!(b.total > 0) && !cats.length) { card.classList.add("hidden"); return; }
+    const now = new Date(), ym = v7Ym(now), spend = v7MonthSpending(active, ym);
+    const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate(), daysLeft = daysInMonth - now.getDate() + 1;
+    const row = (label, lim, used, showDaily) => {
+        const pct = lim > 0 ? used / lim : 0;
+        const cls = pct > 1 ? "is-over" : pct >= 0.8 ? "is-warn" : "";
+        const note = pct > 1 ? `超支 ${v7Money(used - lim)}` : `還剩 ${v7Money(lim - used)}${showDaily ? `，接下來每天約可用 ${v7Money((lim - used) / daysLeft)}` : ""}`;
+        return `<div class="v7-budget-row"><div class="v7-budget-line"><span>${escapeHtml(label)}</span><b>${v7Money(used)} / ${v7Money(lim)}</b></div>
+            <div class="v7-budget-track" role="progressbar" aria-label="${escapeHtml(label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(pct * 100)}"><div class="v7-budget-fill ${cls}" style="width:${Math.min(100, pct * 100).toFixed(1)}%"></div></div>
+            <div class="v7-budget-note ${pct > 1 ? "is-over" : ""}">${Math.round(pct * 100)}% · ${note}</div></div>`;
+    };
+    card.innerHTML = `<div class="v7-budget-head"><span class="font-bold">${now.getMonth() + 1} 月預算</span><button type="button" class="v7-link-btn" onclick="v7EditBudget()">調整</button></div>`
+        + (b.total > 0 ? row("總支出", b.total, spend.total, true) : "")
+        + cats.map(([c, lim]) => row(c, lim, spend.cats[c] || 0, false)).join("");
+    card.classList.remove("hidden");
+}
+async function v7EditBudget() {
+    const b = v7SheetBudget();
+    const cats = categories.filter(c => c !== "平帳還款");
+    const fields = [{ name: "__total", label: "每月總預算（台幣，空白＝不設）", type: "number", value: b.total > 0 ? b.total : "", autofocus: true }]
+        .concat(cats.map(c => ({ name: c, label: `${c}`, type: "number", value: b.cats?.[c] > 0 ? b.cats[c] : "", placeholder: "不設" })));
+    const v = await openFormSheet({ title: `每月預算 · ${currentSheet}`, message: "分帳和個人支出都會算進去（以台幣計）。用到 80% 和超支時會提醒。", fields, submitLabel: "儲存" });
+    if (!v) return;
+    const next = { total: Math.max(0, Number(v.__total) || 0), cats: {} };
+    cats.forEach(c => { const n = Number(v[c]); if (n > 0) next.cats[c] = n; });
+    v7Budgets = { ...(v7Budgets || {}) };
+    if (!(next.total > 0) && !Object.keys(next.cats).length) delete v7Budgets[currentSheet]; else v7Budgets[currentSheet] = next;
+    v7SaveConfigExtras();
+    v7RenderBudgetCard(getActiveRecords());
+    showToast("預算已儲存", "success");
+}
+
+// ===== 固定支出 =====
+var v7RecurringAutoRan = new Set();
+var v7CloudReady = false;
+var v7RecurRetryTimer = 0;   // 雲端帳本與設定讀完前不自動記帳，避免兩台裝置重複記
+function v7RecurDate(item, ym) {
+    const [y, m] = ym.split("-").map(Number);
+    const dim = new Date(y, m, 0).getDate();
+    return `${ym}-${String(Math.min(Math.max(1, Number(item.day) || 1), dim)).padStart(2, "0")}`;
+}
+function v7RecurDue() {
+    const ym = v7Ym(), today = getTodayString();
+    return (v7Recurring || []).filter(it => it.active !== false && it.sheet === currentSheet && String(it.lastMonth || "") < ym && v7RecurDate(it, ym) <= today);
+}
+function v7RecurLabel(it) { return `${it.title} ${it.currency && it.currency !== "TWD" ? it.currency + " " : ""}${Number(it.amount).toLocaleString()}`; }
+function v7CheckRecurring() {
+    const val = document.getElementById("recurringSettingsValue");
+    const mine = (v7Recurring || []).filter(it => it.sheet === currentSheet);
+    if (val) val.textContent = `${mine.length} 筆`;
+    const banner = document.getElementById("recurringBanner");
+    const due = v7RecurDue();
+    // 自動記帳：表單空白、沒在修改時才進行
+    const auto = due.filter(it => it.mode === "auto" && !v7RecurringAutoRan.has(it.id));
+    const formBusy = editingRecordId || String(document.getElementById("title")?.value || "").trim() || String(document.getElementById("originalAmount")?.value || "").trim() || saveRecordInFlight || v7BatchSaving || receiptOcrRunning;
+    const ready = isFirestoreMode() ? v7CloudReady : performance.now() > 4000;
+    if (auto.length && !formBusy && !ready && !v7RecurRetryTimer) v7RecurRetryTimer = setTimeout(() => { v7RecurRetryTimer = 0; try { v7CheckRecurring(); } catch (_) {} }, 4500);
+    if (auto.length && !formBusy && ready) {
+        auto.forEach(it => v7RecurringAutoRan.add(it.id));
+        setTimeout(() => v7AddRecurring(auto, true), 800);
+    }
+    const remind = due.filter(it => it.mode !== "auto");
+    if (!banner) return;
+    if (!remind.length) { banner.classList.add("hidden"); banner.innerHTML = ""; return; }
+    banner.innerHTML = `<div class="font-bold">本月有 ${remind.length} 筆固定支出到期</div>
+        <div class="v7-recur-list">${remind.map(it => `${escapeHtml(v7RecurLabel(it))}（${Number(it.day)} 號）`).join("、")}</div>
+        <div class="v7-recur-actions"><button type="button" class="v7-primary-btn v7-btn-sm" data-recur-act="add">全部記上</button><button type="button" class="v7-secondary-btn v7-btn-sm" data-recur-act="skip">這個月略過</button></div>`;
+    banner.classList.remove("hidden");
+    banner.onclick = async e => {
+        const act = e.target.closest("[data-recur-act]")?.dataset.recurAct;
+        if (act === "add") await v7AddRecurring(remind, false);
+        if (act === "skip") { const ym = v7Ym(); remind.forEach(it => { it.lastMonth = ym; }); v7SaveConfigExtras(); v7CheckRecurring(); showToast("這個月的固定支出已略過", "info"); }
+    };
+}
+async function v7AddRecurring(items, isAuto) {
+    if (!items.length || v7BatchSaving || saveRecordInFlight) return;
+    const ym = v7Ym();
+    let added = 0, skipped = 0;
+    v7BatchSaving = true; v7QuietToasts = true;
+    try {
+        for (const it of items) {
+            const date = v7RecurDate(it, ym);
+            const dup = v7FindDuplicate({ date, amount: it.amount, currency: it.currency || "TWD", title: it.title });
+            if (dup) { skipped++; it.lastMonth = ym; continue; }
+            cancelEdit();
+            setRecordType(it.type === "personal" ? "personal" : "expense");
+            const set = (id, v) => { const el = document.getElementById(id); if (el && v != null && v !== "") { el.value = v; el.dispatchEvent(new Event("change", { bubbles: true })); } };
+            set("currency", Array.from(document.getElementById("currency")?.options || []).some(o => o.value === it.currency) ? it.currency : "TWD");
+            document.getElementById("title").value = it.title;
+            const amt = document.getElementById("originalAmount"); amt.value = String(it.amount); amt.dispatchEvent(new Event("input"));
+            if (it.category && categories.includes(it.category)) set("category", it.category);
+            if (it.payer && members.includes(it.payer)) set("payer", it.payer);
+            if (it.type !== "personal") document.querySelectorAll(".member-cb").forEach(cb => { cb.checked = !Array.isArray(it.split) || !it.split.length || it.split.includes(cb.value); });
+            set("date", date);
+            const before = cachedRecords.length;
+            await saveRecord();
+            if (cachedRecords.length > before) { added++; it.lastMonth = ym; }
+        }
+    } finally {
+        v7BatchSaving = false; v7QuietToasts = false;
+        cancelEdit();
+        v7SaveConfigExtras();
+        renderAllViews();
+    }
+    if (added || (skipped && !isAuto)) showToast(`${isAuto ? "已自動記上" : "已記上"} ${added} 筆固定支出${skipped ? `（${skipped} 筆這個月已經記過，略過）` : ""}`, "success");
+}
+async function v7RecurringForm(item) {
+    const typeOpts = ["分帳（大家均分）", "個人"];
+    const modeOpts = ["到期提醒我確認", "到期自動記帳"];
+    const curOpts = Array.from(document.getElementById("currency")?.options || []).map(o => o.value).filter(Boolean);
+    const v = await openFormSheet({
+        title: item ? "修改固定支出" : "新增固定支出",
+        message: `帳本：${currentSheet}`,
+        fields: [
+            { name: "title", label: "項目", type: "text", value: item?.title || "", placeholder: "例如：房租、Netflix", autofocus: true },
+            { name: "amount", label: "金額", type: "number", value: item?.amount ?? "" },
+            { name: "currency", label: "幣別", type: "select", options: curOpts.length ? curOpts : ["TWD"], value: item?.currency || "TWD" },
+            { name: "day", label: "每月幾號", type: "number", value: item?.day ?? 1, step: "1" },
+            { name: "category", label: "類別", type: "select", options: categories, value: item?.category || (categories.includes("生活") ? "生活" : categories[0]) },
+            { name: "payer", label: "付款人", type: "select", options: members, value: item?.payer || members[0] },
+            { name: "type", label: "類型", type: "select", options: typeOpts, value: item?.type === "personal" ? typeOpts[1] : typeOpts[0] },
+            { name: "mode", label: "到期時", type: "select", options: modeOpts, value: item?.mode === "auto" ? modeOpts[1] : modeOpts[0] }
+        ],
+        submitLabel: "儲存",
+        validate: x => !x.title ? "請輸入項目" : !(Number(x.amount) > 0) ? "請輸入金額" : !(Number(x.day) >= 1 && Number(x.day) <= 31) ? "日期請輸入 1～31" : ""
+    });
+    if (!v) return null;
+    return {
+        id: item?.id || `rec_${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
+        sheet: item?.sheet || currentSheet,
+        title: v.title, amount: Number(v.amount), currency: v.currency || "TWD", day: Math.round(Number(v.day)),
+        category: v.category, payer: v.payer, type: v.type === typeOpts[1] ? "personal" : "expense",
+        mode: v.mode === modeOpts[1] ? "auto" : "remind", active: item?.active !== false,
+        lastMonth: item ? item.lastMonth || "" : ""
+    };
+}
+async function v7ManageRecurring() {
+    for (;;) {
+        const mine = (v7Recurring || []).filter(it => it.sheet === currentSheet);
+        const actions = mine.map(it => ({ label: `${v7RecurLabel(it)} · 每月 ${it.day} 號 · ${it.mode === "auto" ? "自動" : "提醒"}${it.active === false ? "（暫停）" : ""}`, value: `edit:${it.id}` }));
+        actions.push({ label: "＋ 新增固定支出", value: "add", tone: "primary" });
+        const pick = await openActionSheet({ title: `固定支出 · ${currentSheet}`, message: mine.length ? "點一筆可以修改、暫停或刪除。" : "還沒有固定支出。", actions });
+        if (!pick) return;
+        if (pick === "add") {
+            const it = await v7RecurringForm(null);
+            if (!it) continue;
+            // 今天已經過了扣款日：當作這個月已經記過，從下個月開始
+            if (v7RecurDate(it, v7Ym()) < getTodayString()) it.lastMonth = v7Ym();
+            v7Recurring = [...(v7Recurring || []), it];
+            v7SaveConfigExtras();
+            showToast(it.lastMonth === v7Ym() ? `已新增，下次 ${new Date(new Date().getFullYear(), new Date().getMonth() + 1, 1).getMonth() + 1}/${it.day} ${it.mode === "auto" ? "自動記帳" : "提醒你"}` : "已新增固定支出", "success");
+            v7CheckRecurring();
+            continue;
+        }
+        const id = pick.slice(5), it = (v7Recurring || []).find(x => x.id === id);
+        if (!it) continue;
+        const act = await openActionSheet({ title: it.title, message: `${v7RecurLabel(it)} · 每月 ${it.day} 號`, actions: [
+            { label: "修改", value: "edit", tone: "primary" },
+            { label: it.active === false ? "恢復" : "暫停", value: "toggle" },
+            { label: "刪除", value: "delete", tone: "danger" }
+        ] });
+        if (act === "edit") { const next = await v7RecurringForm(it); if (next) { v7Recurring = v7Recurring.map(x => x.id === id ? next : x); v7SaveConfigExtras(); } }
+        if (act === "toggle") { it.active = it.active === false; v7SaveConfigExtras(); }
+        if (act === "delete" && await v7Confirm({ title: "刪除固定支出？", message: `「${it.title}」之後不會再提醒或自動記帳，已經記過的帳不受影響。`, confirmLabel: "刪除", danger: true })) { v7Recurring = v7Recurring.filter(x => x.id !== id); v7SaveConfigExtras(); }
+        v7CheckRecurring();
+    }
+}
+function v7InitBudgetRecurringUi() {
+    document.getElementById("budgetSettingsBtn")?.addEventListener("click", v7EditBudget);
+    document.getElementById("recurringSettingsBtn")?.addEventListener("click", v7ManageRecurring);
+    v7CheckRecurring();
+}
+
 // 離線使用：有 pay-sw.js 時註冊 Service Worker（只管 pay.html），把頁面和 CDN 函式庫存起來
 function v7RegisterOfflineCache() {
     if (!("serviceWorker" in navigator) || !window.isSecureContext || !/^https?:$/.test(location.protocol)) return;
@@ -9359,6 +9667,7 @@ window.addEventListener("online", () => { v7UpdateOnlineBadge(); showToast("已�
 window.addEventListener("offline", () => { v7UpdateOnlineBadge(); showToast("目前離線：可以繼續記帳，恢復連線後再同步", "info"); });
 function v7InitUi() {
     try { v7RenderOcrLangSetting(); } catch (_) {}
+    try { v7InitVersionUi(); v7InitBudgetRecurringUi(); } catch (e) { console.warn(e); }
     v7BindItemSplit();
     const dateInput = document.getElementById("date");
     if (dateInput && !dateInput.value) dateInput.value = getTodayString();
