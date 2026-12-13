@@ -2,7 +2,7 @@
 <html lang="zh-TW" style="font-size: 16px;">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2.7.2">
+<meta name="app-version" content="2.7.3">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
 <link rel="dns-prefetch" href="//accounts.google.com">
 <link rel="preconnect" href="https://accounts.google.com">
@@ -22,6 +22,9 @@
 <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2936/2936758.png">
 <script>
 (function() {
+var fs = null;
+try { fs = parseFloat(localStorage.getItem("pay_font_scale")); } catch (e) {}
+if (fs && fs >= 0.8 && fs <= 1.5 && fs !== 1) document.documentElement.style.fontSize = (fs * 100) + "%";
 var color = null;
 try { color = localStorage.getItem("chichi_theme"); } catch (e) {}
 if (["light", "default", "emerald", "cyber", "sunset"].indexOf(color) >= 0) {
@@ -388,6 +391,21 @@ body.app-v7 .v7-sheet-select { appearance: none; -webkit-appearance: none; backg
 .v7-sheet-select:hover { background: var(--v7-field); }
 .v7-sheet-chev { position: absolute; right: 6px; pointer-events: none; color: var(--v7-muted); }
 .v7-header-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+/* 上方列固定大小，不跟著文字大小變，避免放大後擠爆 */
+body.app-v7 .v7-header .v7-sheet-select { font-size: 17px !important; }
+body.app-v7 .v7-header .v7-sync { font-size: 13px; }
+body.app-v7 .v7-header .v7-icon-btn { width: 38px; }
+.v7-font-ctrl { display: inline-flex; align-items: center; height: 32px; border: 1px solid var(--v7-line); border-radius: 10px; overflow: hidden; flex-shrink: 0; margin-right: 2px; }
+body.app-v7 .v7-font-ctrl button { height: 100%; min-height: 0; padding: 0 7px; border: 0; background: transparent; color: var(--v7-muted); font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+body.app-v7 .v7-font-ctrl button + button { border-left: 1px solid var(--v7-line); }
+body.app-v7 .v7-font-ctrl button:hover { background: var(--v7-field); color: var(--v7-text); }
+body.app-v7 .v7-font-ctrl button:disabled { opacity: .35; cursor: default; }
+@media (max-width: 430px) {
+  /* 手機上同步狀態只留圓點（點一下仍可重試，文字在提示裡） */
+  body.app-v7 .v7-header .v7-sync { font-size: 0; gap: 0; padding: 0 9px; }
+  body.app-v7 .v7-header .v7-icon-btn { width: 36px; }
+  .v7-header-inner { padding: 0 4px 0 10px; gap: 4px; }
+}
 .v7-help { max-height: 62vh; overflow-y: auto; font-size: .875rem; line-height: 1.6; color: var(--v7-text); }
 .v7-help details { border-top: 1px solid var(--v7-line); padding: 10px 0; }
 .v7-help details:first-child { border-top: 0; }
@@ -789,6 +807,7 @@ body.app-v7.kb-open .v7-nav { display: none; }
 </label>
 <div class="v7-header-actions">
 <button type="button" id="syncIndicator" onclick="retryPendingSync()" class="hidden v7-sync">已同步</button>
+<div class="v7-font-ctrl" role="group" aria-label="文字大小"><button type="button" id="fontSmallerBtn" title="文字變小" aria-label="文字變小">－小</button><button type="button" id="fontLargerBtn" title="文字變大" aria-label="文字變大">＋大</button></div>
 <button type="button" id="forceReloadBtn" class="v7-icon-btn" title="強制重新整理（略過快取）" aria-label="強制重新整理"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
 <button type="button" id="colorCycleBtn" class="v7-icon-btn v7-rainbow-btn" title="切換顏色" aria-label="切換顏色"><span class="v7-rainbow-dot" aria-hidden="true"></span></button>
 <button type="button" id="sheetMoreBtn" class="v7-icon-btn" aria-haspopup="menu" aria-expanded="false" title="帳本" aria-label="帳本選單"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H19v4H6.5"/><path d="M9 7h6M9 11h4"/></svg></button>
@@ -1704,6 +1723,8 @@ function setSyncBadge(text, loading, warning = false) {
     const el = document.getElementById("syncIndicator");
     if (!el) return;
     el.textContent = text + (loading ? "…" : "");
+    el.title = text ? `${text}${/待同步|失敗/.test(text) ? "（點一下重試）" : ""}` : "";
+    el.setAttribute("aria-label", text || "同步狀態");
     const state = warning || /待同步|失敗/.test(text) ? " is-warn" : loading ? " is-busy" : /離線|尚未/.test(text) ? " is-muted" : "";
     el.className = `v7-sync${text === "" ? " hidden" : ""}${state}`;
 }
@@ -7496,7 +7517,8 @@ function v7CycleColor() {
 window.addEventListener("storage", e => { if (e.key === "chichi_theme" && e.newValue && V7_COLORS.includes(e.newValue)) v7SetColor(e.newValue, false); });
 // ===== 說明 =====
 var V7_HELP = [
-    ["上方按鈕", ["⟳ 強制重新整理：清掉手機裡存的舊頁面，抓最新版重新載入。", "七彩圓點：換顏色（淺色、深藍、翡翠、紫色、夕陽），和 CHI 共用設定。", "帳本圖示：新增、重新命名、刪除帳本。", "左上角的帳本名稱可以切換帳本。"]],
+    ["上方按鈕", ["－小／＋大：調整文字大小（87%～137%），會記住你的設定。",
+        "⟳ 強制重新整理：清掉手機裡存的舊頁面，抓最新版重新載入。", "七彩圓點：換顏色（淺色、深藍、翡翠、紫色、夕陽），和 CHI 共用設定。", "帳本圖示：新增、重新命名、刪除帳本。", "左上角的帳本名稱可以切換帳本。"]],
     ["記一筆帳", ["預設是「個人」；要和別人分的帳選「分帳」，收入選「收入」。輸入金額（可以打算式，例如 250*4）。", "填項目、選類別和付款人，按「儲存紀錄」或在金額欄按 Enter。", "外幣直接選幣別，會自動換算台幣。", "多人一起付錢時按「多人合付」；分攤方式在「分攤」裡改（均分、自訂金額）。"]],
     ["語音輸入（麥克風）", ["一句話可以填好幾個欄位，例如「晚餐 900 小美付的 我跟小美分」「昨天計程車 1500 日幣」。", "聽得懂付款人、分攤的人、幣別、今天／昨天／12月8號、中文數字。", "說完按「完成」，或停頓 2.5 秒自動結束；瀏覽器不支援時會改成輸入框，用鍵盤的麥克風聽寫。"]],
     ["收據與電子發票", ["QR 圖示：打開鏡頭對準電子發票的兩個 QR Code，讀到就自動帶入。", "相機：拍收據；相片：從相簿選，可以一次選多張。", "電子發票會直接讀出品項和總額；一般收據用文字辨識，結果可以先修改再按「套用」。", "多張收據可以勾選後「一次儲存」；重複的發票會提醒並預設不勾。", "日本收據請到「設定 → 收據辨識」打開日文辨識。"]],
@@ -7510,6 +7532,28 @@ function v7OpenHelp() {
     const body = `<div class="v7-help">${V7_HELP.map(([t, items], i) => `<details ${i === 0 ? "open" : ""}><summary>${escapeHtml(t)}</summary><ul>${items.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul></details>`).join("")}
         <div class="v7-help-foot">版本 v${escapeHtml(APP_VERSION)}（${escapeHtml(APP_BUILD)}）</div></div>`;
     return openUiSheet({ id: "helpSheet", title: "使用說明", bodyHtml: body });
+}
+// ===== 文字大小 =====
+var V7_FONT_STEPS = [0.875, 0.9375, 1, 1.0625, 1.125, 1.25, 1.375];
+function v7FontScale() { let v = 1; try { v = parseFloat(localStorage.getItem("pay_font_scale")) || 1; } catch (_) {} return v; }
+function v7ApplyFontScale(v, announce) {
+    document.documentElement.style.fontSize = v === 1 ? "" : `${v * 100}%`;
+    safeSetLocalStorage("pay_font_scale", String(v));
+    const i = V7_FONT_STEPS.indexOf(v);
+    const sm = document.getElementById("fontSmallerBtn"), lg = document.getElementById("fontLargerBtn");
+    if (sm) sm.disabled = i <= 0;
+    if (lg) lg.disabled = i >= V7_FONT_STEPS.length - 1;
+    const pct = `${Math.round(v * 100)}%`;
+    if (sm) sm.title = `文字變小（目前 ${pct}）`;
+    if (lg) lg.title = `文字變大（目前 ${pct}）`;
+    document.querySelector(".v7-font-ctrl")?.setAttribute("aria-label", `文字大小，目前 ${pct}`);
+}
+function v7StepFont(dir) {
+    const cur = v7FontScale();
+    let i = V7_FONT_STEPS.indexOf(cur);
+    if (i < 0) i = V7_FONT_STEPS.indexOf(1);
+    const next = V7_FONT_STEPS[Math.max(0, Math.min(V7_FONT_STEPS.length - 1, i + dir))];
+    if (next !== cur) v7ApplyFontScale(next, true);
 }
 // 強制重新整理：清掉離線快取裡的頁面、向伺服器重新抓最新版再重新載入（辨識資料等函式庫快取保留）
 async function v7ForceReload() {
@@ -9519,11 +9563,11 @@ function v7BindItemSplit() {
 
 // ===== 版本與更新 =====
 // 每次推新版請把 APP_VERSION、APP_BUILD 和 <meta name="app-version"> 一起改
-var APP_VERSION = "2.7.2";
+var APP_VERSION = "2.7.3";
 // 記帳頁預設的類型：個人
 var V7_DEFAULT_TYPE = "personal";
 var APP_BUILD = "2026-12-13";
-var APP_NOTES = "記帳頁預設改為「個人」；上方新增強制重新整理、換顏色；設定裡新增使用說明";
+var APP_NOTES = "上方新增「－小 ＋大」調整文字大小";
 var v7LastUpdateCheck = 0;
 function v7CompareVersion(a, b) {
     const pa = String(a || "0").split(".").map(n => parseInt(n, 10) || 0), pb = String(b || "0").split(".").map(n => parseInt(n, 10) || 0);
@@ -9796,6 +9840,9 @@ function v7InitUi() {
     try { v7InitVersionUi(); v7InitBudgetRecurringUi(); } catch (e) { console.warn(e); }
     if (!editingRecordId && document.getElementById("type")?.value !== V7_DEFAULT_TYPE) setRecordType(V7_DEFAULT_TYPE);
     document.getElementById("forceReloadBtn")?.addEventListener("click", v7ForceReload);
+    document.getElementById("fontSmallerBtn")?.addEventListener("click", () => v7StepFont(-1));
+    document.getElementById("fontLargerBtn")?.addEventListener("click", () => v7StepFont(1));
+    { const v = v7FontScale(); v7ApplyFontScale(V7_FONT_STEPS.includes(v) ? v : 1, false); }
     document.getElementById("colorCycleBtn")?.addEventListener("click", v7CycleColor);
     v7UpdateColorButton(); applyThemeColorMeta();
     v7BindItemSplit();
