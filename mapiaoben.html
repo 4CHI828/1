@@ -3,8 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="version" content="1.2.2">
-<title>碼票本 v1.2.2</title>
+<meta name="version" content="1.3.0">
+<title>碼票本 v1.3.0</title>
+<link rel="manifest" href="mapiaoben.webmanifest">
+<meta name="theme-color" content="#120c08">
+<link rel="icon" type="image/png" sizes="192x192" href="mapiaoben-icon-192.png">
+<link rel="apple-touch-icon" href="mapiaoben-icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="碼票本">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 :root{
   --bg:#120c08;--panel:#1d140e;--panel2:#261a12;--line:#3a2a1d;
@@ -182,6 +190,41 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--or)}
 .modal .card{width:100%;max-width:380px;margin:0}
 .mbtns{display:flex;gap:8px;margin-top:14px}
 .mbtns button{flex:1}
+/* 1.3.0 */
+.top .themeBtn{white-space:nowrap}
+@media(max-width:560px){.top .themeBtn span{display:none}.top .themeBtn{padding:5px 9px;margin-left:4px!important}.top h1 small{display:none}}
+#syncBtn{position:relative}
+#syncBtn[data-st]::after{content:'';position:absolute;top:2px;right:2px;width:7px;height:7px;border-radius:50%;background:var(--mute)}
+#syncBtn[data-st=ok]::after{background:var(--green)}
+#syncBtn[data-st=busy]::after{background:var(--or2)}
+#syncBtn[data-st=err]::after{background:var(--red)}
+.shopTag{position:absolute;top:3px;right:3px;font-style:normal;font-size:9px;line-height:1;padding:2px 4px;border-radius:6px;background:var(--pur);color:#1a1030;font-weight:700}
+.chPills{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chart{margin-top:12px;width:100%}
+.chart svg{width:100%;height:auto;display:block}
+.chart .empty{padding:40px 0}
+.note{color:var(--sub);font-size:12px;line-height:1.6;margin-top:8px}
+.note b{color:var(--txt)}
+.ckl{display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px}
+.ckl input{width:auto}
+.syst{margin-top:10px;font-size:12px;color:var(--sub);min-height:1.4em}
+.syst.err{color:var(--red)}
+.syst.ok{color:var(--green)}
+.steps{margin:8px 0 0 18px;color:var(--sub);font-size:12px;line-height:1.7}
+/* OBS 掛件 */
+html.ov,html.ov body{background:transparent!important}
+html.ov body{padding:0}
+html.ov .wrap,html.ov .modal,html.ov .toast{display:none!important}
+.ovBox{display:flex;flex-direction:column;gap:.6em;padding:.6em;max-width:26em;color:#fff;font-weight:700;text-shadow:0 1px 3px #000,0 0 8px #000c}
+.ovBox.ovBg .ovCard{background:#000000a8;border-radius:.7em;padding:.6em .8em}
+.ovT{font-size:.8em;opacity:.92}
+.ovBig{font-size:1.45em;margin-top:.1em}
+.ovBig small{font-size:.55em;opacity:.9;margin-left:.3em}
+.ovBar{height:.65em;background:#ffffff3a;border-radius:.35em;overflow:hidden;margin-top:.35em;box-shadow:0 0 4px #0009}
+.ovBar i{display:block;height:100%;background:linear-gradient(90deg,var(--or),var(--or2));border-radius:.35em;transition:width .6s}
+.ovRow{display:flex;gap:.5em;align-items:center;margin-top:.25em}
+.ovRow b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ovRow span{font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -190,13 +233,17 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--or)}
     <div class="logo">🍔</div>
     <h1>碼票本<small>直播禮物台帳 · 抖幣換算</small></h1>
     <div class="hostTag" id="hostTag"></div>
-    <button class="hostTag themeBtn" id="themeBtn">🎨 風格</button>
+    <button class="hostTag themeBtn" id="themeBtn">🎨<span> 風格</span></button>
+    <button class="hostTag themeBtn" id="ovBtn" title="OBS 直播掛件">📺<span> 掛件</span></button>
+    <button class="hostTag themeBtn" id="syncBtn" title="多裝置同步">☁️<span> 同步</span></button>
+    <button class="hostTag themeBtn hide" id="instBtn" title="加到手機桌面">📱<span> 加到桌面</span></button>
   </div>
   <div class="tabs">
     <button class="tab on" data-p="book">碼票本</button>
     <button class="tab" data-p="songs">存歌本</button>
     <button class="tab" data-p="perks">福利</button>
     <button class="tab" data-p="check">對賬</button>
+    <button class="tab" data-p="chart">圖表</button>
   </div>
 
   <!-- 碼票本 -->
@@ -231,7 +278,7 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--or)}
           <datalist id="fanList"></datalist>
           <div class="fchips" id="fanChips"></div>
           <div class="lbl"><span>送的禮物</span><span id="giftCount"></span></div>
-          <input id="giftSearch" placeholder="搜禮物名，如 跑車、嘉年華（留空看常用）" autocomplete="off">
+          <input id="giftSearch" placeholder="搜禮物名，如 嘉年華、神秘商店（留空看常用）" autocomplete="off">
           <div class="gifts" id="gifts" style="margin-top:8px"></div>
           <div class="row2">
             <button class="btn2" id="moreBtn">🎁 更多禮物<small id="moreCnt"></small></button>
@@ -386,12 +433,37 @@ input[type=checkbox]{width:16px;height:16px;accent-color:var(--or)}
     </div>
   </section>
 
-  <div class="ver">碼票本 v1.2.2 · 資料只存在這台裝置的瀏覽器裡，換手機或清除瀏覽器前請先備份</div>
+  <!-- 圖表 -->
+  <section class="page" id="p-chart">
+    <div class="grid">
+      <div>
+        <div class="card">
+          <div class="ttl">收入走勢<span class="r" id="chSub"></span></div>
+          <div class="chPills" id="chPer"><button class="pill on" data-cp="sess">每場</button><button class="pill" data-cp="week">每週</button><button class="pill" data-cp="month">每月</button></div>
+          <div class="chPills" id="chMet"><button class="pill on" data-cm="mp">碼票</button><button class="pill" data-cm="coins">抖幣</button><button class="pill" data-cm="money">折合</button></div>
+          <div class="chart" id="chart"></div>
+          <div class="big" style="margin-top:12px">
+            <div class="k"><small>合計</small><b id="chSum">0</b></div>
+            <div class="k o"><small>平均每期</small><b id="chAvg">0</b></div>
+            <div class="k o"><small>最高</small><b id="chMax">0</b></div>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card">
+          <div class="ttl">明細</div>
+          <div class="scroll"><table class="tbl" id="chTbl"></table></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ver" id="verTxt">碼票本 v1.3.0 · 沒開同步時，資料只存在這台裝置的瀏覽器裡，換手機或清除瀏覽器前請先備份</div>
 </div>
 
 <script>
 (()=>{
-const VERSION='1.2.2';
+const VERSION='1.3.0';
 const KEY='mapiaoben_v1';
 const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
@@ -437,8 +509,13 @@ const DEFAULT_GIFTS=[
  ['月伴星辰',8666,'🌙',0],['夢幻告白',5200,'💌',0],['告白驚喜',4214,'💝',0],['浪漫列車',3999,'🚂',0],
  ['愛在雲端',3344,'🌥️',0],['時尚代言',2188,'👗',0],['魚你相伴',1388,'🐟',0],['蝴戀花',1088,'🌺',0],
  ['星光瓶',900,'🫙',0],['掌上萌豬',800,'🐷',0],['小紙條',399,'📝',0],['做我的貓',299,'🐱',0],
- ['浪漫尋蜜',255,'🍯',0],['如意錦囊',99,'👝',0],['Love燈牌',99,'💡',0]
+ ['浪漫尋蜜',255,'🍯',0],['如意錦囊',99,'👝',0],['Love燈牌',99,'💡',0],
+ /* 1.3.0 神秘商店 */
+ ['御龍遊俠',30000,'🐲',0],['御龍英豪',30000,'🐉',0],['玫瑰之約',21000,'🌹',0],['人魚傳說',18888,'🧜',0],['雀之舞',10000,'🦚',0]
 ].map(([name,coins,icon,fav],i)=>({id:'g'+i,name,coins,icon,fav:!!fav}));
+
+/* 抖音「神秘商店」禮物（會輪換上架） */
+const SHOP=new Set(['星際狂奔','御龍遊俠','御龍英豪','旋風歸來','玫瑰之約','雲中鯨','人魚傳說','寶象傳說','雀之舞']);
 
 const DEFAULT_TIERS=[
  {pts:1000,txt:'上牆＋定製祝福視頻'},{pts:3000,txt:'增加錄歌'},{pts:5000,txt:'增加定製娃娃／簽名杯子'},
@@ -447,8 +524,8 @@ const DEFAULT_VIPS=[
  {t:'點歌VIP',d:'當月30天，每天免費點一首歌'},{t:'季點歌VIP',d:'3個月，每天免費點一首歌'},{t:'年點歌VIP',d:'一整年，每天免費點一首歌'}];
 
 let S;
-function load(){
-  try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
+function load(src){
+  if(src!==undefined)S=src;else try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}
   S=Object.assign({host:'我的直播間',slogan:'每一份心意都記清楚',mpRate:1000,moneyRate:10,gifts:DEFAULT_GIFTS,
     sessions:[],curSess:null,records:[],songs:[],tiers:DEFAULT_TIERS,vips:DEFAULT_VIPS,perkNote:'',ptUnit:'coins'},S||{});
   /* 1.1.0：舊資料補上新禮物（只補名字沒有的，不動你改過的價錢） */
@@ -465,8 +542,14 @@ function load(){
     DEFAULT_GIFTS.forEach(g=>{if(!have.has(g.name))S.gifts.push(Object.assign({},g,{id:uid(),fav:false}))});
     S.giftsVer=3;
   }
+  /* 1.3.0：補上神秘商店禮物 */
+  if(S.giftsVer<4){
+    const have=new Set(S.gifts.map(x=>x.name));
+    DEFAULT_GIFTS.forEach(g=>{if(!have.has(g.name))S.gifts.push(Object.assign({},g,{id:uid(),fav:false}))});
+    S.giftsVer=4;
+  }
 }
-function save(){localStorage.setItem(KEY,JSON.stringify(S))}
+function save(){localStorage.setItem(KEY,JSON.stringify(S));scheduleSync()}
 load();
 
 /* ===== 風格 ===== */
@@ -482,6 +565,48 @@ applyTheme();
 
 const mpOf=c=>c/S.mpRate, moneyOf=c=>c/S.moneyRate;
 const sum=list=>list.reduce((a,r)=>a+r.coins,0);
+
+/* ===== OBS 直播掛件（?overlay=1）：只讀不寫 ===== */
+const QS=new URLSearchParams(location.search);
+if(QS.get('overlay')==='1'){runOverlay();return}
+function runOverlay(){
+  const P=QS;
+  document.documentElement.classList.add('ov');
+  const show=(P.get('show')||'goal,top5').split(','), top=P.get('top')||'sess';
+  const size=Math.min(3,Math.max(.5,+P.get('size')||1));
+  if(P.get('theme')&&THEMES.some(x=>x[0]===P.get('theme'))){S.theme=P.get('theme');applyTheme()}
+  const box=document.createElement('div');box.className='ovBox'+(P.get('bg')==='1'?' ovBg':'');box.style.fontSize=(18*size)+'px';
+  document.body.appendChild(box);
+  const TOPN={sess:'本場',today:'今日',month:'本月'};
+  function curSess(){return S.sessions.find(s=>s.id===S.curSess)||S.sessions.slice().sort((a,b)=>b.start-a.start)[0]}
+  function draw(){
+    const s=curSess(), sr=s?S.records.filter(r=>r.sess===s.id):[], mp=mpOf(sum(sr));
+    let h='';
+    if(show.includes('goal')){
+      if(s&&s.target){
+        const pct=Math.min(100,mp/s.target*100);
+        h+=`<div class="ovCard"><div class="ovT">🎯 本場目標</div><div class="ovBig">${f2(mp)}<small>/ ${fmt(s.target)} 碼</small></div>
+          <div class="ovBar"><i style="width:${pct}%"></i></div><div class="ovT" style="margin-top:.3em">${mp>=s.target?'已達標 🎉 謝謝大家':'還差 '+f2(s.target-mp)+' 碼'}</div></div>`;
+      }else h+=`<div class="ovCard"><div class="ovT">本場碼票</div><div class="ovBig">${f2(mp)}<small>碼</small></div></div>`;
+    }
+    if(show.includes('top5')){
+      const list=top==='sess'?sr:S.records.filter(r=>inRange(r,top));
+      const t5=byFan(list).slice(0,5);
+      h+=`<div class="ovCard"><div class="ovT">🏆 ${TOPN[top]||'本場'} Top 5</div>${t5.length?t5.map((f,i)=>`<div class="ovRow">${['🥇','🥈','🥉','4.','5.'][i]}<b>${esc(f.fan)}</b><span>${f2(mpOf(f.coins))}</span></div>`).join(''):'<div class="ovRow" style="opacity:.8">等第一份禮物 🍔</div>'}</div>`;
+    }
+    if(box.innerHTML!==h)box.innerHTML=h;
+  }
+  const su=P.get('su'),sk=P.get('sk');
+  if(su&&sk){
+    const pull=async()=>{try{const r=await fetch(su.replace(/\/+$/,'')+'/data',{headers:{Authorization:'Bearer '+sk},cache:'no-store'});
+      if(r.ok){const j=await r.json();if(j&&j.data){const th=S.theme;load(j.data);S.theme=th;draw()}}}catch(e){}};
+    pull();setInterval(pull,5000);
+  }else{
+    const re=()=>{const th=S.theme;load();S.theme=th;draw()};
+    addEventListener('storage',e=>{if(e.key===KEY)re()});setInterval(re,3000);
+  }
+  draw();
+}
 
 /* 時間範圍 */
 function dayStart(d=new Date()){const x=new Date(d);x.setHours(0,0,0,0);return x}
@@ -521,7 +646,7 @@ let selGift=null, showAll=false, customMode=false;
 function giftList(){
   const q=$('#giftSearch').value.trim().toLowerCase();
   let g=S.gifts;
-  if(q) g=g.filter(x=>x.name.toLowerCase().includes(q));
+  if(q) g=g.filter(x=>x.name.toLowerCase().includes(q)||(SHOP.has(x.name)&&('神秘商店'.includes(q)||q.includes('神秘'))));
   else if(!showAll) g=g.filter(x=>x.fav);
   if(q||showAll) g=[...g].sort((a,b)=>(b.fav-a.fav)||(b.coins-a.coins));
   return g;
@@ -532,7 +657,7 @@ function renderGifts(){
   $('#moreCnt').textContent=showAll?'收起':`全部 ${S.gifts.length} 種`;
   $('#moreBtn').classList.toggle('on',showAll);
   $('#gifts').innerHTML=g.length?g.map(x=>`<button class="gift ${selGift===x.id&&!customMode?'on':''}" data-id="${x.id}" title="長按或右鍵：設為常用／刪除">
-    <div class="ic">${esc(x.icon||'🎁')}</div><div class="nm">${esc(x.name)}</div><div class="pr">${fmt(x.coins)} 抖幣</div></button>`).join('')
+    ${SHOP.has(x.name)?'<i class="shopTag">神秘</i>':''}<div class="ic">${esc(x.icon||'🎁')}</div><div class="nm">${esc(x.name)}</div><div class="pr">${fmt(x.coins)} 抖幣</div></button>`).join('')
     :`<div class="empty" style="grid-column:1/-1;padding:12px">找不到「${esc($('#giftSearch').value)}」，可以按下面「加進價目表」</div>`;
   $$('#gifts .gift').forEach(b=>{
     b.onclick=()=>{selGift=b.dataset.id;customMode=false;$('#customBox').classList.add('hide');$('#customBtn').classList.remove('on');renderGifts();calc()};
@@ -841,7 +966,7 @@ $('#resBtn').onclick=()=>$('#resFile').click();
 $('#resFile').onchange=()=>{
   const f=$('#resFile').files[0];if(!f)return;const rd=new FileReader();
   rd.onload=()=>{try{const j=JSON.parse(rd.result);const d=j.data||j;if(!Array.isArray(d.records))throw 0;
-    modal(`<div class="ttl">還原備份</div><p style="color:var(--sub)">備份裡有 ${d.records.length} 筆紀錄、${(d.songs||[]).length} 首歌。還原會取代現在這台裝置上的資料。</p>
+    modal(`<div class="ttl">還原備份</div><p style="color:var(--sub)">備份裡有 ${d.records.length} 筆紀錄、${(d.songs||[]).length} 首歌。還原會取代現在這台裝置上的資料。${syncOn()?'<br><b>已開同步：其他裝置下次同步後，也會變成這份備份的內容。</b>':''}</p>
       <div class="mbtns"><button class="btn2" id="rsX">取消</button><button class="btn2 on" id="rsOk">還原</button></div>`,m=>{
       m.querySelector('#rsX').onclick=closeModal;
       m.querySelector('#rsOk').onclick=()=>{localStorage.setItem(KEY,JSON.stringify(d));load();ensureSession();closeModal();render();toast('已還原備份')};
@@ -850,7 +975,7 @@ $('#resFile').onchange=()=>{
   rd.readAsText(f);
 };
 $('#wipeBtn').onclick=()=>{
-  modal(`<div class="ttl">清空全部資料？</div><p style="color:var(--sub)">所有紀錄、場次、歌單都會刪掉，而且不能復原。建議先按「備份資料」。</p>
+  modal(`<div class="ttl">清空全部資料？</div><p style="color:var(--sub)">所有紀錄、場次、歌單都會刪掉，而且不能復原。建議先按「備份資料」。${syncOn()?'<br><b>已開同步：其他裝置下次同步後也會被清空。</b>':''}</p>
    <div class="mbtns"><button class="btn2" id="wpX">取消</button><button class="danger" id="wpOk">確定清空</button></div>`,m=>{
     m.querySelector('#wpX').onclick=closeModal;
     m.querySelector('#wpOk').onclick=()=>{localStorage.removeItem(KEY);load();ensureSession();bookScope='all';closeModal();render();toast('已清空')};
@@ -900,8 +1025,246 @@ function render(){
   if($('#p-songs').classList.contains('on'))renderSongs();
   if($('#p-perks').classList.contains('on'))renderPerks();
   if($('#p-check').classList.contains('on'))renderCheck();
+  if($('#p-chart').classList.contains('on'))renderChart();
 }
 render();
+
+/* ===== 1.3.0 收入圖表 ===== */
+let chPer='sess', chMet='mp';
+$$('#chPer [data-cp]').forEach(b=>b.onclick=()=>{chPer=b.dataset.cp;$$('#chPer .pill').forEach(x=>x.classList.toggle('on',x===b));renderChart()});
+$$('#chMet [data-cm]').forEach(b=>b.onclick=()=>{chMet=b.dataset.cm;$$('#chMet .pill').forEach(x=>x.classList.toggle('on',x===b));renderChart()});
+function chartPeriods(){
+  const out=[];
+  if(chPer==='sess'){
+    const ss=S.sessions.slice().sort((a,b)=>a.start-b.start);
+    const by=new Map();S.records.forEach(r=>{if(!by.has(r.sess))by.set(r.sess,[]);by.get(r.sess).push(r)});
+    ss.filter(s=>by.has(s.id)).slice(-12).forEach(s=>{const d=new Date(s.start);out.push({lbl:`${d.getMonth()+1}/${d.getDate()}`,name:s.name,recs:by.get(s.id)})});
+    return out;
+  }
+  for(let i=11;i>=0;i--){
+    let a,b,lbl,name;
+    if(chPer==='week'){a=weekStart();a.setDate(a.getDate()-7*i);b=new Date(a);b.setDate(b.getDate()+7);const e=new Date(b);e.setDate(e.getDate()-1);
+      lbl=`${a.getMonth()+1}/${a.getDate()}`;name=`${a.getMonth()+1}/${a.getDate()}–${e.getMonth()+1}/${e.getDate()} 週`;}
+    else{const m=monthStart();a=new Date(m.getFullYear(),m.getMonth()-i,1);b=new Date(a.getFullYear(),a.getMonth()+1,1);
+      lbl=`${a.getMonth()+1}月`;name=`${a.getFullYear()}年${a.getMonth()+1}月`;}
+    out.push({lbl,name,recs:S.records.filter(r=>r.ts>=+a&&r.ts<+b)});
+  }
+  return out;
+}
+function renderChart(){
+  const per=chartPeriods(), val=c=>chMet==='mp'?mpOf(c):chMet==='money'?moneyOf(c):c, show=v=>chMet==='coins'?fmt(v):f2(v);
+  const unit={mp:'碼',coins:'抖幣',money:'元'}[chMet];
+  per.forEach(p=>{p.coins=sum(p.recs);p.v=val(p.coins)});
+  $('#chSub').textContent={sess:'最近 12 場',week:'最近 12 週',month:'最近 12 個月'}[chPer]+' · '+unit;
+  if(!per.length||per.every(p=>!p.recs.length)){
+    $('#chart').innerHTML='<div class="empty">還沒有紀錄，記幾筆之後就會畫出來</div>';
+    $('#chSum').textContent=$('#chAvg').textContent=$('#chMax').textContent='0';$('#chTbl').innerHTML='';return;
+  }
+  const W=600,H=230,pl=8,pr=8,pt=26,pb=34,n=per.length,max=Math.max(...per.map(p=>p.v))||1;
+  const bw=(W-pl-pr)/n, top=per.reduce((a,p,i)=>p.v>per[a].v?i:a,0);
+  let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="收入走勢">`;
+  svg+=`<line x1="${pl}" y1="${H-pb}" x2="${W-pr}" y2="${H-pb}" style="stroke:var(--line)" />`;
+  per.forEach((p,i)=>{
+    const h=Math.max(p.v>0?3:0,(H-pt-pb)*p.v/max), x=pl+i*bw+bw*.18, w=bw*.64, y=H-pb-h;
+    svg+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="4" style="fill:${i===top?'var(--or)':'var(--orbg)'};stroke:var(--or);stroke-opacity:.5"><title>${esc(p.name)}：${show(p.v)} ${unit}</title></rect>`;
+    if(i===top||i===n-1)svg+=`<text x="${(x+w/2).toFixed(1)}" y="${(y-7).toFixed(1)}" text-anchor="middle" style="fill:var(--txt);font-size:12px;font-weight:700">${show(p.v)}</text>`;
+    svg+=`<text x="${(x+w/2).toFixed(1)}" y="${H-pb+18}" text-anchor="middle" style="fill:var(--mute);font-size:11px">${esc(p.lbl)}</text>`;
+  });
+  $('#chart').innerHTML=svg+'</svg>';
+  const tot=per.reduce((a,p)=>a+p.v,0);
+  $('#chSum').textContent=show(tot);$('#chAvg').textContent=show(tot/n);$('#chMax').textContent=show(per[top].v);
+  $('#chTbl').innerHTML=`<tr><th>期間</th><th>筆數</th><th></th><th>抖幣</th><th>碼票</th><th>折合</th></tr>`+
+    per.slice().reverse().map(p=>`<tr><td>${esc(p.name)}</td><td>${p.recs.length}</td><td></td><td>${fmt(p.coins)}</td><td>${f2(mpOf(p.coins))}</td><td>${f2(moneyOf(p.coins))}</td></tr>`).join('');
+}
+
+/* ===== 1.3.0 OBS 掛件設定 ===== */
+$('#ovBtn').onclick=()=>{
+  const sy=syncOn()&&SY.viewKey;
+  modal(`<div class="ttl">📺 OBS 直播掛件</div>
+   <div class="note">透明背景，可以疊在直播畫面上，記帳後會自動更新。</div>
+   <label class="ckl"><input type="checkbox" id="ovG" checked> 本場目標進度條</label>
+   <label class="ckl"><input type="checkbox" id="ovT" checked> Top 5 粉絲</label>
+   <div class="f3" style="margin-top:8px">
+     <select id="ovR"><option value="sess">Top 5：本場</option><option value="today">Top 5：今日</option><option value="month">Top 5：本月</option></select>
+     <select id="ovS"><option value="0.8">字：小</option><option value="1" selected>字：中</option><option value="1.4">字：大</option><option value="1.8">字：特大</option></select>
+   </div>
+   <label class="ckl"><input type="checkbox" id="ovB"> 加半透明黑底（背景很亮時比較清楚）</label>
+   <div class="lbl"><span>掛件網址</span></div>
+   <input id="ovU" readonly>
+   <div class="row2" style="margin-top:8px"><button class="btn2" id="ovC">📋 複製網址</button><button class="btn2" id="ovP">👀 開啟預覽</button></div>
+   <div class="note">${sy?'<b>✅ 已接上同步（唯讀）</b>：OBS 會每 5 秒從雲端抓最新資料，用哪台手機記帳都會更新。':
+     '<b>⚠️ 還沒接上同步</b>：OBS 是另一個瀏覽器，看不到這台裝置的資料。要讓 OBS 顯示，請先按 ☁️ 同步，並填一組「掛件唯讀密碼」。沒有同步的話，只有在<b>同一個瀏覽器</b>開這個網址才會顯示。'}</div>
+   <ol class="steps"><li>OBS「來源」按 ＋ → 選「瀏覽器」</li><li>網址貼上面那串，寬 600、高 400</li><li>拉到畫面上想放的位置</li></ol>
+   <div class="mbtns"><button class="btn2 on" id="ovX">完成</button></div>`,m=>{
+    const g=id=>m.querySelector(id);
+    const build=()=>{
+      const show=[g('#ovG').checked&&'goal',g('#ovT').checked&&'top5'].filter(Boolean).join(',')||'goal';
+      let u=location.href.split('#')[0].split('?')[0]+`?overlay=1&show=${show}&top=${g('#ovR').value}&size=${g('#ovS').value}`;
+      if(g('#ovB').checked)u+='&bg=1';
+      if(S.theme&&S.theme!=='orange')u+='&theme='+S.theme;
+      if(sy)u+='&su='+encodeURIComponent(SY.url)+'&sk='+encodeURIComponent(SY.viewKey);
+      g('#ovU').value=u;
+    };
+    ['#ovG','#ovT','#ovR','#ovS','#ovB'].forEach(id=>g(id).onchange=build);build();
+    g('#ovC').onclick=()=>{const u=g('#ovU').value;(navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>toast('已複製掛件網址'),()=>{g('#ovU').select();toast('請長按網址複製')})};
+    g('#ovP').onclick=()=>window.open(g('#ovU').value,'_blank');
+    g('#ovX').onclick=closeModal;
+  });
+};
+
+/* ===== 1.3.0 加到手機桌面（可離線） ===== */
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('mapiaoben-sw.js',{scope:'./mapiaoben.html'}).catch(()=>{});
+let installEvt=null;
+const isApp=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
+if(!isApp)$('#instBtn').classList.remove('hide');
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e});
+addEventListener('appinstalled',()=>$('#instBtn').classList.add('hide'));
+$('#instBtn').onclick=async()=>{
+  if(installEvt){installEvt.prompt();try{const c=await installEvt.userChoice;if(c.outcome==='accepted')$('#instBtn').classList.add('hide')}catch(e){}installEvt=null;return}
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+  modal(`<div class="ttl">📱 加到手機桌面</div>
+   ${ios?`<ol class="steps"><li>用 <b>Safari</b> 打開這個網頁</li><li>按下方的「分享」⬆️</li><li>選「加入主畫面」→「新增」</li></ol>
+     <div class="note">iPhone 上，桌面的碼票本和 Safari 裡的資料是<b>分開的</b>。請先在 Safari 按「備份資料」，到桌面版再「還原備份」；或兩邊都開 ☁️ 同步。</div>`
+   :`<ol class="steps"><li>用 <b>Chrome</b> 打開這個網頁</li><li>按右上角 ⋮</li><li>選「加到主畫面」或「安裝應用程式」</li></ol>`}
+   <div class="note">加到桌面後，<b>沒有網路也能打開、照常記帳</b>，資料存在手機裡。有開同步的話，連上網就會自動同步。</div>
+   <div class="mbtns"><button class="btn2 on" id="inX">知道了</button></div>`,m=>m.querySelector('#inX').onclick=closeModal);
+};
+
+/* ===== 1.3.0 多裝置同步（Cloudflare） ===== */
+var SY=null, syBusy=false, syAgain=false, syTimer=null;
+const SYNC_KEY='mapiaoben_sync', BASE_KEY='mapiaoben_sync_base';
+const LOCAL_ONLY=['theme'], BY_KEY={records:'id',sessions:'id',songs:'id',gifts:'name'};
+try{SY=JSON.parse(localStorage.getItem(SYNC_KEY))||{}}catch(e){SY={}}
+function sySave(){localStorage.setItem(SYNC_KEY,JSON.stringify(SY))}
+function syncOn(){return !!(SY&&SY.on&&SY.url&&SY.key)}
+function scheduleSync(ms){if(!syncOn())return;clearTimeout(syTimer);syTimer=setTimeout(()=>syncNow(),ms||2500)}
+const J=x=>JSON.stringify(x);
+function hh(str){let h=0x811c9dc5;for(let i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,0x01000193)}return (h>>>0).toString(36)+str.length.toString(36)}
+function strip(d){const o=Object.assign({},d);LOCAL_ONLY.forEach(k=>delete o[k]);return o}
+function canon(d){d=strip(d);return J(Object.keys(d).sort().map(k=>[k,d[k]]))}
+function hashes(d){
+  const b={s:{},a:{}};d=strip(d);
+  Object.keys(d).forEach(k=>{
+    if(BY_KEY[k]&&Array.isArray(d[k])){const m=b.a[k]={};d[k].forEach(x=>{if(x&&x[BY_KEY[k]]!=null)m[x[BY_KEY[k]]]=hh(J(x))})}
+    else b.s[k]=hh(J(d[k]));
+  });
+  return b;
+}
+/* 三方合併：base 是上次同步後的指紋；哪邊改過就用哪邊，兩邊都改用這台的；新增的都保留；一邊刪掉、另一邊沒改才刪 */
+function merge3(base,L,R){
+  L=strip(L);R=strip(R);const out={};
+  const keys=new Set([...Object.keys(L),...Object.keys(R)]);
+  keys.forEach(k=>{
+    const ik=BY_KEY[k];
+    if(ik&&(Array.isArray(L[k])||Array.isArray(R[k]))){
+      const B=(base&&base.a[k])||{}, hasB=!!(base&&base.a[k]);
+      const ml=new Map((L[k]||[]).map(x=>[x[ik],x])), mr=new Map((R[k]||[]).map(x=>[x[ik],x]));
+      const res=[],seen=new Set();
+      const pick=key=>{
+        const l=ml.get(key),r=mr.get(key),b=hasB?B[key]:undefined;
+        if(l&&r){return (b!==undefined&&hh(J(l))===b)?r:l}
+        if(l){if(b===undefined)return l;return hh(J(l))===b?null:l}
+        if(r){if(b===undefined)return r;return hh(J(r))===b?null:r}
+        return null;
+      };
+      [...(R[k]||[]),...(L[k]||[])].forEach(x=>{const key=x[ik];if(seen.has(key))return;seen.add(key);const v=pick(key);if(v)res.push(v)});
+      out[k]=res;
+    }else if(k==='giftsVer'){out[k]=Math.max(L[k]||0,R[k]||0)}
+    else{
+      const b=base?base.s[k]:undefined;
+      if(!(k in R))out[k]=L[k];else if(!(k in L))out[k]=R[k];
+      else if(b===undefined)out[k]=R[k];
+      else out[k]=hh(J(L[k]))!==b?L[k]:R[k];
+    }
+  });
+  return JSON.parse(J(out));
+}
+function syBase(){try{return JSON.parse(localStorage.getItem(BASE_KEY))}catch(e){return null}}
+async function syApi(path,method,body,key){
+  const h={'Content-Type':'application/json'};const k=key===undefined?SY.key:key;if(k)h.Authorization='Bearer '+k;
+  const r=await fetch(SY.url.replace(/\/+$/,'')+path,{method:method||'GET',headers:h,body:body?J(body):undefined,cache:'no-store'});
+  let j=null;try{j=await r.json()}catch(e){}
+  return {s:r.status,j};
+}
+function setSySt(st){
+  const b=$('#syncBtn');if(st)b.dataset.st=st;else delete b.dataset.st;
+  const t=SY&&SY.last?new Date(SY.last):null;
+  $('#verTxt').textContent=syncOn()?`碼票本 v${VERSION} · ☁️ 已開同步${t?`（最後同步 ${pad(t.getHours())}:${pad(t.getMinutes())}）`:''}${st==='err'?' · 同步失敗，稍後會再試':''}`
+    :`碼票本 v${VERSION} · 沒開同步時，資料只存在這台裝置的瀏覽器裡，換手機或清除瀏覽器前請先備份`;
+}
+const SY_ERR={auth:'同步密碼不對',net:'連不上同步網址',big:'資料太大，雲端存不下',conflict:'其他裝置同時在改，稍後再試',origin:'這個網址沒有被允許使用同步'};
+async function syncNow(force){
+  if(!syncOn())return {ok:false};
+  if(syBusy){syAgain=true;return {ok:false,busy:true}}
+  if(!force&&document.querySelector('.modal')){scheduleSync(4000);return {ok:false}}
+  if(navigator.onLine===false){setSySt('err');return {ok:false,err:'net'}}
+  syBusy=true;setSySt('busy');
+  try{
+    for(let t=0;t<4;t++){
+      let g;try{g=await syApi('/data')}catch(e){throw new Error('net')}
+      if(g.s===401)throw new Error('auth');if(g.s===403)throw new Error('origin');if(g.s!==200)throw new Error('net');
+      const base=syBase(), remote=g.j.data;
+      const merged=remote?merge3(base,S,remote):strip(JSON.parse(J(S)));
+      let rev=g.j.rev;
+      if(!remote||canon(merged)!==canon(remote)){
+        let p;try{p=await syApi('/data','PUT',{baseRev:rev,data:merged})}catch(e){throw new Error('net')}
+        if(p.s===409)continue;if(p.s===413)throw new Error('big');if(p.s===401)throw new Error('auth');if(p.s!==200)throw new Error('net');
+        rev=p.j.rev;
+      }
+      const fin=merge3(base,S,merged);
+      localStorage.setItem(BASE_KEY,J(hashes(merged)));
+      SY.rev=rev;SY.last=Date.now();SY.err='';sySave();
+      if(canon(fin)!==canon(S)){const th=S.theme;load(fin);S.theme=th;localStorage.setItem(KEY,J(S));ensureSession();render()}
+      if(canon(fin)!==canon(merged))syAgain=true;
+      setSySt('ok');return {ok:true,n:merged.records?merged.records.length:0};
+    }
+    throw new Error('conflict');
+  }catch(e){SY.err=e.message;sySave();setSySt('err');return {ok:false,err:e.message}}
+  finally{syBusy=false;if(syAgain){syAgain=false;scheduleSync(1500)}}
+}
+$('#syncBtn').onclick=()=>{
+  const on=syncOn();
+  modal(`<div class="ttl">☁️ 多裝置同步</div>
+   <div class="note">每台手機、電腦都填<b>一樣的網址和密碼</b>，紀錄就會自動合併，改一台、其他台也會跟著更新。資料存在你自己的 Cloudflare。</div>
+   <div class="lbl"><span>同步網址</span></div><input id="syU" placeholder="https://mapiaoben-sync.xxx.workers.dev" value="${esc(SY.url||'')}" autocomplete="off" inputmode="url">
+   <div class="lbl"><span>同步密碼（至少 8 個字，自己設）</span></div><input id="syK" type="password" autocomplete="new-password" value="${esc(on?SY.key:'')}">
+   <div class="lbl"><span>掛件唯讀密碼（給 OBS 用，可留空）</span></div><input id="syV" type="password" autocomplete="new-password" value="${esc(SY.viewKey||'')}">
+   <div class="note">第一台裝置填的密碼會成為這個同步的密碼，之後別人就不能再設。密碼會存在這台裝置上，公用電腦請不要開同步。</div>
+   <div class="syst" id="syS">${on?(SY.err?'上次同步失敗：'+esc(SY_ERR[SY.err]||SY.err):SY.last?'已開同步，最後同步 '+new Date(SY.last).toLocaleString():'已開同步'):'還沒開同步'}</div>
+   <div class="mbtns">${on?'<button class="danger" id="syOff">關閉同步</button>':''}<button class="btn2" id="syX">取消</button><button class="btn2 on" id="syOk">${on?'立即同步':'儲存並同步'}</button></div>`,m=>{
+    const g=id=>m.querySelector(id), st=(t,c)=>{const e=g('#syS');e.textContent=t;e.className='syst'+(c?' '+c:'')};
+    g('#syX').onclick=closeModal;
+    if(g('#syOff'))g('#syOff').onclick=()=>{SY={url:SY.url};sySave();localStorage.removeItem(BASE_KEY);setSySt();closeModal();toast('已關閉同步，資料留在這台裝置')};
+    g('#syOk').onclick=async()=>{
+      const url=g('#syU').value.trim().replace(/\/+$/,''), key=g('#syK').value, vk=g('#syV').value;
+      if(!/^https:\/\/[^\s/]+/.test(url))return st('網址要用 https:// 開頭','err');
+      if(key.length<8)return st('同步密碼至少 8 個字','err');
+      if(vk&&vk.length<8)return st('掛件唯讀密碼至少 8 個字，或留空','err');
+      if(vk&&vk===key)return st('掛件唯讀密碼不能和同步密碼一樣','err');
+      g('#syOk').disabled=true;st('連線中…');
+      const prev=SY, fresh=!(on&&prev.url===url&&prev.key===key);
+      SY=Object.assign({},prev,{url,key});
+      try{
+        const s0=await syApi('/status','GET',null,null);
+        if(s0.s===403)throw new Error('origin');if(s0.s!==200)throw new Error('net');
+        if(!s0.j.claimed){const c=await syApi('/claim','POST',{key},null);if(c.s!==200&&c.s!==409)throw new Error('net')}
+        const t=await syApi('/data');if(t.s===401)throw new Error('auth');if(t.s!==200)throw new Error('net');
+        if(vk!==(prev.viewKey||'')||(vk&&fresh)){const v=await syApi('/viewkey','POST',{viewKey:vk});if(v.s!==200)throw new Error('net')}
+      }catch(e){SY=prev;g('#syOk').disabled=false;return st(SY_ERR[e.message]||'連不上同步網址','err')}
+      SY.viewKey=vk;SY.on=true;if(fresh){SY.rev=0;localStorage.removeItem(BASE_KEY)}sySave();
+      st('同步中…');const r=await syncNow(true);g('#syOk').disabled=false;
+      if(r.ok){closeModal();toast(`☁️ 已同步，共 ${r.n} 筆紀錄`);startSyncLoop()}
+      else st('同步失敗：'+(SY_ERR[r.err]||r.err||''),'err');
+    };
+  });
+};
+let syLoop=null;
+function startSyncLoop(){if(syLoop||!syncOn())return;syLoop=setInterval(()=>{if(document.visibilityState!=='hidden')syncNow()},30000)}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')scheduleSync(300)});
+addEventListener('online',()=>scheduleSync(300));
+setSySt(syncOn()?(SY.err?'err':'ok'):null);
+if(syncOn()){startSyncLoop();scheduleSync(800)}
+
 })();
 </script>
 </body>
