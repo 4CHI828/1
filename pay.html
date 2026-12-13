@@ -2,7 +2,7 @@
 <html lang="zh-TW" style="font-size: 16px;">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2.7.0">
+<meta name="app-version" content="2.7.1">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
 <link rel="dns-prefetch" href="//accounts.google.com">
 <link rel="preconnect" href="https://accounts.google.com">
@@ -22,11 +22,19 @@
 <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2936/2936758.png">
 <script>
 (function() {
+var color = null;
+try { color = localStorage.getItem("chichi_theme"); } catch (e) {}
+if (["light", "default", "emerald", "cyber", "sunset"].indexOf(color) >= 0) {
+// 和 CHI 共用的顏色主題
+document.documentElement.classList.toggle("dark", color !== "light");
+if (color !== "light") document.documentElement.setAttribute("data-color", color);
+} else {
 const savedTheme = localStorage.getItem("theme");
 if (savedTheme === "dark" || ((!savedTheme || savedTheme === "auto") && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
 document.documentElement.classList.add("dark");
 } else {
 document.documentElement.classList.remove("dark");
+}
 }
 })();
 </script>
@@ -339,6 +347,27 @@ html.dark button:focus-visible, html.dark a:focus-visible, html.dark select:focu
   --v7-accent: #2563EB; --v7-accent-hover: #1D4ED8; --v7-accent-text: #1D4ED8; --v7-accent-soft: #EFF6FF;
   --v7-pos: #047857; --v7-neg: #B91C1C; --v7-warn: #B45309; --v7-shadow: 0 1px 2px rgba(17,24,39,.06);
 }
+/* 和 CHI 一樣的顏色主題：深藍、翡翠、紫色、夕陽（淺色＝預設淺色） */
+html.dark[data-color="default"] {
+  --v7-bg: #0F172A; --v7-card: #1E293B; --v7-line: #334155; --v7-text: #F1F5F9; --v7-muted: #A7B4C6; --v7-subtle: #94A3B8;
+  --v7-field: #273449; --v7-chip-border: #475569; --v7-seg: #0B1220;
+  --v7-accent: #0369A1; --v7-accent-hover: #0284C7; --v7-accent-text: #38BDF8; --v7-accent-soft: rgba(56,189,248,.16);
+}
+html.dark[data-color="emerald"] {
+  --v7-bg: #022C22; --v7-card: #064E3B; --v7-line: #0B6B50; --v7-text: #ECFDF5; --v7-muted: #A7F3D0; --v7-subtle: #8BE3C0;
+  --v7-field: #0A5C47; --v7-chip-border: #0F766E; --v7-seg: #01231B;
+  --v7-accent: #047857; --v7-accent-hover: #059669; --v7-accent-text: #34D399; --v7-accent-soft: rgba(52,211,153,.16);
+}
+html.dark[data-color="cyber"] {
+  --v7-bg: #1A0B36; --v7-card: #2E1065; --v7-line: #4C1D95; --v7-text: #FAF5FF; --v7-muted: #E9D5FF; --v7-subtle: #D8B4FE;
+  --v7-field: #3B1580; --v7-chip-border: #6B21A8; --v7-seg: #14082B;
+  --v7-accent: #7E22CE; --v7-accent-hover: #9333EA; --v7-accent-text: #D8B4FE; --v7-accent-soft: rgba(192,132,252,.18);
+}
+html.dark[data-color="sunset"] {
+  --v7-bg: #1C1917; --v7-card: #431407; --v7-line: #7C2D12; --v7-text: #FFF7ED; --v7-muted: #FED7AA; --v7-subtle: #FDBA74;
+  --v7-field: #57200D; --v7-chip-border: #9A3412; --v7-seg: #160F0C;
+  --v7-accent: #C2410C; --v7-accent-hover: #EA580C; --v7-accent-text: #FB923C; --v7-accent-soft: rgba(251,146,60,.16);
+}
 html.dark {
   --v7-bg: #0B0F17; --v7-card: #161C27; --v7-line: #2A3342; --v7-text: #F3F4F6; --v7-muted: #AEB7C4; --v7-subtle: #8E98A8;
   --v7-field: #1F2633; --v7-chip-border: #3A4556; --v7-seg: #0F141D;
@@ -359,6 +388,22 @@ body.app-v7 .v7-sheet-select { appearance: none; -webkit-appearance: none; backg
 .v7-sheet-select:hover { background: var(--v7-field); }
 .v7-sheet-chev { position: absolute; right: 6px; pointer-events: none; color: var(--v7-muted); }
 .v7-header-actions { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
+.v7-help { max-height: 62vh; overflow-y: auto; font-size: .875rem; line-height: 1.6; color: var(--v7-text); }
+.v7-help details { border-top: 1px solid var(--v7-line); padding: 10px 0; }
+.v7-help details:first-child { border-top: 0; }
+.v7-help summary { font-weight: 700; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 32px; }
+.v7-help summary::-webkit-details-marker { display: none; }
+.v7-help summary::after { content: "＋"; color: var(--v7-muted); font-weight: 400; }
+.v7-help details[open] summary::after { content: "－"; }
+.v7-help ul { margin: 6px 0 0; padding-left: 1.2em; list-style: disc; }
+.v7-help li { margin: 3px 0; }
+.v7-help .v7-help-foot { margin-top: 10px; font-size: .75rem; color: var(--v7-muted); }
+/* 七彩顏色按鈕：外圈是目前主題的顏色，點一下換下一個（和 CHI 相同） */
+.v7-rainbow-dot { display: block; width: 20px; height: 20px; border-radius: 50%; background: conic-gradient(#ef4444, #f97316, #eab308, #22c55e, #06b6d4, #3b82f6, #a855f7, #ef4444); box-shadow: 0 0 0 2px var(--v7-card), 0 0 0 4px var(--v7-accent-text); transition: transform .35s ease; }
+.v7-rainbow-btn:hover .v7-rainbow-dot { transform: scale(1.12); }
+.v7-rainbow-btn.spin .v7-rainbow-dot { transform: rotate(180deg); }
+#forceReloadBtn.is-spinning svg { animation: v7spin .8s linear infinite; }
+@keyframes v7spin { to { transform: rotate(360deg); } }
 body.app-v7 .v7-sync { display: inline-flex; align-items: center; gap: 6px; height: 36px; min-height: 36px; padding: 0 10px; border-radius: 18px; border: 0; background: transparent; color: var(--v7-pos); font-size: .8125rem; font-weight: 500; white-space: nowrap; cursor: pointer; }
 .v7-sync::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
 .v7-sync:hover { background: var(--v7-field); }
@@ -744,7 +789,9 @@ body.app-v7.kb-open .v7-nav { display: none; }
 </label>
 <div class="v7-header-actions">
 <button type="button" id="syncIndicator" onclick="retryPendingSync()" class="hidden v7-sync">已同步</button>
-<button type="button" id="sheetMoreBtn" class="v7-icon-btn" aria-haspopup="menu" aria-expanded="false" title="帳本與外觀"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></svg></button>
+<button type="button" id="forceReloadBtn" class="v7-icon-btn" title="強制重新整理（略過快取）" aria-label="強制重新整理"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></button>
+<button type="button" id="colorCycleBtn" class="v7-icon-btn v7-rainbow-btn" title="切換顏色" aria-label="切換顏色"><span class="v7-rainbow-dot" aria-hidden="true"></span></button>
+<button type="button" id="sheetMoreBtn" class="v7-icon-btn" aria-haspopup="menu" aria-expanded="false" title="帳本" aria-label="帳本選單"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5"/><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H19v4H6.5"/><path d="M9 7h6M9 11h4"/></svg></button>
 </div>
 <div class="hidden" aria-hidden="true">
 <button type="button" id="addSheetBtn" tabindex="-1">新增帳本</button>
@@ -759,9 +806,6 @@ body.app-v7.kb-open .v7-nav { display: none; }
 <button type="button" role="menuitem" onclick="closeSheetMoreMenu();document.getElementById('addSheetBtn').click()">新增帳本</button>
 <button type="button" role="menuitem" onclick="closeSheetMoreMenu();document.getElementById('renameSheetBtn').click()">重新命名帳本</button>
 <button type="button" role="menuitem" onclick="closeSheetMoreMenu();document.getElementById('deleteSheetBtn').click()" class="is-danger">刪除帳本</button>
-<div class="v7-menu-sep" role="separator"></div>
-<button type="button" role="menuitem" id="menuThemeBtn" onclick="closeSheetMoreMenu();document.getElementById('themeToggleBtn').click()">外觀：自動</button>
-<button type="button" role="menuitem" onclick="closeSheetMoreMenu();window.location.reload()">重新整理</button>
 </div>
 <main class="v7-main max-w-2xl mx-auto w-full">
 <!-- Record View -->
@@ -1275,6 +1319,12 @@ body.app-v7.kb-open .v7-nav { display: none; }
 <button type="button" id="importBtn" class="v7-secondary-btn">開始匯入</button>
 </div>
 </div>
+</div>
+</section>
+<section class="v7-section">
+<h2 class="v7-h2">說明</h2>
+<div class="v7-card v7-list">
+<button type="button" id="helpBtn" onclick="v7OpenHelp()" class="v7-list-row"><span>使用說明<span class="v7-meta block">記帳、語音、收據、預算等功能怎麼用</span></span><svg class="v7-chev" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
 </div>
 </section>
 <details class="v7-card v7-details">
@@ -7407,9 +7457,79 @@ function cancelEdit() {
 
 function applyThemeColorMeta() {
     const m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', document.documentElement.classList.contains('dark') ? '#161C27' : '#FFFFFF');
+    const card = getComputedStyle(document.documentElement).getPropertyValue("--v7-card").trim();
+    if (m) m.setAttribute('content', card || (document.documentElement.classList.contains('dark') ? '#161C27' : '#FFFFFF'));
 }
-function getThemeMode() { const t = localStorage.getItem("theme"); return t === "light" || t === "dark" ? t : "auto"; }
+// ===== 顏色主題（和 CHI 共用設定 chichi_theme，在 CHI 換色這裡也會跟著換） =====
+var V7_COLORS = ["light", "default", "emerald", "cyber", "sunset"];
+var V7_COLOR_NAMES = { light: "淺色", default: "深藍", emerald: "翡翠", cyber: "紫色", sunset: "夕陽" };
+function v7CurrentColor() {
+    const c = document.documentElement.getAttribute("data-color");
+    if (c && V7_COLORS.includes(c)) return c;
+    return document.documentElement.classList.contains("dark") ? "default" : "light";
+}
+function v7SetColor(color, persist = true) {
+    if (!V7_COLORS.includes(color)) color = "light";
+    const root = document.documentElement;
+    root.classList.toggle("dark", color !== "light");
+    if (color === "light") root.removeAttribute("data-color"); else root.setAttribute("data-color", color);
+    if (persist) {
+        safeSetLocalStorage("chichi_theme", color);
+        safeSetLocalStorage("theme", color === "light" ? "light" : "dark");
+    }
+    v7UpdateColorButton();
+    updateThemeButton(); applyThemeColorMeta();
+    if (!document.getElementById("mainChartContainer")?.classList.contains("hidden")) void drawCharts();
+}
+function v7UpdateColorButton() {
+    const btn = document.getElementById("colorCycleBtn"); if (!btn) return;
+    const cur = v7CurrentColor(), next = V7_COLORS[(V7_COLORS.indexOf(cur) + 1) % V7_COLORS.length];
+    btn.title = `目前：${V7_COLOR_NAMES[cur]}，點一下換成${V7_COLOR_NAMES[next]}`;
+    btn.setAttribute("aria-label", `切換顏色（目前：${V7_COLOR_NAMES[cur]}）`);
+}
+function v7CycleColor() {
+    const cur = v7CurrentColor();
+    const next = V7_COLORS[(V7_COLORS.indexOf(cur) + 1) % V7_COLORS.length];
+    v7SetColor(next);
+    document.getElementById("colorCycleBtn")?.classList.toggle("spin");
+}
+window.addEventListener("storage", e => { if (e.key === "chichi_theme" && e.newValue && V7_COLORS.includes(e.newValue)) v7SetColor(e.newValue, false); });
+// ===== 說明 =====
+var V7_HELP = [
+    ["上方按鈕", ["⟳ 強制重新整理：清掉手機裡存的舊頁面，抓最新版重新載入。", "七彩圓點：換顏色（淺色、深藍、翡翠、紫色、夕陽），和 CHI 共用設定。", "帳本圖示：新增、重新命名、刪除帳本。", "左上角的帳本名稱可以切換帳本。"]],
+    ["記一筆帳", ["選「分帳／個人／收入」，輸入金額（可以打算式，例如 250*4）。", "填項目、選類別和付款人，按「儲存紀錄」或在金額欄按 Enter。", "外幣直接選幣別，會自動換算台幣。", "多人一起付錢時按「多人合付」；分攤方式在「分攤」裡改（均分、自訂金額）。"]],
+    ["語音輸入（麥克風）", ["一句話可以填好幾個欄位，例如「晚餐 900 小美付的 我跟小美分」「昨天計程車 1500 日幣」。", "聽得懂付款人、分攤的人、幣別、今天／昨天／12月8號、中文數字。", "說完按「完成」，或停頓 2.5 秒自動結束；瀏覽器不支援時會改成輸入框，用鍵盤的麥克風聽寫。"]],
+    ["收據與電子發票", ["QR 圖示：打開鏡頭對準電子發票的兩個 QR Code，讀到就自動帶入。", "相機：拍收據；相片：從相簿選，可以一次選多張。", "電子發票會直接讀出品項和總額；一般收據用文字辨識，結果可以先修改再按「套用」。", "多張收據可以勾選後「一次儲存」；重複的發票會提醒並預設不勾。", "日本收據請到「設定 → 收據辨識」打開日文辨識。"]],
+    ["品項明細", ["項目旁的「＋ 品項明細」可以記每個品項和金額。", "要依品項分給不同人，用分攤裡的「按品項分攤」。"]],
+    ["明細、結算", ["「明細」可以搜尋（例如 >1000）、依類型／類別／成員／日期篩選，長按可以批次修改。", "「結算」會算出誰該付給誰。"]],
+    ["每月預算、固定支出", ["「設定 → 預算與固定支出」設定每月總預算和各類別預算，明細頁上方會顯示進度，用到 80% 和超支會提醒。", "固定支出（房租、訂閱等）設定每月幾號，到期會提醒你確認，或選自動記帳。"]],
+    ["同步與備份", ["到「設定」用 Google 登入後，帳本會同步到雲端，換手機也看得到。", "沒網路也能記帳，恢復連線後自動同步。", "「設定 → 資料」可以匯出 CSV／JSON 備份、復原上一步、還原回收桶。"]],
+    ["更新", ["有新版本時上方會出現「有新版本」，按「更新」即可。", "「設定」最下面可以看版本號和手動檢查更新。", "這份說明隨時可以在「設定 → 說明」打開。"]]
+];
+function v7OpenHelp() {
+    const body = `<div class="v7-help">${V7_HELP.map(([t, items], i) => `<details ${i === 0 ? "open" : ""}><summary>${escapeHtml(t)}</summary><ul>${items.map(x => `<li>${escapeHtml(x)}</li>`).join("")}</ul></details>`).join("")}
+        <div class="v7-help-foot">版本 v${escapeHtml(APP_VERSION)}（${escapeHtml(APP_BUILD)}）</div></div>`;
+    return openUiSheet({ id: "helpSheet", title: "使用說明", bodyHtml: body });
+}
+// 強制重新整理：清掉離線快取裡的頁面、向伺服器重新抓最新版再重新載入（辨識資料等函式庫快取保留）
+async function v7ForceReload() {
+    const btn = document.getElementById("forceReloadBtn");
+    btn?.classList.add("is-spinning");
+    if (btn) btn.disabled = true;
+    try {
+        if (window.caches) { const keys = await caches.keys(); await Promise.all(keys.filter(k => k.startsWith("pay-page")).map(k => caches.delete(k))); }
+        if (/^https?:$/.test(location.protocol) && navigator.onLine) {
+            await Promise.race([fetch(location.pathname, { cache: "reload" }), new Promise(r => setTimeout(r, 4000))]);
+            try { const reg = await navigator.serviceWorker?.getRegistration?.(); await reg?.update?.(); } catch (_) {}
+        }
+    } catch (_) {}
+    location.reload();
+}
+function getThemeMode() {
+    let c = null; try { c = localStorage.getItem("chichi_theme"); } catch (_) {}
+    if (c && V7_COLORS.includes(c)) return c === "light" ? "light" : "dark";
+    const t = localStorage.getItem("theme"); return t === "light" || t === "dark" ? t : "auto";
+}
 function updateThemeButton() {
     const btn = document.getElementById("themeToggleBtn"); if (!btn) return;
     const info = { auto: ["🌓", "自動（跟隨系統）"], light: ["☀️", "淺色"], dark: ["🌙", "深色"] }[getThemeMode()];
@@ -7424,6 +7544,10 @@ function updateThemeButton() {
 function setThemeMode(mode) {
     if (mode === "auto") { try { localStorage.removeItem("theme"); } catch (_) {} }
     else safeSetLocalStorage("theme", mode);
+    // 在設定裡選自動／淺色／深色：回到原本的配色（不套用 CHI 顏色主題）
+    try { localStorage.removeItem("chichi_theme"); } catch (_) {}
+    document.documentElement.removeAttribute("data-color");
+    setTimeout(v7UpdateColorButton, 0);
     const dark = mode === "dark" || (mode === "auto" && window.matchMedia("(prefers-color-scheme: dark)").matches);
     document.documentElement.classList.toggle("dark", dark);
     updateThemeButton(); applyThemeColorMeta();
@@ -9395,9 +9519,9 @@ function v7BindItemSplit() {
 
 // ===== 版本與更新 =====
 // 每次推新版請把 APP_VERSION、APP_BUILD 和 <meta name="app-version"> 一起改
-var APP_VERSION = "2.7.0";
+var APP_VERSION = "2.7.1";
 var APP_BUILD = "2026-12-13";
-var APP_NOTES = "每月預算、固定支出、版本與更新提醒";
+var APP_NOTES = "上方新增強制重新整理、換顏色（和 CHI 共用）；設定裡新增使用說明";
 var v7LastUpdateCheck = 0;
 function v7CompareVersion(a, b) {
     const pa = String(a || "0").split(".").map(n => parseInt(n, 10) || 0), pb = String(b || "0").split(".").map(n => parseInt(n, 10) || 0);
@@ -9668,6 +9792,9 @@ window.addEventListener("offline", () => { v7UpdateOnlineBadge(); showToast("目
 function v7InitUi() {
     try { v7RenderOcrLangSetting(); } catch (_) {}
     try { v7InitVersionUi(); v7InitBudgetRecurringUi(); } catch (e) { console.warn(e); }
+    document.getElementById("forceReloadBtn")?.addEventListener("click", v7ForceReload);
+    document.getElementById("colorCycleBtn")?.addEventListener("click", v7CycleColor);
+    v7UpdateColorButton(); applyThemeColorMeta();
     v7BindItemSplit();
     const dateInput = document.getElementById("date");
     if (dateInput && !dateInput.value) dateInput.value = getTodayString();
