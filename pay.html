@@ -2,7 +2,7 @@
 <html lang="zh-TW" style="font-size: 16px;">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2.7.3">
+<meta name="app-version" content="2.7.4">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
 <link rel="dns-prefetch" href="//accounts.google.com">
 <link rel="preconnect" href="https://accounts.google.com">
@@ -894,8 +894,8 @@ body.app-v7.kb-open .v7-nav { display: none; }
 <div class="v7-quick-tools">
 <button type="button" id="voiceInputBtn" class="v7-tool-btn" title="語音輸入" aria-label="語音輸入"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
 <button type="button" id="qrScanBtn" class="v7-tool-btn" title="掃描電子發票 QR Code" aria-label="掃描電子發票 QR Code"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></svg></button>
-<label id="ocrReceiptWrap" class="v7-tool-btn" title="拍照辨識收據" aria-label="拍照辨識收據"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" id="ocrReceiptInput" accept="image/*" capture="environment" class="hidden"></label>
-<label id="ocrReceiptGalleryWrap" class="v7-tool-btn" title="從相簿辨識收據" aria-label="從相簿辨識收據"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg><input type="file" id="ocrReceiptGalleryInput" accept="image/*" multiple class="hidden"></label>
+<label id="ocrReceiptWrap" class="v7-tool-btn" title="拍照辨識收據"><span class="sr-only">拍照辨識收據</span><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13" r="3.5"/></svg><input type="file" id="ocrReceiptInput" accept="image/*" capture="environment" class="hidden"></label>
+<label id="ocrReceiptGalleryWrap" class="v7-tool-btn" title="從相簿辨識收據"><span class="sr-only">從相簿辨識收據</span><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9.5" r="1.8"/><path d="M21 16l-5-5-9 9"/></svg><input type="file" id="ocrReceiptGalleryInput" accept="image/*" multiple class="hidden"></label>
 </div>
 </div>
 <select id="payer" class="v7-hidden-select" tabindex="-1" aria-hidden="true"></select>
@@ -3674,7 +3674,7 @@ function syncReceiptOcrEditedFields() {
     }
 }
 // 找可能重複的紀錄：發票號碼相同（確定重複），或同一天、同金額、同店名／項目（可能重複）
-function v7FindDuplicate({ invoiceNo, date, amount, currency, title, merchant, excludeId } = {}) {
+function v7FindDuplicate({ invoiceNo, date, amount, currency, title, merchant, excludeId, recentOnly = false } = {}) {
     const inv = String(invoiceNo || "").replace(/[-\s]/g, "").toUpperCase();
     const live = cachedRecords.filter(r => !r.deleted && !r.purged && r.id !== excludeId && r.type !== "settlement");
     if (/^[A-Z]{2}\d{8}$/.test(inv)) {
@@ -3684,7 +3684,9 @@ function v7FindDuplicate({ invoiceNo, date, amount, currency, title, merchant, e
     const amt = Number(amount);
     if (!date || !(amt > 0)) return null;
     const names = [title, merchant].map(x => String(x || "").trim()).filter(Boolean);
+    const recentCutoff = Date.now() - 10 * 60 * 1000;
     const hit = live.find(r => r.date === date && Math.abs(Number(r.amount) - amt) < 0.01 && (r.currency || "TWD") === (currency || "TWD")
+        && (!recentOnly || (Number(r._updatedAtMs) || Date.parse(r.createdAt || r.updatedAt || "") || 0) >= recentCutoff)
         && names.some(n => n === String(r.title || "").trim() || (r.receiptOcr?.merchant && n === r.receiptOcr.merchant)));
     return hit ? { record: hit, sure: false } : null;
 }
@@ -4051,6 +4053,7 @@ function v7FinishQrScan(leftOnly) {
     document.getElementById("receiptOcrResult")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 document.getElementById("qrScanBtn")?.addEventListener("click", v7OpenQrScanner);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && v7QrScan) v7CloseQrScanner(); });
 document.getElementById("qrScanClose")?.addEventListener("click", v7CloseQrScanner);
 document.getElementById("qrScanPhoto")?.addEventListener("click", () => { v7CloseQrScanner(); document.getElementById("ocrReceiptInput")?.click(); });
 document.addEventListener("keydown", e => { if (e.key === "Escape" && v7QrScan) v7CloseQrScanner(); });
@@ -7181,7 +7184,8 @@ async function saveRecordImpl() {
         receipt: uploadedReceiptBase64 && String(uploadedReceiptBase64).startsWith("data:image/") ? uploadedReceiptBase64 : "", receiptUrl: uploadedReceiptBase64 ? (editingReceiptUrl || "") : "", receiptStoragePath: editingReceiptStoragePath || "", _previousReceiptStoragePath: editingReceiptStoragePath || editingReceiptStoragePathPendingDelete || "", receiptOcr: receiptOcrMeta ? { ...receiptOcrMeta, merchant: receiptOcrMeta.merchant || (receiptOcrMeta.source === "einvoice" && title !== v7AutoTitle ? title : ""), items: Array.isArray(receiptOcrMeta.items) ? receiptOcrMeta.items.slice(0, 8) : [] } : null, deleted: false, updatedAt: new Date().toISOString()
     });
     if (!editingRecordId && !v7BatchSaving) {
-        const dup = v7FindDuplicate({ invoiceNo: record.receiptOcr?.invoiceNo, date: record.date, amount: record.amount, currency: record.currency, title: record.title, merchant: record.receiptOcr?.merchant, excludeId: record.id });
+        // 有收據／發票：同一天、同金額、同店名就提醒；手動輸入：只提醒 10 分鐘內剛存過的同一筆（多半是按了兩次）
+        const dup = v7FindDuplicate({ invoiceNo: record.receiptOcr?.invoiceNo, date: record.date, amount: record.amount, currency: record.currency, title: record.title, merchant: record.receiptOcr?.merchant, excludeId: record.id, recentOnly: !record.receiptOcr });
         if (dup) {
             const go = await v7Confirm({ title: dup.sure ? "這張發票已經存過了" : "可能是重複的紀錄", message: `${v7DupLabel(dup)}\n確定還要再存一筆嗎？`, confirmLabel: "仍要儲存" });
             if (!go) return;
@@ -9563,11 +9567,11 @@ function v7BindItemSplit() {
 
 // ===== 版本與更新 =====
 // 每次推新版請把 APP_VERSION、APP_BUILD 和 <meta name="app-version"> 一起改
-var APP_VERSION = "2.7.3";
+var APP_VERSION = "2.7.4";
 // 記帳頁預設的類型：個人
 var V7_DEFAULT_TYPE = "personal";
 var APP_BUILD = "2026-12-13";
-var APP_NOTES = "上方新增「－小 ＋大」調整文字大小";
+var APP_NOTES = "修正與優化：重複提醒更準確、鏡頭與表單保護、無障礙標籤";
 var v7LastUpdateCheck = 0;
 function v7CompareVersion(a, b) {
     const pa = String(a || "0").split(".").map(n => parseInt(n, 10) || 0), pb = String(b || "0").split(".").map(n => parseInt(n, 10) || 0);
@@ -9720,7 +9724,14 @@ function v7CheckRecurring() {
     banner.classList.remove("hidden");
     banner.onclick = async e => {
         const act = e.target.closest("[data-recur-act]")?.dataset.recurAct;
-        if (act === "add") await v7AddRecurring(remind, false);
+        if (act === "add") {
+            const dirty = String(document.getElementById("title")?.value || "").trim() || String(document.getElementById("originalAmount")?.value || "").trim();
+            if (editingRecordId || dirty) {
+                const ok = await v7Confirm({ title: "表單裡還有沒存的內容", message: "記上固定支出會清掉目前表單的內容，要繼續嗎？", confirmLabel: "繼續" });
+                if (!ok) return;
+            }
+            await v7AddRecurring(remind, false);
+        }
         if (act === "skip") { const ym = v7Ym(); remind.forEach(it => { it.lastMonth = ym; }); v7SaveConfigExtras(); v7CheckRecurring(); showToast("這個月的固定支出已略過", "info"); }
     };
 }
