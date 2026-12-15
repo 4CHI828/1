@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>熊本三天深度行程</title>
+<style>
+:root{--bg:#fbf8f3;--card:#fff;--ink:#2b2622;--muted:#7a6f66;--accent:#b5482f;--line:#e8dfd4}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6;font-size:16px}
+header{padding:24px 16px 12px;text-align:center}
+header h1{margin:0 0 6px;font-size:1.5rem}
+header p{margin:0;color:var(--muted);font-size:.95rem}
+main{max-width:760px;margin:0 auto;padding:8px 14px 40px}
+.info{background:#fff3e8;border:1px solid #f1d7bf;border-radius:12px;padding:12px 14px;margin:12px 0;font-size:.92rem}
+.info ul{margin:6px 0 0;padding-left:18px}
+details.day{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:12px 0;overflow:hidden}
+details.day>summary{cursor:pointer;padding:14px 16px;font-weight:700;list-style:none}
+details.day>summary::-webkit-details-marker{display:none}
+.day-body{padding:0 16px 14px}
+.warn{background:#fdf0ea;border-radius:10px;padding:8px 12px;margin:6px 0 10px;font-size:.9rem}
+.item{display:flex;gap:10px;padding:9px 0;border-top:1px dashed var(--line);align-items:flex-start}
+.item.done .txt{text-decoration:line-through;color:var(--muted)}
+.item input{margin-top:5px;width:18px;height:18px;flex:0 0 auto}
+.time{font-weight:700;color:var(--accent);min-width:48px}
+.txt{flex:1}
+.txt small{color:var(--muted);display:block}
+.map{font-size:.85rem;color:#1d6fa5;text-decoration:none;white-space:nowrap}
+.dist{margin-top:10px;font-size:.9rem;background:#f5f1ec;border-radius:10px;padding:8px 12px}
+.dist table{width:100%;border-collapse:collapse;margin-top:6px}
+.dist td{padding:4px 2px;border-top:1px solid var(--line)}
+.dist td.n{text-align:right;white-space:nowrap}
+.tools{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0}
+.tools button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 14px;font-size:.9rem;cursor:pointer}
+footer{text-align:center;color:var(--muted);font-size:.85rem;margin-top:24px}
+
+html{font-size:calc(16px * var(--font-scale,1))}
+.topbar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 12px 0}
+.topbar .pill{border:1px solid #d8cfc3;background:#fff;border-radius:999px;padding:6px 12px;font-size:.9rem;cursor:pointer;color:inherit}
+html.m .wrapm{max-width:100%}
+html.m{font-size:calc(17.5px * var(--font-scale,1))}
+html.m details.day>summary{padding:16px 14px;font-size:1.05rem;line-height:1.45}
+html.m .item{flex-wrap:wrap}
+[data-theme="dark"] body{background:#121212;color:#e0e0e0}
+[data-theme="dark"] details.day,[data-theme="dark"] .dist,[data-theme="dark"] .info{background:#1e1e1e;color:#e0e0e0;border-color:#444}
+[data-theme="dark"] .warn{background:#3a2f25;color:#ffd7b5}
+[data-theme="dark"] .topbar .pill,[data-theme="dark"] .tools button{background:#2c2c2c;color:#e0e0e0;border-color:#444}
+[data-theme="dark"] .item{border-color:#444}
+[data-theme="dark"] .dist td{border-color:#444}
+.photo{color:#b5482f;font-size:.85rem;display:block;margin-top:2px}
+</style>
+</head>
+<body>
+<div class="topbar">
+  <button class="pill" id="fontDown" aria-label="縮小字體">A-</button>
+  <button class="pill" id="fontUp" aria-label="放大字體">A+</button>
+  <button class="pill" id="modeBtn">📱 手機易讀版</button>
+  <button class="pill" id="themeBtn">🌙 深色</button>
+</div>
+<header>
+  <h1>🐻 福岡＋熊本 6 天行程（3/11～3/16）</h1>
+  <p>熊本 3 天、福岡 3 天（去掉唐津，保留長崎與糸島）。所有時間與距離為估算，出發前請再確認。</p>
+</header>
+<main>
+  <div class="info">
+    <b>行程安排重點</b>
+    <ul>
+      <li>交通：建議 3/11～3/15 用 JR 北部九州 5 日券（17,000），熊本、博多往返與西九州新幹線都包含；長崎與糸島的 JR 也都在內。</li><li>住宿：3/11、3/12 住熊本；3/13～3/15 住博多；3/16 退房後直接去機場。</li>
+      <li>D2 去阿蘇建議租車或搭路線巴士；阿蘇火山口依火山活動狀況可能封閉，出發前要查最新公告。</li>
+      <li>熊本城 2026 年地震後部分區域仍有管制，入園前先查官網。</li>
+    </ul>
+  </div>
+  <div class="tools">
+    <button id="openAll">全部展開</button>
+    <button id="closeAll">全部收合</button>
+    <button id="resetChecks">清除勾選</button>
+  </div>
+  <div id="days"></div>
+  <footer>📅 行程最後修改：2026年12月15日 14:50（尚未發布）</footer>
+</main>
+<script>
+const M=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
+const DAYS=[
+ {t:'Day 1｜3/11（四）熊本市區：熊本城 ➔ 城彩苑 ➔ 水前寺 ➔ 上通 🏯', pre:'抵達機場後直接搭新幹線到熊本，住熊本市。熊本城 9:00～19:00；水前寺成趣園 16:30 停止入園。地震後部分石垣區域禁止進入。',
+  items:[
+   ['11:20','抵達福岡機場國際線，入境、領行李','福岡空港 国際線ターミナル'],
+   ['12:15','地鐵空港線到博多站（約 5 分）','博多駅'],
+   ['12:50','博多 ➔ 熊本（九州新幹線櫻號，約 32～40 分）','熊本駅'],
+   ['14:00','熊本城天守閣 ＋ 特別見學通路 <span class="photo">📸 石垣與天守閣的全景</span>','熊本城'],
+   ['15:30','櫻之馬場 城彩苑 逛街，午後點心 <span class="photo">📸 櫻之馬場舞台前的噴泉</span>','櫻之馬場 城彩苑'],
+   ['16:30','水前寺成趣園（16:30 前入園） <span class="photo">📸 池泉與松樹的庭園</span>','水前寺成趣園'],
+   ['18:00','市電 ➔ 熊本熊廣場 KUMAMON SQUARE <span class="photo">📸 熊本熊雕像與廣場</span>','くまモンスクエア'],
+   ['19:00','上通・下通拱廊逛街，晚餐：馬肉或熊本拉麵 <span class="photo">📸 拱廊下的夜景燈光</span>','上通 熊本']
+  ],
+  dist:[['福岡空港 ➔ 博多','地鐵空港線',6.0,'約 11 分'],['博多 ➔ 熊本','九州新幹線',118.4,'約 32～40 分'],['熊本市區市電、步行','市電＋步行',8.0,'約 1 小時']]},
+ {t:'Day 2｜3/12（五）阿蘇一日：大觀峰 ➔ 草千里 ➔ 白川水源 🌋', pre:'阿蘇往返約 100 公里以上，建議租車；巴士班次少。阿蘇火山口的開放狀況會變，出發前要查最新公告，封閉時改白川水源。',
+  items:[
+   ['08:30','熊本市出發，往阿蘇（約 1 小時 15 分）',''],
+   ['10:00','大觀峰俯瞰阿蘇五岳與草原 <span class="photo">📸 阿蘇五岳與雲海</span>','大観峰'],
+   ['11:00','草千里（草原與小火山湖） <span class="photo">📸 草原與小池的倒影</span>','草千里ヶ浜'],
+   ['12:30','午餐：阿蘇周邊鄉土料理（赤牛丼）',''],
+   ['14:00','阿蘇火山口展望台（依火山活動狀況） <span class="photo">📸 火口與噴煙（視開放狀況）</span>','阿蘇火山博物館'],
+   ['15:30','白川水源（清流與湧水） <span class="photo">📸 清澈湧水的細節</span>','白川水源'],
+   ['17:00','回熊本市，住熊本第二晚（或阿蘇溫泉過夜，需改住宿）',''],
+   ['18:30','晚餐：熊本市區','']
+  ],
+  dist:[['熊本市 ➔ 阿蘇（來回）','自駕或巴士',150,'約 2.5～3 小時'],['阿蘇內部移動','自駕或巴士',40,'約 1 小時']]},
+ {t:'Day 3｜3/13（六）美術館與購物 ➔ 新幹線回博多 ➔ 博多運河城 🖼️', pre:'熊本市現代美術館週一休館（3/13 週六，可以去）。午後搭新幹線回博多，住博多。',
+  items:[
+   ['09:30','熊本市現代美術館 <span class="photo">📸 建築本身的線條</span>','熊本市現代美術館'],
+   ['11:30','市電 ➔ 通町筋 ➔ 鶴屋百貨（伴手禮、熊本熊商品）','鶴屋百貨 熊本'],
+   ['13:00','午餐：新市街或通町筋周邊','新市街 熊本'],
+   ['14:00','熊本 ➔ 博多（九州新幹線，約 32～40 分）','熊本駅'],
+   ['15:30','博多運河城 Canal City：B1 水舞秀、逛街 <span class="photo">📸 水舞秀時段</span>','キャナルシティ博多'],
+   ['18:30','晚餐：元祖博多明太重','元祖博多めんたい重'],
+   ['20:00','沿那珂川散步，春吉橋看中洲夜景 ➔ 回飯店 <span class="photo">📸 中洲夜景</span>','春吉橋']
+  ],
+  dist:[['熊本市區','市電＋步行',6.0,'約 40 分'],['熊本 ➔ 博多','九州新幹線',118.4,'約 32～40 分'],['博多市區','步行＋地鐵',3.0,'約 30 分']]},
+ {t:'Day 4｜3/14（日）長崎一日：平和公園 ➔ 中華街 ➔ 哥拉巴園 ➔ 稻佐山夜景 🌃', pre:'由北往南玩，最後上稻佐山，再回長崎站。路面電車建議買一日券。長崎站月台內沒有商店，早餐先在博多買。',
+  items:[
+   ['07:45','博多 ➔ 接力海鷗號 ➔ 武雄溫泉（同月台轉乘）➔ 西九州新幹線 ➔ 長崎（約 1 小時 20 分）','長崎駅'],
+   ['09:30','平和公園：和平祈念像 <span class="photo">📸 和平祈念像</span>','平和公園 長崎'],
+   ['10:15','長崎原爆資料館','長崎原爆資料館'],
+   ['11:45','路面電車 ➔ 眼鏡橋・中島川石橋群 <span class="photo">📸 河岸愛心石</span>','眼鏡橋 長崎'],
+   ['12:30','午餐：新地中華街（長崎強棒麵）','長崎新地中華街'],
+   ['13:30','出島（荷蘭商館復原區）','出島 長崎'],
+   ['14:30','大浦天主堂 ➔ 哥拉巴園 ➔ 荷蘭坂 <span class="photo">📸 俯瞰長崎港</span>','グラバー園'],
+   ['18:00','巴士到「ロープウェイ前」➔ 長崎纜車 ➔ 稻佐山展望台（夜景） <span class="photo">📸 世界新三大夜景</span>','稲佐山山頂展望台'],
+   ['19:30','晚餐：山頂餐廳，或下山在長崎站周邊吃','アミュプラザ長崎'],
+   ['20:30','長崎 ➔ 博多（末班車出發前務必確認）','']
+  ],
+  dist:[['博多 ➔ 長崎','西九州新幹線＋接力海鷗',148.6,'約 1 小時 20～30 分'],['長崎市區','路面電車＋步行＋纜車',13.0,'約 3 小時'],['長崎 ➔ 博多','西九州新幹線＋接力海鷗',148.6,'約 1 小時 20～30 分']]},
+ {t:'Day 5｜3/15（一）糸島二見浦夕陽 ➔ 天神 🌅', pre:'3/15 是週一，糸島西海岸直達巴士平日班次少，回程改搭昭和巴士西之浦線接 JR。3 月中旬日落約 18:20。',
+  items:[
+   ['09:30','天神 ➔ 地鐵空港線 ➔ JR 筑肥線直通（約 25 分）➔ 九大學研都市站','九大学研都市駅'],
+   ['10:30','昭和巴士 西之浦線 ➔「二見ヶ浦」（約 30～40 分）<small>班次不多，先查好時刻</small>',''],
+   ['11:30','PALM BEACH THE GARDENS・天使之翼・椰子樹鞦韆 <span class="photo">📸 海景鞦韆</span>','PALM BEACH THE GARDENS 糸島'],
+   ['13:00','午餐：海邊咖啡廳 <span class="photo">📸 海景鞦韆</span>','PALM BEACH THE GARDENS 糸島'],
+   ['15:00','櫻井二見浦：夫婦岩＋海上白鳥居 <span class="photo">📸 夫婦岩與夕陽</span>','桜井二見ヶ浦 夫婦岩'],
+   ['17:30','夕陽落在夫婦岩之間（約 18:20 日落） <span class="photo">📸 夫婦岩與夕陽</span>','桜井二見ヶ浦 夫婦岩'],
+   ['18:40','西之浦線 ➔ 九大學研都市 ➔ JR 筑肥線 ➔ 天神（約 1 小時 15 分）<small>末班巴士時間先確認</small>',''],
+   ['20:00','晚餐：博多一口煎餃（餃子のテムジン 大名本店）','餃子のテムジン 大名本店']
+  ],
+  dist:[['天神 ➔ 九大學研都市','JR 筑肥線直通地鐵',15.5,'約 25 分'],['九大學研都市 ➔ 二見浦','昭和巴士 西之浦線',14.0,'約 30–40 分'],['二見浦 ➔ 九大學研都市 ➔ 天神','昭和巴士＋JR',29.5,'約 1 小時 15 分']]},
+ {t:'Day 6｜3/16（二）能古島花海 ➔ MARINOA CITY ➔ 機場 ✈️', pre:'姪濱、天神、福岡機場都在地鐵空港線上，早上往西、下午回頭拿行李直達機場，完全順路。',
+  items:[
+   ['08:30','退房，行李寄放飯店櫃檯（約好 16:00 前領取）',''],
+   ['09:00','天神 ➔ 姪濱（地鐵空港線約 11 分）➔ 福岡市營渡船 ➔ 能古島（約 10 分）','能古渡船場'],
+   ['10:15','能古島海島公園：花海＋博多灣 <span class="photo">📸 花海與博多灣</span>','のこのしまアイランドパーク'],
+   ['12:15','午餐：能古漢堡（園內島產蔬菜漢堡）',''],
+   ['13:45','MARINOA CITY 福岡 Outlet 最後補貨','マリノアシティ福岡'],
+   ['15:15','姪濱 ➔ 天神，回飯店取行李',''],
+   ['16:00','地鐵空港線 ➔ 福岡空港站（約 11 分）➔ 免費接駁巴士 ➔ 國際線航廈','福岡空港 国際線ターミナル'],
+   ['16:40','抵達國際線，辦理登機與托運','']
+  ],
+  dist:[['天神 ➔ 姪濱','地鐵空港線',7.0,'約 11 分'],['姪濱 ➔ 能古島（來回）','渡船＋巴士',12.4,'約 1 小時'],['MARINOA CITY ➔ 天神 ➔ 機場','巴士＋地鐵',13.0,'約 40 分']]}
+];
+const wrap=document.getElementById('days');
+let saved={};try{saved=JSON.parse(localStorage.getItem('km6-checks')||'{}')}catch(e){saved={}}
+const save=()=>{try{localStorage.setItem('km6-checks',JSON.stringify(saved))}catch(e){}};
+wrap.innerHTML=DAYS.map((d,di)=>{
+  const items=d.items.map((it,ii)=>{const k=di+'-'+ii;const done=!!saved[k];
+    return `<div class="item${done?' done':''}"><input type="checkbox" data-k="${k}"${done?' checked':''} aria-label="完成 ${it[0]}"><span class="time">${it[0]}</span><span class="txt">${it[1]}${it[2]?` <a class="map" href="${M(it[2])}" target="_blank" rel="noopener">📍地圖</a>`:''}</span></div>`}).join('');
+  const rows=d.dist.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${r[2]} km</td><td class="n">${r[3]}</td></tr>`).join('');
+  const total=d.dist.reduce((s,r)=>s+r[2],0).toFixed(1);
+  return `<details class="day" id="day${di+1}"${di===0?' open':''}><summary>📅 ${d.t}</summary><div class="day-body"><div class="warn">⚠️ ${d.pre}</div>${items}<div class="dist"><b>📏 移動距離（估算）：約 ${total} km</b><table>${rows}</table></div></div></details>`}).join('');
+wrap.addEventListener('change',e=>{const c=e.target;if(c.type!=='checkbox')return;c.closest('.item').classList.toggle('done',c.checked);if(c.checked)saved[c.dataset.k]=1;else delete saved[c.dataset.k];save()});
+document.getElementById('openAll').onclick=()=>wrap.querySelectorAll('details').forEach(x=>x.open=true);
+document.getElementById('closeAll').onclick=()=>wrap.querySelectorAll('details').forEach(x=>x.open=false);
+document.getElementById('resetChecks').onclick=()=>{saved={};save();wrap.querySelectorAll('input[type=checkbox]').forEach(c=>{c.checked=false;c.closest('.item').classList.remove('done')})};
+
+(function(){
+  const root=document.documentElement;
+  let scale=1;try{scale=parseFloat(localStorage.getItem('ff21-scale'))||1}catch(e){}
+  const applyScale=()=>{root.style.setProperty('--font-scale',scale);try{localStorage.setItem('ff21-scale',scale)}catch(e){}};
+  applyScale();
+  document.getElementById('fontUp').onclick=()=>{scale=Math.min(1.4,+(scale+0.1).toFixed(1));applyScale()};
+  document.getElementById('fontDown').onclick=()=>{scale=Math.max(0.8,+(scale-0.1).toFixed(1));applyScale()};
+  const mb=document.getElementById('modeBtn');
+  let mobile;try{const p=localStorage.getItem('ff21-mode');mobile=p?p==='m':matchMedia('(max-width: 700px)').matches}catch(e){mobile=matchMedia('(max-width: 700px)').matches}
+  const applyMode=()=>{root.classList.toggle('m',mobile);mb.textContent=mobile?'💻 電腦版':'📱 手機易讀版'};
+  applyMode();
+  mb.onclick=()=>{mobile=!mobile;applyMode();try{localStorage.setItem('ff21-mode',mobile?'m':'d')}catch(e){}};
+  const tb=document.getElementById('themeBtn');
+  let dark=false;try{dark=localStorage.getItem('ff21-theme')==='dark'}catch(e){}
+  const applyTheme=()=>{root.dataset.theme=dark?'dark':'light';tb.textContent=dark?'☀️ 淺色':'🌙 深色'};
+  applyTheme();
+  tb.onclick=()=>{dark=!dark;applyTheme();try{localStorage.setItem('ff21-theme',dark?'dark':'light')}catch(e){}};
+})();
+</script>
+</body>
+</html>
