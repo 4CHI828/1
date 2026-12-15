@@ -63,6 +63,23 @@ html.m .item{flex-wrap:wrap}
 #costBox .big{font-size:1.3rem;font-weight:700;color:#b5482f}
 #costBox h2{font-size:1.1rem;margin:20px 0 8px;color:#b5482f}
 @media (max-width:560px){#costBox .compare{grid-template-columns:1fr}}
+
+[data-theme="dark"] .card,[data-theme="dark"] #costBox .card{background:#1e1e1e;color:#e0e0e0;border-color:#444}
+[data-theme="dark"] h1,[data-theme="dark"] h2,[data-theme="dark"] header p,[data-theme="dark"] .txt{color:#e0e0e0}
+[data-theme="dark"] h2{color:#ffab91}
+[data-theme="dark"] .note{color:#a8a095}
+[data-theme="dark"] .big{color:#ffab91}
+[data-theme="dark"] .photo{color:#ffab91}
+[data-theme="dark"] .map{color:#64b5f6}
+[data-theme="dark"] input{background:#2c2c2c;color:#e0e0e0;border-color:#444}
+[data-theme="dark"] label{border-color:#444}
+[data-theme="dark"] td,[data-theme="dark"] th{border-color:#444;color:#e0e0e0}
+[data-theme="dark"] tfoot td{color:#ffab91}
+[data-theme="dark"] .time{color:#ffab91}
+[data-theme="dark"] .warn{background:#3a2f25;color:#ffd7b5}
+[data-theme="dark"] .info{background:#1e1e1e}
+[data-theme="dark"] .dist{background:#2a2a2a}
+[data-theme="dark"] footer{color:#a8a095}
 </style>
 </head>
 <body>
@@ -144,6 +161,18 @@ html.m .item{flex-wrap:wrap}
 </div>
 
 
+<h2>🧾 總費用粗估（每人，含住宿與餐飲）</h2>
+<div class="card">
+  <label>住宿每晚（整間，日元） <input id="gLodge" type="number" value="12000"></label>
+  <label>住宿晚數（3/11～3/15 共 5 晚） <input id="gNights" type="number" value="5"></label>
+  <label>餐飲每人每天（日元） <input id="gFood" type="number" value="4000"></label>
+  <label>天數 <input id="gDays" type="number" value="6"></label>
+  <label>門票每人（日元） <input id="gTicket" type="number" value="7500"></label>
+  <label>購物伴手禮每人（日元） <input id="gShop" type="number" value="10000"></label>
+  <label>人數（同上方） <input id="gPeople" type="number" value="2"></label>
+</div>
+<div class="compare" id="grand"></div>
+<p class="note">住宿、餐飲、門票、購物都是粗估，不含機票、保險與小費。住宿以整間房計，會依人數分攤。</p>
 </section>
 <footer>📅 行程最後修改：2026年12月15日 14:50（尚未發布）</footer>
 </main>
@@ -277,6 +306,29 @@ function calc(){
 }
 document.querySelectorAll('#costBox input').forEach(i=>i.addEventListener('input',calc));
 calc();
+})();
+
+(function(){
+const $=id=>+document.getElementById(id).value||0;
+const fmt=n=>Math.round(n).toLocaleString('zh-TW');
+function grand(){
+  const fx=$('fx')||0.2098;
+  const p=Math.max(1,$('people')||1);
+  const gp=Math.max(1,$('gPeople')||p);
+  const lodge=$('gLodge')*$('gNights')/gp;
+  const food=$('gFood')*$('gDays');
+  const other=$('gTicket')+$('gShop');
+  const carEach=($('rent')+$('fuel')+$('toll')+$('park')+$('carmisc'))/p;
+  const ptEach=$('jr')+$('metro')+$('kumamotoTram')+$('asoBus')+$('noko')+$('nishi')+$('nagasakiTram')+$('ropeway')+$('ptMisc');
+  const mixEach=$('mixPt')+($('mixRent')+$('mixFuel')+$('mixToll')+$('mixPark'))/p;
+  const plans=[['自駕版',carEach],['公共交通版',ptEach],['混搭版',mixEach]];
+  document.getElementById('grand').innerHTML=plans.map(x=>{
+    const t=x[1]+lodge+food+other;
+    return `<div class="card"><b>${x[0]}（總計）</b><br>每人約 <span class="big">${fmt(t)}</span> 日元<br><span class="note">約 NT$${fmt(t*fx)}</span><br><span class="note">交通 ${fmt(x[1])}＋住宿 ${fmt(lodge)}＋餐飲 ${fmt(food)}＋門票購物 ${fmt(other)}</span></div>`;
+  }).join('');
+}
+document.querySelectorAll('#costBox input').forEach(i=>i.addEventListener('input',grand));
+grand();
 })();
 </script>
 </body>
