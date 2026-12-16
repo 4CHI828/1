@@ -37,6 +37,19 @@
   }
   nav a:hover { background: #3f5a7a; }
   nav a.active { background: #e0a526; color: #1e2a38; font-weight: bold; }
+  #tip {
+    position: fixed;
+    display: none;
+    z-index: 10;
+    padding: 5px 10px;
+    border-radius: 6px;
+    background: #0f1722;
+    font-size: 14px;
+    font-weight: bold;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 2px 8px rgba(0,0,0,.4);
+  }
   iframe {
     flex: 1 1 auto;
     width: 100%;
@@ -46,10 +59,11 @@
 </head>
 <body>
 <nav>
-  <a href="#FF2.html" data-src="FF2.html" class="active">福岡FF2</a>
-  <a href="#FF22.html" data-src="FF22.html">福岡1 FF22</a>
-  <a href="#FF23.html" data-src="FF23.html">福岡2 FF23</a>
-  <a href="#FF21.html" data-src="FF21.html">福岡3 FF21</a>
+  <a href="#FF2.html" data-src="FF2.html" data-tip="福岡FF2： CLAUDE製作" style="--tip:#ff6b6b" class="active">福岡FF2</a>
+  <a href="#FF22.html" data-src="FF22.html" data-tip="福岡1 FF22： CHATGPT製作" style="--tip:#4ade80">福岡1 FF22</a>
+  <a href="#FF23.html" data-src="FF23.html" data-tip="福岡2 FF23： GEMINI製作" style="--tip:#60a5fa">福岡2 FF23</a>
+  <a href="#FF21.html" data-src="FF21.html" data-tip="福岡3 FF21： CLAUDE製作" style="--tip:#facc15">福岡3 FF21</a>
+  <div id="tip"></div>
 </nav>
 <iframe name="main" id="main" src="FF2.html"></iframe>
 <script>
@@ -63,6 +77,22 @@
         a.classList.toggle('active', a.getAttribute('data-src') === src);
       });
     }
+
+    // 滑鼠移到連結上顯示彩色提示
+    var tip = document.getElementById('tip');
+    links.forEach(function (a) {
+      a.addEventListener('mouseenter', function () {
+        var r = a.getBoundingClientRect();
+        tip.textContent = a.getAttribute('data-tip');
+        tip.style.color = getComputedStyle(a).getPropertyValue('--tip').trim();
+        tip.style.left = r.left + 'px';
+        tip.style.top = (r.bottom + 6) + 'px';
+        tip.style.display = 'block';
+      });
+      a.addEventListener('mouseleave', function () {
+        tip.style.display = 'none';
+      });
+    });
 
     links.forEach(function (a) {
       a.addEventListener('click', function (e) {
