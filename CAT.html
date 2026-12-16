@@ -19,6 +19,10 @@
 --g:#FF8A3D;--gd:light-dark(#C95A12,#FFA25E);--teal:light-dark(#0B857C,#3CCBC0);--red:light-dark(#D3343B,#FF7378);
 --hd:light-dark(#FF8A3D,#3B2417);--hdink:light-dark(#2A1406,#FFE3CF)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+html[data-skin=emerald]{--hd:#059669;--hdink:#ECFDF5;--g:#34D399;--gd:#047857;--teal:#0F766E}
+html[data-skin=cyber]{--hd:#6D28D9;--hdink:#FAF5FF;--g:#C084FC;--gd:#7E22CE;--teal:#0891B2}
+html[data-skin=sunset]{--hd:#EA580C;--hdink:#FFF7ED;--g:#FB923C;--gd:#C2410C;--teal:#0B857C}
+html[data-skin=blue]{--hd:#1E3A8A;--hdink:#EFF6FF;--g:#60A5FA;--gd:#1D4ED8;--teal:#0B857C}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
@@ -209,6 +213,7 @@ nav.tabs button.on{color:var(--gd)}
     <select class="jsel" id="jobSel" aria-label="切換工作"></select>
     <button class="pill" id="todayBtn">回到今天</button>
     <button class="pill" id="helpBtn" aria-label="使用說明">?</button>
+    <button class="pill" id="skinBtn" aria-label="切換顏色">🎨</button>
    </div>
   </div>
   <svg class="mascot" viewBox="0 0 120 90" aria-hidden="true">
@@ -398,6 +403,10 @@ $('#nextM').onclick=()=>{if(view==='leave')VY++;else{VM++;if(VM>11){VM=0;VY++}}r
 $('#todayBtn').onclick=()=>{VY=today().getFullYear();VM=today().getMonth();render()};
 $('#jobSel').onchange=e=>{S.job=e.target.value;undo=[];$('#undoBtn').disabled=true;save();render()};
 $('#helpBtn').onclick=help;
+const SKINS=['orange','emerald','cyber','sunset','blue'],SKIN_NAME={orange:'橘色',emerald:'翡翠',cyber:'紫色',sunset:'夕陽',blue:'深藍'};
+function setSkin(k,save=true){if(!SKINS.includes(k))k='orange';document.documentElement.dataset.skin=k;if(save)try{localStorage.setItem('meow.skin',k)}catch(e){};$('#skinBtn').title=`目前：${SKIN_NAME[k]}，點一下換顏色`;$('#skinBtn').setAttribute('aria-label','切換顏色（目前：'+SKIN_NAME[k]+'）')}
+$('#skinBtn').onclick=()=>{const c=document.documentElement.dataset.skin||'orange';setSkin(SKINS[(SKINS.indexOf(c)+1)%SKINS.length])};
+let sk='orange';try{sk=localStorage.getItem('meow.skin')||'orange'}catch(e){};setSkin(sk,false);
 
 function render(){
  const none=!S.jobs.length&&view!=='set';
@@ -630,18 +639,19 @@ function renderSet(){$('#v-set').innerHTML=`
   ${S.shifts.map(s=>`<div class="item"><span class="pick" style="--c:${esc(s.color)};pointer-events:none"><i>${esc(s.emoji)}</i>${esc(s.name)}</span><div class="grow"><small>${s.off?'休假日':esc(s.start)+'–'+esc(s.end)+(s.brk?' · 休息 '+s.brk+' 分':'')+(s.night?' · 夜班津貼':'')}</small></div><button class="mini" data-sedit="${esc(s.id)}">編輯</button></div>`).join('')}
   <div class="acts" style="justify-content:flex-start"><button class="btn ghost sm" id="sAddS">＋ 新增班別</button></div></div>
  <div class="card"><h2>一般</h2>
+  <div class="fld"><span>主題顏色（也可以點右上角 🎨 循環切換）</span><div class="picks">${SKINS.map(k=>`<button class="pick ${document.documentElement.dataset.skin===k?'on':''}" data-sk="${k}" style="--c:${k==='orange'?'#FF8A3D':k==='emerald'?'#059669':k==='cyber'?'#6D28D9':k==='sunset'?'#EA580C':'#1E3A8A'}">${SKIN_NAME[k]}</button>`).join('')}</div></div>
   <div class="g2"><label class="fld"><span>每週從哪天開始</span><select id="gW"><option value="0" ${S.set.week===0?'selected':''}>星期日</option><option value="1" ${S.set.week===1?'selected':''}>星期一</option></select></label>
   <label class="fld"><span>請假一天算幾小時</span><input type="number" id="gH" value="${S.set.hpd}" min="1" max="24" step="0.5" inputmode="decimal"></label></div></div>
  <div class="card"><h2>同步到手機行事曆<small>含上班前鬧鐘提醒</small></h2>
   <p class="sub">下載的 CSV 可在 Google 日曆網頁版「設定 → 匯入」；複製的 iCal 內容貼成 .ics 檔匯入後，每個班前會跳出提醒（iPhone、Google、Outlook 都吃）。</p>
   <div class="g2"><label class="fld"><span>範圍</span><select id="cR"><option value="1">這個月</option><option value="3" selected>從這個月起 3 個月</option><option value="12">從這個月起 12 個月</option></select></label><label class="fld"><span>提前幾分鐘提醒</span><input type="number" id="cA" value="60" min="0" step="5" inputmode="numeric"></label></div>
   <div class="acts" style="justify-content:flex-start"><button class="btn dlonly" id="cCsv">下載 Google 日曆 CSV</button><button class="btn ghost" id="cIcs">複製 iCal（.ics）內容</button></div></div>
- <div class="card"><h2>備份</h2><p class="syncs" id="syncS">${esc(syncMsg)}</p>
+ <div class="card"><h2>備份</h2><p class="sub">⚠️ 資料只存在這台裝置的瀏覽器本機儲存空間，不會同步到雲端。換裝置或清除網站資料前，請先下載備份檔。</p><p class="syncs" id="syncS">${esc(syncMsg)}</p>
   <div class="acts" style="justify-content:flex-start"><button class="btn dlonly" id="bDl">下載備份檔</button><button class="btn ghost" id="bCp">複製備份文字</button><button class="btn ghost" id="bUp">從備份檔還原</button><button class="btn ghost" id="bPaste">貼上備份文字還原</button></div></div>
  <div class="card"><h2>資料</h2><div class="acts" style="justify-content:flex-start"><button class="btn dang" id="rst">清除所有資料</button></div></div>`;
  const v=$('#v-set');
  v.onchange=e=>{if(e.target.id==='gW'){S.set.week=+e.target.value;save()}if(e.target.id==='gH'){S.set.hpd=Math.max(1,+e.target.value||8);save()}};
- v.onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+ v.onclick=async e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.sk){setSkin(b.dataset.sk);renderSet();return}
   if(b.dataset.jedit)editJob(b.dataset.jedit);else if(b.id==='jAdd')editJob(null);
   else if(b.dataset.sedit)editShift(b.dataset.sedit);else if(b.id==='sAddS')editShift(null);
   else if(b.id==='cCsv')saveFile('喵班表-行事曆.csv','\uFEFF'+calCSV());
