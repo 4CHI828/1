@@ -37,6 +37,24 @@
   }
   nav a:hover { background: #3f5a7a; }
   nav a.active { background: #e0a526; color: #1e2a38; font-weight: bold; }
+  .tools {
+    display: flex;
+    gap: 6px;
+    margin-left: auto;
+    flex: 0 0 auto;
+  }
+  .tools button {
+    color: #fff;
+    background: #2f4158;
+    border: 0;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 15px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+  }
+  .tools button:hover { background: #3f5a7a; }
   #tip {
     position: fixed;
     display: none;
@@ -63,6 +81,11 @@
   <a href="#FF22.html" data-src="FF22.html" data-tip="福岡1 FF22： CHATGPT製作" style="--tip:#4ade80">福岡1 FF22</a>
   <a href="#FF23.html" data-src="FF23.html" data-tip="福岡2 FF23： GEMINI製作" style="--tip:#60a5fa">福岡2 FF23</a>
   <a href="#FF21.html" data-src="FF21.html" data-tip="福岡3 FF21： CLAUDE製作" style="--tip:#facc15">福岡3 FF21</a>
+  <span class="tools">
+    <button type="button" id="fs-down" title="縮小字體">A-</button>
+    <button type="button" id="fs-up" title="放大字體">A+</button>
+    <button type="button" id="reload" title="強制重新整理">⟳</button>
+  </span>
   <div id="tip"></div>
 </nav>
 <iframe name="main" id="main" src="FF2.html"></iframe>
@@ -99,6 +122,32 @@
         e.preventDefault();
         show(a.getAttribute('data-src'));
       });
+    });
+
+    // A- / A+ 調整內容字體大小（同網域頁面才可套用）
+    var zoom = 1;
+    function applyZoom() {
+      try {
+        var doc = frame.contentDocument;
+        if (doc && doc.documentElement) {
+          doc.documentElement.style.zoom = zoom;
+        }
+      } catch (err) { /* 跨網域時無法調整 */ }
+    }
+    frame.addEventListener('load', applyZoom);
+    document.getElementById('fs-down').addEventListener('click', function () {
+      zoom = Math.max(0.6, +(zoom - 0.1).toFixed(2));
+      applyZoom();
+    });
+    document.getElementById('fs-up').addEventListener('click', function () {
+      zoom = Math.min(2, +(zoom + 0.1).toFixed(2));
+      applyZoom();
+    });
+
+    // 強制重新整理：略過快取重新載入目前頁面
+    document.getElementById('reload').addEventListener('click', function () {
+      var src = frame.getAttribute('src').split('?')[0];
+      frame.src = src + '?t=' + Date.now();
     });
 
     // 每次打開都固定顯示 FF2（不讀取網址 hash）
