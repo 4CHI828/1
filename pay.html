@@ -2,7 +2,7 @@
 <html lang="zh-TW" style="font-size: 16px;">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2.8.1">
+<meta name="app-version" content="2.8.2">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
 <link rel="dns-prefetch" href="//accounts.google.com">
 <link rel="preconnect" href="https://accounts.google.com">
@@ -536,6 +536,20 @@ body.app-v7 .v7-taskbar-btn.is-primary { background: var(--v7-accent); border-co
 .v7-ocr-langs { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; margin-top: 8px; }
 .v7-ocr-langs .v7-chip[aria-pressed="true"] { background: var(--v7-accent); color: #fff; border-color: var(--v7-accent); }
 #ocrLangNow { width: 100%; margin-top: 6px; }
+
+/* 設定頁摺疊 */
+.v7-fold-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 0 4px; }
+.v7-fold-btn { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-height: 52px; padding: 0 16px; background: var(--v7-card); border: 1px solid var(--v7-line); border-radius: 16px; color: var(--v7-text); font: inherit; font-size: 1rem; font-weight: 700; text-align: left; cursor: pointer; }
+.v7-fold-btn:hover { border-color: var(--v7-accent); }
+.v7-section:not(.is-folded) .v7-fold-btn { background: transparent; border-color: transparent; min-height: 40px; padding: 0 4px; color: var(--v7-muted); font-size: .9375rem; }
+.v7-h2:has(.v7-fold-btn) { padding: 0; }
+.v7-section-head:has(.v7-fold-btn) { padding: 0; }
+.v7-section-head .v7-h2 { flex: 1; min-width: 0; }
+.v7-section:not(.is-folded) .v7-section-head .v7-meta { padding-right: 4px; }
+.v7-section.is-folded .v7-section-head .v7-meta { display: none; }
+#view-settings .v7-section.is-folded { gap: 0; }
+.v7-fold-body[hidden] { display: none !important; }
+.v7-fold-body { display: flex; flex-direction: column; gap: 8px; }
 .v7-sheet-panel { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
 .v7-update-bar { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 50%; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 8px; background: var(--v7-text); color: var(--v7-bg); border-radius: 999px; padding: 6px 6px 6px 16px; font-size: .875rem; font-weight: 700; box-shadow: 0 8px 24px rgba(0,0,0,.2); max-width: calc(100% - 24px); }
 .v7-update-bar span, .v7-update-bar button { white-space: nowrap; }
@@ -9876,11 +9890,11 @@ function v7BindItemSplit() {
 
 // ===== 版本與更新 =====
 // 每次推新版請把 APP_VERSION、APP_BUILD 和 <meta name="app-version"> 一起改
-var APP_VERSION = "2.8.1";
+var APP_VERSION = "2.8.2";
 // 記帳頁預設的類型：個人
 var V7_DEFAULT_TYPE = "personal";
 var APP_BUILD = "2026-12-19";
-var APP_NOTES = "多國語言收據辨識（日、韓、泰、越、簡中）、新增越南盾";
+var APP_NOTES = "設定頁每一區可以摺疊，記住開合";
 var v7LastUpdateCheck = 0;
 function v7CompareVersion(a, b) {
     const pa = String(a || "0").split(".").map(n => parseInt(n, 10) || 0), pb = String(b || "0").split(".").map(n => parseInt(n, 10) || 0);
@@ -10263,7 +10277,63 @@ function v7UpdateOnlineBadge() {
 }
 window.addEventListener("online", () => { v7UpdateOnlineBadge(); showToast("已恢復連線", "success"); });
 window.addEventListener("offline", () => { v7UpdateOnlineBadge(); showToast("目前離線：可以繼續記帳，恢復連線後再同步", "info"); });
+
+// ===== 設定頁：每一區可以摺疊，記住開合狀態 =====
+var V7_FOLD_KEY = "pay_settings_fold";
+var V7_FOLD_DEFAULT_OPEN = ["帳號與同步", "說明"];
+function v7FoldState() { try { const v = JSON.parse(localStorage.getItem(V7_FOLD_KEY) || "null"); return v && typeof v === "object" ? v : null; } catch (_) { return null; } }
+function v7FoldIsOpen(name) { const st = v7FoldState(); return st && name in st ? !!st[name] : V7_FOLD_DEFAULT_OPEN.includes(name); }
+function v7FoldSave(name, open) { const st = v7FoldState() || {}; st[name] = open; safeSetLocalStorage(V7_FOLD_KEY, JSON.stringify(st)); }
+function v7FoldSet(sec, open, save = true) {
+    const btn = sec.querySelector(":scope .v7-fold-btn"), body = sec.querySelector(":scope > .v7-fold-body");
+    if (!btn || !body) return;
+    btn.setAttribute("aria-expanded", open ? "true" : "false");
+    body.hidden = !open;
+    sec.classList.toggle("is-folded", !open);
+    if (save) v7FoldSave(btn.dataset.fold, open);
+    v7FoldUpdateAllBtn();
+}
+function v7FoldSections() { return Array.from(document.querySelectorAll("#view-settings section.v7-section")).filter(x => x.querySelector(":scope .v7-fold-btn")); }
+function v7FoldUpdateAllBtn() {
+    const b = document.getElementById("settingsFoldAllBtn"); if (!b) return;
+    const anyClosed = v7FoldSections().some(x => x.classList.contains("is-folded"));
+    b.textContent = anyClosed ? "全部展開" : "全部收合";
+}
+function v7InitSettingsFold() {
+    const view = document.getElementById("view-settings");
+    if (!view || view.dataset.foldReady) return;
+    view.dataset.foldReady = "1";
+    let n = 0;
+    view.querySelectorAll("section.v7-section").forEach(sec => {
+        const h2 = sec.querySelector(":scope > .v7-h2, :scope > .v7-section-head > .v7-h2");
+        if (!h2) return;
+        const name = h2.textContent.trim(), head = h2.parentElement === sec ? h2 : h2.parentElement;
+        const body = document.createElement("div");
+        body.className = "v7-fold-body"; body.id = `settingsFold${++n}`;
+        Array.from(sec.children).filter(c => c !== head).forEach(c => body.appendChild(c));
+        sec.appendChild(body);
+        const btn = document.createElement("button");
+        btn.type = "button"; btn.className = "v7-fold-btn"; btn.dataset.fold = name;
+        btn.setAttribute("aria-controls", body.id);
+        btn.innerHTML = `<span>${escapeHtml(name)}</span><svg class="v7-chev" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>`;
+        h2.textContent = ""; h2.appendChild(btn);
+        btn.addEventListener("click", () => v7FoldSet(sec, btn.getAttribute("aria-expanded") !== "true"));
+        v7FoldSet(sec, v7FoldIsOpen(name), false);
+    });
+    const bar = document.createElement("div");
+    bar.className = "v7-fold-bar";
+    bar.innerHTML = `<span class="v7-meta">點標題可以打開或收起</span><button type="button" id="settingsFoldAllBtn" class="v7-link-btn"></button>`;
+    view.insertBefore(bar, view.firstChild);
+    bar.querySelector("button").addEventListener("click", () => {
+        const open = v7FoldSections().some(x => x.classList.contains("is-folded"));
+        v7FoldSections().forEach(sec => v7FoldSet(sec, open));
+    });
+    v7FoldUpdateAllBtn();
+}
+window.v7InitSettingsFold = v7InitSettingsFold;
+
 function v7InitUi() {
+    try { v7InitSettingsFold(); } catch (e) { console.warn(e); }
     try { v7RenderOcrLangSetting(); } catch (_) {}
     try { v7InitVersionUi(); v7InitBudgetRecurringUi(); } catch (e) { console.warn(e); }
     if (!editingRecordId && document.getElementById("type")?.value !== V7_DEFAULT_TYPE) setRecordType(V7_DEFAULT_TYPE);
