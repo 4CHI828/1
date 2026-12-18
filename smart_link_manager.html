@@ -783,9 +783,9 @@
             </div>
 
             <div class="form-group mt-3">
-                <label for="check-endpoint-input" class="text-xs font-medium"><i class="fas fa-link-slash mr-1.5" style="color:var(--danger);"></i>自訂失效檢測端點（選填）</label>
+                <label for="check-endpoint-input" class="text-xs font-medium"><i class="fas fa-link-slash mr-1.5" style="color:var(--danger);"></i>自訂失效檢測／預覽圖端點（選填）</label>
                 <input type="url" id="check-endpoint-input" placeholder="https://link-check.chi828.workers.dev/" onchange="setCheckEndpoint(this.value)" style="width:100%;margin-top:0.3rem;">
-                <small style="color:var(--text-muted);font-size:0.7rem;">預設為 https://link-check.chi828.workers.dev/（你自己的 Cloudflare Worker），檢測時網址只會送到這個端點；留空會還原為預設值。</small>
+                <small style="color:var(--text-muted);font-size:0.7rem;">預設為 https://link-check.chi828.workers.dev/（你自己的 Cloudflare Worker），失效檢測與抓取網頁標題、預覽圖時，網址只會送到這個端點（Worker 的 /meta 路徑；失敗時才退回 Microlink）；留空會還原為預設值。</small>
             </div>
             <div class="form-group mt-3">
                 <label class="setting-row">
@@ -3366,16 +3366,35 @@
                 if(y)return{title:y.title,description:y.summary,categories:tags,account:y.author,image:y.image};
             }
             
-            try{
-                const res=await fetchWithTimeout(`https://api.microlink.io/?url=${encodeURIComponent(u)}`, 8000);
-                const d=await res.json();
-                if(d.status==='success'){
-                    r.title=d.data.title||r.title;
-                    r.description=d.data.description||r.description;
-                    r.image=d.data.image?.url||"";
-                    if(d.data.author)r.account=d.data.author;
-                }
-            }catch(e){}
+            let gotMeta=false;
+            const metaEp=getMetaEndpoint();
+            if(metaEp){
+                try{
+                    const res=await fetchWithTimeout(metaEp+(metaEp.includes('?')?'&':'?')+'url='+encodeURIComponent(u), 10000);
+                    if(res.ok){
+                        const d=await res.json();
+                        if(d && typeof d==='object' && 'title' in d){
+                            gotMeta=true;
+                            r.title=d.title||r.title;
+                            r.description=d.description||r.description;
+                            r.image=/^https?:\/\//i.test(d.image||'')?d.image:"";
+                            if(d.author)r.account=d.author;
+                        }
+                    }
+                }catch(e){}
+            }
+            if(!gotMeta){
+                try{
+                    const res=await fetchWithTimeout(`https://api.microlink.io/?url=${encodeURIComponent(u)}`, 8000);
+                    const d=await res.json();
+                    if(d.status==='success'){
+                        r.title=d.data.title||r.title;
+                        r.description=d.data.description||r.description;
+                        r.image=d.data.image?.url||"";
+                        if(d.data.author)r.account=d.data.author;
+                    }
+                }catch(e){}
+            }
             
             if (r.title === "未命名連結" || !r.title) {
                 try { const urlObj = new URL(u); r.title = urlObj.hostname.replace('www.', ''); } catch(e) { r.title = u; }
@@ -4891,6 +4910,12 @@ $('q').addEventListener('input',draw);drawTags();draw();
             } catch {}
             return '';
         }
+        function getMetaEndpoint() {
+            const e = getCheckEndpoint();
+            if (!e) return '';
+            try { return new URL('meta', e).href; } catch (err) { return ''; }
+        }
+
         function setCheckEndpoint(v) {
             const s = String(v || '').trim();
             const inp = document.getElementById('check-endpoint-input');
