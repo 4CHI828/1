@@ -2,7 +2,7 @@
 <html lang="zh-TW" style="font-size: 16px;">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2.7.4">
+<meta name="app-version" content="2.8.0">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
 <link rel="dns-prefetch" href="//accounts.google.com">
 <link rel="preconnect" href="https://accounts.google.com">
@@ -13,7 +13,20 @@
 <link rel="dns-prefetch" href="//identitytoolkit.googleapis.com">
 <link rel="preconnect" href="https://identitytoolkit.googleapis.com" crossorigin>
 <title>雲端全能分帳記帳 Pro - 最終版</title>
-<link rel="manifest" href="data:application/manifest+json;base64,eyJuYW1lIjoi6Zuy56uv5YWo6IO95YiG5biz6KiY5bizIiwic2hvcnRfbmFtZSI6Iumbsuerr+iomOW4syIsImRlc2NyaXB0aW9uIjoi6Zuy56uv6KiY5biz44CB5YiG5biz6IiH5aSa5Lq65ZCI5LuYIiwic3RhcnRfdXJsIjoiLi9wYXkuaHRtbCIsImRpc3BsYXkiOiJzdGFuZGFsb25lIiwiYmFja2dyb3VuZF9jb2xvciI6IiMxMTE4MjciLCJ0aGVtZV9jb2xvciI6IiMyNTYzZWIiLCJpY29ucyI6W3sic3JjIjoiaHR0cHM6Ly9jZG4taWNvbnMtcG5nLmZsYXRpY29uLmNvbS81MTIvMjkzNi8yOTM2NzU4LnBuZyIsInNpemVzIjoiMTkyeDE5MiIsInR5cGUiOiJpbWFnZS9wbmciLCJwdXJwb3NlIjoiYW55IG1hc2thYmxlIn1dLCJzY29wZSI6Ii4vIn0=">
+<link id="appManifest" rel="manifest" href="data:application/manifest+json;base64,eyJuYW1lIjoi6Zuy56uv5YWo6IO95YiG5biz6KiY5bizIiwic2hvcnRfbmFtZSI6Iumbsuerr+iomOW4syIsImRlc2NyaXB0aW9uIjoi6Zuy56uv6KiY5biz44CB5YiG5biz6IiH5aSa5Lq65ZCI5LuYIiwic3RhcnRfdXJsIjoiLi9wYXkuaHRtbCIsImRpc3BsYXkiOiJzdGFuZGFsb25lIiwiYmFja2dyb3VuZF9jb2xvciI6IiMxMTE4MjciLCJ0aGVtZV9jb2xvciI6IiMyNTYzZWIiLCJpY29ucyI6W3sic3JjIjoiaHR0cHM6Ly9jZG4taWNvbnMtcG5nLmZsYXRpY29uLmNvbS81MTIvMjkzNi8yOTM2NzU4LnBuZyIsInNpemVzIjoiMTkyeDE5MiIsInR5cGUiOiJpbWFnZS9wbmciLCJwdXJwb3NlIjoiYW55IG1hc2thYmxlIn1dLCJzY29wZSI6Ii4vIn0=">
+<script>
+// 主畫面捷徑：資料網址的 manifest 無法用相對網址，改用目前網址組成完整網址（GitHub 與 chi.xo.je 都能用）
+(function () {
+  try {
+    var m = {"name": "雲端全能分帳記帳", "short_name": "雲端記帳", "description": "雲端記帳、分帳與多人合付", "start_url": "./pay.html", "display": "standalone", "background_color": "#111827", "theme_color": "#2563eb", "icons": [{"src": "https://cdn-icons-png.flaticon.com/512/2936/2936758.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"}], "scope": "./", "id": "./pay.html", "shortcuts": [{"name": "記一筆", "short_name": "記一筆", "url": "./pay.html?action=record"}, {"name": "掃發票", "short_name": "掃發票", "url": "./pay.html?action=scan"}, {"name": "看明細", "short_name": "看明細", "url": "./pay.html?action=history"}]};
+    var base = new URL("./", location.href).href, abs = function (u) { return new URL(u, base).href; };
+    m.start_url = abs(m.start_url); m.scope = base; m.id = abs(m.id);
+    m.shortcuts.forEach(function (sc) { sc.url = abs(sc.url); sc.icons = m.icons.map(function (i) { return { src: i.src, sizes: i.sizes, type: i.type }; }); });
+    var json = JSON.stringify(m), b64 = btoa(unescape(encodeURIComponent(json)));
+    document.getElementById("appManifest").href = "data:application/manifest+json;base64," + b64;
+  } catch (e) {}
+})();
+</script>
 <meta name="theme-color" content="#3b82f6">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -41,14 +54,12 @@ document.documentElement.classList.remove("dark");
 }
 })();
 </script>
-<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script type="module">
 // ==========================================
 // Firebase Authentication（第一階段）
 // Google 登入狀態由 Firebase 管理，使用 LOCAL persistence。
 // ==========================================
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
-import { getStorage, ref as storageRef, uploadString, getDownloadURL, deleteObject } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-storage.js";
 import {
   getAuth,
   GoogleAuthProvider,
@@ -82,7 +93,6 @@ try {
   console.warn("Firestore 離線快取初始化失敗，改用一般模式：", e);
   firebaseDb = getFirestore(firebaseApp);
 }
-  const firebaseStorage = getStorage(firebaseApp);
   const firebaseProvider = new GoogleAuthProvider();
   firebaseProvider.setCustomParameters({ prompt: "select_account" });
 
@@ -96,8 +106,17 @@ try {
     app: firebaseApp,
     auth: firebaseAuth,
     db: firebaseDb,
-    storage: firebaseStorage,
-    storageApi: { storageRef, uploadString, getDownloadURL, deleteObject },
+    storage: null,
+    storageApi: null,
+    // 收據照片才需要 Storage，用到時才下載這段程式，開啟更快
+    loadStorage() {
+      if (!this._storagePromise) this._storagePromise = import("https://www.gstatic.com/firebasejs/12.19.0/firebase-storage.js").then(m => {
+        this.storage = m.getStorage(firebaseApp);
+        this.storageApi = { storageRef: m.ref, uploadString: m.uploadString, getDownloadURL: m.getDownloadURL, deleteObject: m.deleteObject };
+        return this;
+      }).catch(e => { this._storagePromise = null; throw e; });
+      return this._storagePromise;
+    },
     firestore: { doc, collection, setDoc, getDoc, getDocs, writeBatch, serverTimestamp, deleteDoc, onSnapshot, query, where },
     provider: firebaseProvider,
     signIn: () => signInWithPopup(firebaseAuth, firebaseProvider),
@@ -481,6 +500,37 @@ body.app-v7 .v7-taskbar-btn.is-primary { background: var(--v7-accent); border-co
 .v7-qr-actions { display: flex; gap: 10px; justify-content: center; }
 .v7-qr-btn { min-height: 44px; padding: 0 18px; border-radius: 12px; border: 1px solid rgba(255,255,255,.6); background: rgba(0,0,0,.3); color: #fff; font-weight: 700; }
 .v7-qr-btn.is-primary { background: #fff; color: #111; border-color: #fff; }
+
+/* 月報表 */
+.v7-rep { display: flex; flex-direction: column; gap: 16px; }
+.v7-rep-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.v7-rep-nav .v7-icon-btn { font-size: 1.4rem; line-height: 1; }
+.v7-rep-nav .v7-icon-btn:disabled { opacity: .35; cursor: default; }
+.v7-rep-hero { background: var(--v7-accent-soft); border-radius: 18px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.v7-rep-label { font-size: .8rem; color: var(--v7-muted); font-weight: 700; }
+.v7-rep-big { font-size: 1.75rem; font-weight: 800; color: var(--v7-text); font-variant-numeric: tabular-nums; }
+.v7-rep-sub { display: flex; justify-content: space-between; gap: 8px; font-size: .8rem; color: var(--v7-muted); flex-wrap: wrap; }
+.v7-rep-diff { font-weight: 700; }
+.v7-rep-diff.is-up { color: var(--v7-neg); }
+.v7-rep-diff.is-down { color: var(--v7-pos); }
+.v7-rep-h { font-weight: 800; font-size: .9rem; margin-bottom: 8px; color: var(--v7-text); }
+.v7-rep-h small { font-weight: 500; color: var(--v7-muted); margin-left: 6px; font-size: .75rem; }
+.v7-rep-cats, .v7-rep-top { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.v7-rep-line { display: flex; justify-content: space-between; gap: 8px; font-size: .875rem; color: var(--v7-text); }
+.v7-rep-line b, .v7-rep-top b { font-variant-numeric: tabular-nums; }
+.v7-rep-bars { display: flex; flex-direction: column; gap: 2px; margin: 4px 0 2px; }
+.v7-rep-bars i { display: block; height: 6px; border-radius: 99px; background: var(--v7-accent); min-width: 2px; }
+.v7-rep-bars i.is-last { background: var(--v7-line); height: 4px; }
+.v7-rep-top li { display: flex; align-items: center; gap: 10px; font-size: .875rem; color: var(--v7-text); }
+.v7-rep-rank { width: 22px; height: 22px; border-radius: 99px; background: var(--v7-field); display: inline-flex; align-items: center; justify-content: center; font-size: .75rem; font-weight: 800; flex-shrink: 0; }
+.v7-rep-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v7-rep-title small { display: block; color: var(--v7-muted); font-size: .72rem; }
+.v7-rep-empty { font-size: .875rem; color: var(--v7-muted); text-align: center; padding: 8px 0; }
+.v7-rep-actions { display: flex; gap: 8px; }
+.v7-rep-actions button { flex: 1; min-height: 44px; border-radius: 14px; font-weight: 700; cursor: pointer; border: 0; }
+.v7-rep-actions .is-primary { background: var(--v7-accent); color: #fff; flex: 2; }
+.v7-rep-actions .is-primary:hover { background: var(--v7-accent-hover); }
+.v7-rep-actions .is-ghost { background: var(--v7-field); color: var(--v7-text); }
 .v7-sheet-panel { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
 .v7-update-bar { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 50%; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 8px; background: var(--v7-text); color: var(--v7-bg); border-radius: 999px; padding: 6px 6px 6px 16px; font-size: .875rem; font-weight: 700; box-shadow: 0 8px 24px rgba(0,0,0,.2); max-width: calc(100% - 24px); }
 .v7-update-bar span, .v7-update-bar button { white-space: nowrap; }
@@ -1088,6 +1138,7 @@ body.app-v7.kb-open .v7-nav { display: none; }
 <button type="button" id="clearSearchBtn" class="hidden v7-clear">×</button>
 </label>
 <button type="button" id="batchModeToggleBtn" onclick="toggleHistoryBatchMode()" aria-pressed="false" title="批次選取（手機也可長按紀錄）" aria-label="批次選取" class="v7-icon-btn v7-icon-btn-field"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></button>
+<button type="button" id="monthReportBtn" onclick="v7OpenMonthReport()" title="月報表" aria-label="月報表" class="v7-icon-btn v7-icon-btn-field"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4M8 17v-3M12 17v-5M16 17v-2"/></svg></button>
 <button type="button" id="mainChartToggleBtn" onclick="toggleMainChart()" aria-pressed="false" title="圖表" aria-label="顯示圖表" class="v7-icon-btn v7-icon-btn-field"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button>
 </div>
 <div id="historyChips" class="v7-chips" role="group" aria-label="篩選紀錄">
@@ -2099,7 +2150,7 @@ async function retryPendingFirestoreStorageDeletes() {
     if (!q.length || !getFirebaseUser()) return;
     for (const item of q.slice()) {
         try {
-            const { f } = firebaseStorageApi();
+            const { f } = await firebaseStorageApi();
             await f.storageApi.deleteObject(f.storageApi.storageRef(f.storage, item.path));
             clearFirestoreStorageDelete(item.path);
         } catch (e) {
@@ -2252,8 +2303,122 @@ async function loadRecordsFromDrive(sheetName = currentSheet) {
     }
 }
 
+
+// ==========================================
+// 本機帳本資料庫（IndexedDB）
+// 帳本紀錄與自動備份改存手機資料庫：存檔不必整本重寫、空間比 localStorage（約 5MB）大很多。
+// 舊版存在 localStorage 的資料啟動時自動搬過來；不支援的瀏覽器維持原本 localStorage 方式。
+// ==========================================
+const LDB = { db: null, ok: false, cache: new Map(), snaps: new Map(), pending: new Map(), dels: new Set(), timer: 0, warnedAt: 0 };
+const LDB_SNAP_PREFIX = "snap|";
+function ldbReq(rq) { return new Promise((res, rej) => { rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error); }); }
+function ldbTxDone(tx) { return new Promise((res, rej) => { tx.oncomplete = () => res(true); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error("aborted")); }); }
+function ldbOpen() {
+    return new Promise(res => {
+        try {
+            if (!window.indexedDB) return res(null);
+            const rq = indexedDB.open("pay_ledger_db", 1);
+            rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains("kv")) rq.result.createObjectStore("kv"); };
+            rq.onsuccess = () => res(rq.result);
+            rq.onerror = () => res(null);
+            rq.onblocked = () => res(null);
+        } catch (e) { res(null); }
+    });
+}
+function ldbRecTime(r) { return Number(r?._updatedAtMs) || Date.parse(r?.updatedAt || "") || 0; }
+function ldbMergeRecords(a, b) {
+    // 同一筆紀錄兩邊都有時，保留比較新的版本（只在搬移舊資料時用到）。
+    const map = new Map();
+    for (const r of (Array.isArray(a) ? a : [])) if (r && r.id != null) map.set(String(r.id), r);
+    for (const r of (Array.isArray(b) ? b : [])) {
+        if (!r || r.id == null) continue;
+        const old = map.get(String(r.id));
+        if (!old || ldbRecTime(r) > ldbRecTime(old)) map.set(String(r.id), r);
+    }
+    return Array.from(map.values());
+}
+async function ldbInit() {
+    const db = await Promise.race([ldbOpen(), new Promise(r => setTimeout(() => r(null), 4000))]);
+    if (!db) return false;
+    try {
+        const tx = db.transaction("kv", "readonly"), st = tx.objectStore("kv");
+        const [keys, values] = await Promise.all([ldbReq(st.getAllKeys()), ldbReq(st.getAll())]);
+        keys.forEach((k, i) => {
+            if (String(k).startsWith(LDB_SNAP_PREFIX)) {
+                const sheet = String(k).slice(LDB_SNAP_PREFIX.length).split("|")[0];
+                const v = values[i];
+                if (v && Array.isArray(v.records)) { if (!LDB.snaps.has(sheet)) LDB.snaps.set(sheet, []); LDB.snaps.get(sheet).push(v); }
+            } else LDB.cache.set(String(k), values[i]);
+        });
+        LDB.snaps.forEach(list => list.sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt))));
+        LDB.db = db; LDB.ok = true;
+        db.onversionchange = () => { try { db.close(); } catch (_) {} };
+    } catch (e) { console.warn("本機資料庫讀取失敗，改用 localStorage：", e); return false; }
+    // 搬移舊版 localStorage 資料
+    const moveKeys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && (k.startsWith("local_records_") || k.startsWith("app_snapshots_v2_"))) moveKeys.push(k);
+    }
+    if (!moveKeys.length) return true;
+    try {
+        const tx = LDB.db.transaction("kv", "readwrite"), st = tx.objectStore("kv");
+        for (const k of moveKeys) {
+            const v = loadJSON(k, null);
+            if (!Array.isArray(v)) continue;
+            if (k.startsWith("local_records_")) {
+                const merged = LDB.cache.has(k) ? ldbMergeRecords(v, LDB.cache.get(k)) : v;
+                LDB.cache.set(k, merged); st.put(merged, k);
+            } else {
+                const sheet = k.slice("app_snapshots_v2_".length);
+                const have = LDB.snaps.get(sheet) || [];
+                const ids = new Set(have.map(x => x.id));
+                const add = v.filter(x => x && Array.isArray(x.records) && !ids.has(x.id));
+                const list = have.concat(add).sort((x, y) => String(y.createdAt).localeCompare(String(x.createdAt))).slice(0, SAFETY_MAX_SNAPSHOTS);
+                const keep = new Set(list.map(x => x.id));
+                have.forEach(x => { if (!keep.has(x.id)) st.delete(LDB_SNAP_PREFIX + sheet + "|" + x.id); });
+                add.forEach(x => { if (keep.has(x.id)) st.put(x, LDB_SNAP_PREFIX + sheet + "|" + x.id); });
+                LDB.snaps.set(sheet, list);
+            }
+        }
+        await ldbTxDone(tx);
+        moveKeys.forEach(k => { try { localStorage.removeItem(k); } catch (_) {} });
+        console.info("已把本機帳本搬到手機資料庫：", moveKeys.length, "項");
+    } catch (e) { console.warn("搬移舊資料失敗，下次開啟會再試：", e); }
+    return true;
+}
+function ldbScheduleFlush() { if (!LDB.timer) LDB.timer = setTimeout(ldbFlush, 0); }
+function ldbFlush() {
+    clearTimeout(LDB.timer); LDB.timer = 0;
+    if (!LDB.ok || (!LDB.pending.size && !LDB.dels.size)) return;
+    const pending = LDB.pending, dels = LDB.dels;
+    LDB.pending = new Map(); LDB.dels = new Set();
+    try {
+        const tx = LDB.db.transaction("kv", "readwrite"), st = tx.objectStore("kv");
+        dels.forEach(k => st.delete(k));
+        pending.forEach((v, k) => st.put(v, k));
+        ldbTxDone(tx).catch(e => ldbWriteFailed(e));
+    } catch (e) { ldbWriteFailed(e); }
+}
+function ldbWriteFailed(e) {
+    console.warn("本機資料庫寫入失敗：", e);
+    if (Date.now() - LDB.warnedAt > 60000) { LDB.warnedAt = Date.now(); showToast("⚠️ 手機儲存空間不足，資料可能無法保存；請先匯出完整 JSON 備份", "error"); }
+}
+function ldbSet(key, value) { LDB.dels.delete(key); LDB.cache.set(key, value); LDB.pending.set(key, value); ldbScheduleFlush(); }
+function ldbDel(key) { LDB.cache.delete(key); LDB.pending.delete(key); LDB.dels.add(key); ldbScheduleFlush(); }
+function ldbClone(v) { try { return structuredClone(v); } catch (_) { return JSON.parse(JSON.stringify(v)); } }
+function removeLocalSheetMirror(name) {
+    try { localStorage.removeItem(`local_records_${name}`); } catch (_) {}
+    if (LDB.ok) ldbDel(`local_records_${name}`);
+}
+window.addEventListener("pagehide", ldbFlush);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") ldbFlush(); });
+const appBootReady = ldbInit().catch(() => false);
+
 let localMirrorWarnedAt = 0;
 function saveLocalSheetMirror(name, data) {
+    // 不在這裡複製整本：寫入資料庫時瀏覽器本來就會複製一次；讀取時才複製，避免外部修改影響快取
+    if (LDB.ok) { ldbSet(`local_records_${name}`, Array.isArray(data) ? data : []); return true; }
     const ok = safeSetLocalStorage(`local_records_${name}`, JSON.stringify(data));
     // 寫入失敗多半是瀏覽器本機儲存空間已滿；原本完全沒有提示，資料可能在重新整理後消失。
     if (!ok && Date.now() - localMirrorWarnedAt > 60000) {
@@ -2264,6 +2429,7 @@ function saveLocalSheetMirror(name, data) {
     return ok;
 }
 function loadLocalSheetMirror(name) {
+    if (LDB.ok) { const v = LDB.cache.get(`local_records_${name}`); return Array.isArray(v) ? ldbClone(v) : []; }
     const value = loadJSON(`local_records_${name}`, []);
     return Array.isArray(value) ? value : [];
 }
@@ -5113,15 +5279,17 @@ function firestoreConfigRef() {
 }
 
 
-function firebaseStorageApi() {
+async function firebaseStorageApi() {
     const f = window.__firebase;
-    if (!f?.storage || !f?.storageApi) throw new Error("Firebase Storage 尚未初始化");
+    if (!f?.loadStorage) throw new Error("Firebase Storage 尚未初始化");
+    if (!f.storage || !f.storageApi) await f.loadStorage();
     const user = getFirebaseUser();
     if (!user?.uid) throw new Error("請先登入 Firebase");
     return { f, user };
 }
 function receiptStoragePath(sheetName, recordId, ext = "jpg") {
-    const { user } = firebaseStorageApi();
+    const user = getFirebaseUser();
+    if (!user?.uid) throw new Error("請先登入 Firebase");
     const safeExt = /^(jpg|jpeg|png|webp|gif)$/i.test(String(ext)) ? String(ext).toLowerCase() : "jpg";
     return `receipts/${user.uid}/${firestoreWorkbookId(sheetName)}/${String(recordId)}.${safeExt}`;
 }
@@ -5138,7 +5306,7 @@ async function uploadReceiptToFirebase(record, sheetName = currentSheet) {
     if (!record?.receipt || !String(record.receipt).startsWith("data:image/")) return record;
     if (!getFirebaseUser()) return { ...record, _receiptUploadFailed: true };
     try {
-        const { f } = firebaseStorageApi();
+        const { f } = await firebaseStorageApi();
         const meta = receiptDataUrlMeta(record.receipt);
         if (!meta) return { ...record, _receiptUploadFailed: true };
         const path = receiptStoragePath(sheetName, record.id, meta.ext);
@@ -5153,9 +5321,9 @@ async function uploadReceiptToFirebase(record, sheetName = currentSheet) {
 }
 async function deleteReceiptFromFirebase(record, sheetName = currentSheet) {
     const path = record?.receiptStoragePath;
-    if (!path || !window.__firebase?.storageApi) return true;
+    if (!path || !window.__firebase?.loadStorage) return true;
     try {
-        const { f } = firebaseStorageApi();
+        const { f } = await firebaseStorageApi();
         await f.storageApi.deleteObject(f.storageApi.storageRef(f.storage, path));
         clearFirestoreStorageDelete(path);
         return true;
@@ -5392,7 +5560,7 @@ async function firebaseIntegrityCheckReceipt(record, sheetName) {
     const path = String(record?.receiptStoragePath || "");
     if (!path) return { status: "none", path: "" };
     try {
-        const { f } = firebaseStorageApi();
+        const { f } = await firebaseStorageApi();
         const ref = f.storageApi.storageRef(f.storage, path);
         await f.storageApi.getDownloadURL(ref);
         return { status: "ok", path };
@@ -5955,7 +6123,7 @@ async function renameCurrentSheet() {
             await deleteFirestoreWorkbook(oldName);
             const localData = loadLocalSheetMirror(oldName);
             if (localData.length) saveLocalSheetMirror(newName, localData);
-            localStorage.removeItem(`local_records_${oldName}`);
+            removeLocalSheetMirror(oldName);
             delete sheetFileMap[oldName];
             sheetFileMap[newName] = firestoreWorkbookId(newName);
             safeSetLocalStorage("app_sheet_map", JSON.stringify(sheetFileMap));
@@ -5980,7 +6148,7 @@ async function renameCurrentSheet() {
         delete sheetFileMap[oldName]; sheetFileMap[newName] = fileId;
         safeSetLocalStorage("app_sheet_map", JSON.stringify(sheetFileMap));
         if (localData.length) saveLocalSheetMirror(newName, localData);
-        localStorage.removeItem(`local_records_${oldName}`);
+        removeLocalSheetMirror(oldName);
         currentSheet = newName;
         safeSetLocalStorage("app_active_sheet", currentSheet);
         renderSheetSelector();
@@ -6015,7 +6183,7 @@ async function deleteCurrentSheet() {
             stopFirestoreRealtimeListener();
             delete sheetFileMap[targetName];
             safeSetLocalStorage("app_sheet_map", JSON.stringify(sheetFileMap));
-            localStorage.removeItem(`local_records_${targetName}`);
+            removeLocalSheetMirror(targetName);
             currentSheet = sheetFileMap["預設帳本"] !== undefined ? "預設帳本" : Object.keys(sheetFileMap)[0] || "預設帳本";
             if (!sheetFileMap[currentSheet]) sheetFileMap[currentSheet] = firestoreWorkbookId(currentSheet);
             safeSetLocalStorage("app_sheet_map", JSON.stringify(sheetFileMap));
@@ -6038,7 +6206,7 @@ async function deleteCurrentSheet() {
         await driveApi(`https://www.googleapis.com/drive/v3/files/${fileId}`, { method: "DELETE" });
         delete sheetFileMap[targetName];
         safeSetLocalStorage("app_sheet_map", JSON.stringify(sheetFileMap));
-        localStorage.removeItem(`local_records_${targetName}`);
+        removeLocalSheetMirror(targetName);
         currentSheet = sheetFileMap["預設帳本"] !== undefined ? "預設帳本" : Object.keys(sheetFileMap)[0] || "預設帳本";
         if (!sheetFileMap[currentSheet]) sheetFileMap[currentSheet] = null;
         safeSetLocalStorage("app_sheet_map", JSON.stringify(sheetFileMap));
@@ -7527,9 +7695,10 @@ var V7_HELP = [
     ["語音輸入（麥克風）", ["一句話可以填好幾個欄位，例如「晚餐 900 小美付的 我跟小美分」「昨天計程車 1500 日幣」。", "聽得懂付款人、分攤的人、幣別、今天／昨天／12月8號、中文數字。", "說完按「完成」，或停頓 2.5 秒自動結束；瀏覽器不支援時會改成輸入框，用鍵盤的麥克風聽寫。"]],
     ["收據與電子發票", ["QR 圖示：打開鏡頭對準電子發票的兩個 QR Code，讀到就自動帶入。", "相機：拍收據；相片：從相簿選，可以一次選多張。", "電子發票會直接讀出品項和總額；一般收據用文字辨識，結果可以先修改再按「套用」。", "多張收據可以勾選後「一次儲存」；重複的發票會提醒並預設不勾。", "日本收據請到「設定 → 收據辨識」打開日文辨識。"]],
     ["品項明細", ["項目旁的「＋ 品項明細」可以記每個品項和金額。", "要依品項分給不同人，用分攤裡的「按品項分攤」。"]],
-    ["明細、結算", ["「明細」可以搜尋（例如 >1000）、依類型／類別／成員／日期篩選，長按可以批次修改。", "「結算」會算出誰該付給誰。"]],
+    ["明細、結算", ["「明細」可以搜尋（例如 >1000）、依類型／類別／成員／日期篩選，長按可以批次修改。", "明細頁上方的月曆圖示是「月報表」：本月和上月比較、各類別多花或少花、前五大支出，按一下就能複製貼到 LINE。", "「結算」會算出誰該付給誰。"]],
     ["每月預算、固定支出", ["「設定 → 預算與固定支出」設定每月總預算和各類別預算，明細頁上方會顯示進度，用到 80% 和超支會提醒。", "固定支出（房租、訂閱等）設定每月幾號，到期會提醒你確認，或選自動記帳。"]],
     ["同步與備份", ["到「設定」用 Google 登入後，帳本會同步到雲端，換手機也看得到。", "沒網路也能記帳，恢復連線後自動同步。", "「設定 → 資料」可以匯出 CSV／JSON 備份、復原上一步、還原回收桶。"]],
+    ["主畫面捷徑", ["把網頁加到主畫面後（Android），長按圖示可以直接「記一筆」「掃發票」「看明細」。", "已經加過的，要刪掉重加一次捷徑才會出現。"]],
     ["更新", ["有新版本時上方會出現「有新版本」，按「更新」即可。", "「設定」最下面可以看版本號和手動檢查更新。", "這份說明隨時可以在「設定 → 說明」打開。"]]
 ];
 function v7OpenHelp() {
@@ -7880,7 +8049,7 @@ async function cloneReceiptForWorkbook(record, targetSheet, targetRecordId) {
     let sourceUrl = String(record.receiptUrl || "");
     // Firestore 正常同步後通常只保留 Storage path；若沒有快取 URL，從原 Storage 路徑重新取得下載網址。
     if (!dataUrl.startsWith("data:image/") && !sourceUrl && record.receiptStoragePath) {
-        const { f } = firebaseStorageApi();
+        const { f } = await firebaseStorageApi();
         try {
             const sourceRef = f.storageApi.storageRef(f.storage, String(record.receiptStoragePath));
             sourceUrl = await f.storageApi.getDownloadURL(sourceRef);
@@ -7896,7 +8065,7 @@ async function cloneReceiptForWorkbook(record, targetSheet, targetRecordId) {
     const meta = receiptDataUrlMeta(dataUrl);
     if (!meta) throw new Error("原收據格式無法辨識");
     const path = receiptStoragePath(targetSheet, targetRecordId, meta.ext);
-    const { f } = firebaseStorageApi();
+    const { f } = await firebaseStorageApi();
     const ref = f.storageApi.storageRef(f.storage, path);
     await f.storageApi.uploadString(ref, dataUrl, "data_url", { contentType: meta.mime, cacheControl: "private,max-age=31536000" });
     return { receipt: "", receiptStoragePath: path, receiptUrl: await f.storageApi.getDownloadURL(ref), receiptStoredAt: new Date().toISOString(), _receiptUploadFailed: false };
@@ -8502,6 +8671,9 @@ function initApp() {
             setSyncBadge("尚未連結", false, false);
         }
     };
+    const gsiSrc = "https://accounts.google.com/gsi/client";
+    const loadGsi = () => { const sc = document.createElement("script"); sc.src = gsiSrc; sc.async = true; document.head.appendChild(sc); };
+    if (isFirestoreMode()) setTimeout(loadGsi, 4000); else loadGsi();
     if (window.google?.accounts?.oauth2) {
         restoreGoogleSession();
     } else {
@@ -8511,7 +8683,7 @@ function initApp() {
             if (window.google?.accounts?.oauth2) {
                 clearInterval(timer);
                 restoreGoogleSession();
-            } else if (attempts >= 40) {
+            } else if (attempts >= (isFirestoreMode() ? 120 : 40)) {
                 clearInterval(timer);
                 console.warn("Google 登入元件載入逾時");
             }
@@ -8519,8 +8691,8 @@ function initApp() {
     }
 }
 // 效能：DOM 就緒即初始化，不必等 Google 登入元件、圖片等外部資源全部載入完成。
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", initApp, { once: true });
-else initApp();
+const domReady = new Promise(r => { if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", r, { once: true }); else r(); });
+const appInitDone = Promise.all([domReady, appBootReady]).then(() => initApp()).catch(e => console.error("初始化失敗", e));
 
 
 // ==========================================
@@ -8535,10 +8707,20 @@ function safetyNowLabel(iso) {
 }
 function safetySnapshotKey(sheetName = currentSheet) { return `app_snapshots_v2_${sheetName}`; }
 function safetyLoadSnapshots(sheetName = currentSheet) {
+    if (LDB.ok) return (LDB.snaps.get(sheetName) || []).slice();
     const list = loadJSON(safetySnapshotKey(sheetName), []);
     return Array.isArray(list) ? list.filter(x => x && Array.isArray(x.records)) : [];
 }
 function safetySaveSnapshots(list, sheetName = currentSheet) {
+    if (LDB.ok) {
+        const next = list.slice(0, SAFETY_MAX_SNAPSHOTS), old = LDB.snaps.get(sheetName) || [];
+        const oldIds = new Set(old.map(x => x.id)), newIds = new Set(next.map(x => x.id));
+        old.forEach(x => { if (!newIds.has(x.id)) { LDB.pending.delete(LDB_SNAP_PREFIX + sheetName + "|" + x.id); LDB.dels.add(LDB_SNAP_PREFIX + sheetName + "|" + x.id); } });
+        next.forEach(x => { if (!oldIds.has(x.id)) { LDB.dels.delete(LDB_SNAP_PREFIX + sheetName + "|" + x.id); LDB.pending.set(LDB_SNAP_PREFIX + sheetName + "|" + x.id, x); } });
+        LDB.snaps.set(sheetName, next);
+        ldbScheduleFlush();
+        return true;
+    }
     try { safeSetLocalStorage(safetySnapshotKey(sheetName), JSON.stringify(list.slice(0, SAFETY_MAX_SNAPSHOTS))); return true; }
     catch (e) { console.warn("自動備份儲存失敗", e); return false; }
 }
@@ -9567,11 +9749,11 @@ function v7BindItemSplit() {
 
 // ===== 版本與更新 =====
 // 每次推新版請把 APP_VERSION、APP_BUILD 和 <meta name="app-version"> 一起改
-var APP_VERSION = "2.7.4";
+var APP_VERSION = "2.8.0";
 // 記帳頁預設的類型：個人
 var V7_DEFAULT_TYPE = "personal";
-var APP_BUILD = "2026-12-13";
-var APP_NOTES = "修正與優化：重複提醒更準確、鏡頭與表單保護、無障礙標籤";
+var APP_BUILD = "2026-12-19";
+var APP_NOTES = "帳本改存手機資料庫（更快、空間更大）、開啟更快、主畫面捷徑、月報表";
 var v7LastUpdateCheck = 0;
 function v7CompareVersion(a, b) {
     const pa = String(a || "0").split(".").map(n => parseInt(n, 10) || 0), pb = String(b || "0").split(".").map(n => parseInt(n, 10) || 0);
@@ -9685,6 +9867,114 @@ async function v7EditBudget() {
     v7RenderBudgetCard(getActiveRecords());
     showToast("預算已儲存", "success");
 }
+
+
+// 主畫面捷徑：?action=record｜scan｜history
+function v7HandleLaunchAction() {
+    let action = "";
+    try { action = new URLSearchParams(location.search).get("action") || ""; } catch (_) {}
+    if (!action) return;
+    try { history.replaceState(null, "", location.pathname + location.hash); } catch (_) {}
+    if (action === "history") { switchTab("history"); return; }
+    if (action === "report") { switchTab("history"); setTimeout(() => v7OpenMonthReport(), 50); return; }
+    switchTab("record");
+    if (action === "scan") setTimeout(() => { if (typeof v7OpenQrScanner === "function") v7OpenQrScanner(); }, 150);
+    else setTimeout(() => document.getElementById("originalAmount")?.focus(), 150);
+}
+window.v7HandleLaunchAction = v7HandleLaunchAction;
+
+// ===== 月報表 =====
+function v7ShiftYm(ym, diff) { const [y, m] = ym.split("-").map(Number); return v7Ym(new Date(y, m - 1 + diff, 1)); }
+function v7MonthReportData(ym) {
+    const prev = v7ShiftYm(ym, -1), active = getActiveRecords();
+    const cur = { total: 0, income: 0, count: 0, cats: {}, items: [] }, last = { total: 0, income: 0, count: 0, cats: {} };
+    for (const r of active) {
+        const d = String(r.date || ""), into = d.startsWith(ym) ? cur : d.startsWith(prev) ? last : null;
+        if (!into) continue;
+        const a = getChartTwdAmount(r);
+        if (r.type === "income") { into.income += a; continue; }
+        if (!(r.type === "expense" || r.type === "personal")) continue;
+        const c = r.category || "其他";
+        into.total += a; into.count++; into.cats[c] = (into.cats[c] || 0) + a;
+        if (into === cur) cur.items.push({ title: r.title || c, date: d, amount: a, category: c });
+    }
+    const names = Array.from(new Set(Object.keys(cur.cats).concat(Object.keys(last.cats))));
+    const cats = names.map(c => ({ name: c, now: cur.cats[c] || 0, before: last.cats[c] || 0 }))
+        .map(x => ({ ...x, diff: x.now - x.before })).sort((a, b) => b.now - a.now || b.before - a.before);
+    const top = cur.items.sort((a, b) => b.amount - a.amount).slice(0, 5);
+    const [y, mo] = ym.split("-").map(Number), today = new Date();
+    const isThisMonth = ym === v7Ym(today), days = isThisMonth ? today.getDate() : new Date(y, mo, 0).getDate();
+    return { ym, prev, cur, last, cats, top, days, isThisMonth };
+}
+function v7MonthLabel(ym) { const [y, m] = ym.split("-").map(Number); return `${y} 年 ${m} 月`; }
+function v7DiffText(diff, before) {
+    if (Math.round(diff) === 0) return "持平";
+    const pct = before > 0 ? `（${diff > 0 ? "+" : ""}${Math.round(diff / before * 100)}%）` : "";
+    return `${diff > 0 ? "多" : "少"} ${v7Money(Math.abs(diff))}${pct}`;
+}
+function v7MonthReportText(d) {
+    const lines = [`📊 ${currentSheet}｜${v7MonthLabel(d.ym)} 月報`];
+    lines.push(`支出：${v7Money(d.cur.total)}（${d.cur.count} 筆${d.isThisMonth ? `，到今天第 ${d.days} 天` : ""}）`);
+    lines.push(`上月：${v7Money(d.last.total)}，${v7DiffText(d.cur.total - d.last.total, d.last.total)}`);
+    if (d.cur.income > 0 || d.last.income > 0) lines.push(`收入：${v7Money(d.cur.income)}`);
+    if (d.cur.total > 0) lines.push(`平均每天：${v7Money(d.cur.total / Math.max(1, d.days))}`);
+    const cats = d.cats.filter(c => c.now > 0 || c.before > 0);
+    if (cats.length) {
+        lines.push("", "【類別】");
+        cats.forEach(c => lines.push(`${c.name} ${v7Money(c.now)}（${Math.round(c.diff) === 0 ? "和上月持平" : `比上月${c.diff > 0 ? "多" : "少"} ${Math.round(Math.abs(c.diff)).toLocaleString()}`}）`));
+    }
+    if (d.top.length) {
+        lines.push("", "【前五大支出】");
+        d.top.forEach((t, i) => lines.push(`${i + 1}. ${t.date.slice(5).replace("-", "/")} ${t.title} ${v7Money(t.amount)}`));
+    }
+    return lines.join("\n");
+}
+function v7MonthReportHtml(d) {
+    const diff = d.cur.total - d.last.total;
+    const diffCls = Math.round(diff) === 0 ? "" : diff > 0 ? "is-up" : "is-down";
+    const maxCat = Math.max(1, ...d.cats.map(c => Math.max(c.now, c.before)));
+    const catRows = d.cats.filter(c => c.now > 0 || c.before > 0).map(c => {
+        const cls = Math.round(c.diff) === 0 ? "" : c.diff > 0 ? "is-up" : "is-down";
+        const arrow = Math.round(c.diff) === 0 ? "持平" : `${c.diff > 0 ? "↑" : "↓"} ${Math.round(Math.abs(c.diff)).toLocaleString()}`;
+        return `<li class="v7-rep-cat"><div class="v7-rep-line"><span>${escapeHtml(c.name)}</span><b>${v7Money(c.now)}</b></div>
+            <div class="v7-rep-bars" aria-hidden="true"><i style="width:${(c.now / maxCat * 100).toFixed(1)}%"></i><i class="is-last" style="width:${(c.before / maxCat * 100).toFixed(1)}%"></i></div>
+            <div class="v7-rep-sub"><span>上月 ${v7Money(c.before)}</span><span class="v7-rep-diff ${cls}">${arrow}</span></div></li>`;
+    }).join("");
+    const top = d.top.map((t, i) => `<li><span class="v7-rep-rank">${i + 1}</span><span class="v7-rep-title">${escapeHtml(t.title)}<small>${t.date.slice(5).replace("-", "/")} · ${escapeHtml(t.category)}</small></span><b>${v7Money(t.amount)}</b></li>`).join("");
+    return `<div class="v7-rep">
+      <div class="v7-rep-nav"><button type="button" class="v7-icon-btn v7-icon-btn-field" data-rep-move="-1" aria-label="上個月">‹</button><span class="font-bold">${v7MonthLabel(d.ym)}</span><button type="button" class="v7-icon-btn v7-icon-btn-field" data-rep-move="1" aria-label="下個月" ${d.isThisMonth ? "disabled" : ""}>›</button></div>
+      <div class="v7-rep-hero"><div class="v7-rep-label">支出${d.isThisMonth ? `（到今天第 ${d.days} 天）` : ""}</div><div class="v7-rep-big">${v7Money(d.cur.total)}</div>
+        <div class="v7-rep-sub"><span>上月 ${v7Money(d.last.total)}</span><span class="v7-rep-diff ${diffCls}">${v7DiffText(diff, d.last.total)}</span></div>
+        <div class="v7-rep-sub"><span>${d.cur.count} 筆 · 平均每天 ${v7Money(d.cur.total / Math.max(1, d.days))}</span>${d.cur.income > 0 ? `<span class="v7-pos">收入 ${v7Money(d.cur.income)}</span>` : ""}</div></div>
+      ${catRows ? `<div><div class="v7-rep-h">類別比較 <small>深色＝本月、淺色＝上月</small></div><ul class="v7-rep-cats">${catRows}</ul></div>` : `<p class="v7-rep-empty">這個月和上個月都還沒有支出。</p>`}
+      ${top ? `<div><div class="v7-rep-h">前五大支出</div><ol class="v7-rep-top">${top}</ol></div>` : ""}
+      <div class="v7-rep-actions"><button type="button" class="is-primary" data-rep-copy>複製文字（貼到 LINE）</button>${navigator.share ? `<button type="button" class="is-ghost" data-rep-share>分享…</button>` : ""}</div>
+    </div>`;
+}
+function v7OpenMonthReport(ym = v7Ym()) {
+    const d = v7MonthReportData(ym);
+    openUiSheet({ id: "monthReportModal", title: `月報表 · ${currentSheet}`, message: "分帳和個人支出都算（整筆金額，以台幣計）", bodyHtml: v7MonthReportHtml(d), onMount: (modal, close) => {
+        modal.querySelectorAll("[data-rep-move]").forEach(b => b.addEventListener("click", () => {
+            const next = v7ShiftYm(ym, Number(b.dataset.repMove));
+            if (next > v7Ym()) return;
+            close(null); setTimeout(() => v7OpenMonthReport(next), 0);
+        }));
+        modal.querySelector("[data-rep-copy]")?.addEventListener("click", async () => {
+            const text = v7MonthReportText(d);
+            try { await navigator.clipboard.writeText(text); showToast("✅ 月報已複製，可以貼到 LINE", "success"); }
+            catch (e) {
+                const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;opacity:0;top:0;left:0";
+                modal.appendChild(ta); ta.select();
+                let ok = false; try { ok = document.execCommand("copy"); } catch (_) {}
+                ta.remove(); showToast(ok ? "✅ 月報已複製，可以貼到 LINE" : "複製失敗，請改用「分享」", ok ? "success" : "error");
+            }
+        });
+        modal.querySelector("[data-rep-share]")?.addEventListener("click", async () => {
+            try { await navigator.share({ title: `${v7MonthLabel(d.ym)} 月報`, text: v7MonthReportText(d) }); } catch (_) {}
+        });
+    } });
+}
+window.v7OpenMonthReport = v7OpenMonthReport;
 
 // ===== 固定支出 =====
 var v7RecurringAutoRan = new Set();
@@ -9886,8 +10176,7 @@ function v7InitUi() {
     v7UpdateHistoryChips();
     updateThemeButton();
 }
-if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", v7InitUi, { once: true });
-else v7InitUi();
+appInitDone.then(() => { v7InitUi(); v7HandleLaunchAction(); });
 
 // ===== 無障礙 (Accessibility) =====
 (function initA11y() {
