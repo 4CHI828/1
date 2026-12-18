@@ -780,8 +780,8 @@
 
             <div class="form-group mt-3">
                 <label for="check-endpoint-input" class="text-xs font-medium"><i class="fas fa-link-slash mr-1.5" style="color:var(--danger);"></i>自訂失效檢測端點（選填）</label>
-                <input type="url" id="check-endpoint-input" placeholder="https://你的-worker.workers.dev/" onchange="setCheckEndpoint(this.value)" style="width:100%;margin-top:0.3rem;">
-                <small style="color:var(--text-muted);font-size:0.7rem;">留空＝使用 Microlink。填入後，檢測時網址只會送到你自己的端點（範例見 link-check-worker.js）。</small>
+                <input type="url" id="check-endpoint-input" placeholder="https://link-check.chi828.workers.dev/" onchange="setCheckEndpoint(this.value)" style="width:100%;margin-top:0.3rem;">
+                <small style="color:var(--text-muted);font-size:0.7rem;">預設為 https://link-check.chi828.workers.dev/（你自己的 Cloudflare Worker），檢測時網址只會送到這個端點；留空會還原為預設值。</small>
             </div>
             <div class="form-group mt-3">
                 <label class="setting-row">
@@ -4874,8 +4874,10 @@ $('q').addEventListener('input',draw);drawTags();draw();
         }
         
         // ---- v5：自訂失效檢測端點（例如自己部署的 Cloudflare Worker，見 link-check-worker.js） ----
+        // 預設的失效檢測端點（自己的 Cloudflare Worker）；在設定中填入其他網址可覆蓋，留空則使用預設值。
+        const DEFAULT_CHECK_ENDPOINT = 'https://link-check.chi828.workers.dev/';
         function getCheckEndpoint() {
-            const v = (localStorage.getItem('checkEndpoint') || '').trim();
+            const v = (localStorage.getItem('checkEndpoint') || DEFAULT_CHECK_ENDPOINT).trim();
             try {
                 const u = new URL(v);
                 if (u.protocol === 'https:' || (u.protocol === 'http:' && /^(localhost|127\.0\.0\.1)$/.test(u.hostname))) return u.href;
@@ -4885,12 +4887,12 @@ $('q').addEventListener('input',draw);drawTags();draw();
         function setCheckEndpoint(v) {
             const s = String(v || '').trim();
             const inp = document.getElementById('check-endpoint-input');
-            if (!s) { localStorage.removeItem('checkEndpoint'); showToast('已改回使用 Microlink 檢測', 'info'); return; }
+            if (!s) { localStorage.removeItem('checkEndpoint'); if (inp) inp.value = getCheckEndpoint(); showToast('已改回使用預設端點', 'info'); return; }
             localStorage.setItem('checkEndpoint', s);
             if (!getCheckEndpoint()) {
                 localStorage.removeItem('checkEndpoint');
+                if (inp) inp.value = getCheckEndpoint();
                 showToast('⚠️ 端點必須是 https:// 開頭的網址（本機測試可用 http://localhost）', 'error');
-                if (inp) inp.value = '';
                 return;
             }
             showToast('✅ 失效檢測將改送到你的端點', 'success');
