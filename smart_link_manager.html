@@ -172,6 +172,12 @@
         .saved-search-pop .ss-del { width: 26px; height: 26px; border-radius: 6px; background: transparent; color: var(--text-muted); cursor: pointer; }
         .saved-search-pop .ss-save { width: 100%; justify-content: center; margin-bottom: 0.3rem; font-size: 0.78rem; }
         .saved-search-pop .ss-empty { padding: 0.5rem; font-size: 0.75rem; color: var(--text-muted); }
+        .scroll-nav { position: fixed; right: 12px; bottom: 84px; z-index: 40; display: none; flex-direction: column; gap: 6px; }
+        .scroll-nav.show { display: flex; }
+        #back-to-top { display: none !important; } /* 已由 scroll-nav 的「頂端」取代 */
+        .scroll-nav button { padding: 6px 10px; font-size: 0.75rem; border-radius: 999px; background: var(--card-dark); color: var(--text-main); border: 1px solid var(--border-color); box-shadow: 0 4px 14px rgba(0,0,0,0.25); cursor: pointer; opacity: 0.9; white-space: nowrap; }
+        .scroll-nav button:hover { background: var(--primary); border-color: var(--primary); color: #fff; opacity: 1; }
+        @media print { .scroll-nav { display: none !important; } }
         .link-card.kbd-focus { outline: 2px solid var(--primary); outline-offset: 2px; }
         .chip.drop-target { background: var(--primary); border-color: var(--primary); color: #fff; }
         .link-card[draggable="true"] { cursor: grab; }
@@ -1015,6 +1021,11 @@
         </div>
     </div>
 
+    <div class="scroll-nav" id="scroll-nav" role="group" aria-label="快速捲動">
+        <button type="button" onclick="scrollPageTo('top')" title="回到頂端 (Home)">▲ 頂端</button>
+        <button type="button" onclick="scrollPageTo('middle')" title="捲到頁面中間">● 中間</button>
+        <button type="button" onclick="scrollPageTo('bottom')" title="捲到底部 (End)">▼ 底部</button>
+    </div>
     <div id="toast-container" role="status" aria-live="polite" aria-atomic="false"></div>
 
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
@@ -5158,6 +5169,39 @@ $('q').addEventListener('input',draw);drawTags();draw();
                 else if(handleKbdNav(e)){ e.preventDefault(); }
             }
         });
+
+        // ---- v6：快速捲動（頂端／中間／底部） ----
+        function scrollPageTo(where) {
+            const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            const maxY = () => Math.max(0, Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) - window.innerHeight);
+            if (where === 'bottom' && visibleLimit < allLinksCache.length) {
+                // 先一次載入剩餘卡片（每次最多再載入 600 張，避免一次塞太多節點），再捲到最底
+                visibleLimit = Math.min(allLinksCache.length, visibleLimit + 600);
+                renderLinks(allLinksCache);
+                if (visibleLimit < allLinksCache.length) showToast(`已載入 ${visibleLimit} / ${allLinksCache.length} 筆，再按一次「底部」繼續載入`, 'info');
+                requestAnimationFrame(() => requestAnimationFrame(() => window.scrollTo({ top: maxY(), behavior: 'auto' })));
+                return;
+            }
+            const top = where === 'top' ? 0 : where === 'bottom' ? maxY() : Math.round(maxY() / 2);
+            window.scrollTo({ top, behavior: smooth ? 'smooth' : 'auto' });
+        }
+        (function initScrollNav() {
+            const nav = document.getElementById('scroll-nav');
+            if (!nav) return;
+            let ticking = false;
+            const update = () => {
+                ticking = false;
+                const app = document.getElementById('app-screen');
+                const visible = app && app.style.display !== 'none';
+                const scrollable = Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) - window.innerHeight > 400;
+                nav.classList.toggle('show', !!(visible && scrollable));
+            };
+            const req = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+            window.addEventListener('scroll', req, { passive: true });
+            window.addEventListener('resize', req);
+            new MutationObserver(req).observe(document.getElementById('links-container') || document.body, { childList: true });
+            req();
+        })();
 
         // ---- v5：鍵盤瀏覽卡片（j/k 移動、Enter 開啟、p 釘選、r 已讀、e 編輯、x 勾選） ----
         let kbdFocusId = '';
