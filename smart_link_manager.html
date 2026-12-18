@@ -482,6 +482,7 @@
                     <button type="button" class="menu-item" role="menuitem" id="btn-dead-check" onclick="startDeadLinkCheck()" title="失效檢測 (檢測中再次點擊可停止)"><i class="fas fa-heartbeat" id="dead-check-icon"></i>失效檢測<span id="dead-check-text" style="display:none;font-size:0.72rem;margin-left:auto;"></span></button>
                     <div class="menu-sep"></div>
                     <button type="button" class="menu-item" role="menuitem" onclick="exportData()"><i class="fas fa-download"></i>匯出 JSON 完整備份</button>
+                    <button type="button" class="menu-item" role="menuitem" onclick="exportShareablePage()"><i class="fas fa-share-nodes"></i>匯出目前資料夾為可分享網頁</button>
                     <button type="button" class="menu-item" role="menuitem" onclick="exportBookmarksHtml()"><i class="fas fa-file-code"></i>匯出瀏覽器 HTML 書籤</button>
                     <button type="button" class="menu-item" role="menuitem" onclick="document.getElementById('import-file').click()"><i class="fas fa-upload"></i>匯入 JSON / HTML 書籤</button>
                     <button type="button" class="menu-item" role="menuitem" onclick="exportAsMarkdown()"><i class="fab fa-markdown"></i>複製為 Markdown</button>
@@ -4241,6 +4242,87 @@
             a.download = autoBackup ? `slm_backup_before_merge_${new Date().toISOString().slice(0,10)}.json` : `slm_${new Date().toISOString().slice(0,10)}.json`;
             a.click();
             setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
+        }
+
+        // ---- v6：把目前資料夾（含子資料夾）匯出成獨立、唯讀、可搜尋的網頁，不含點擊數、提醒、縮圖等個人資料 ----
+        async function exportShareablePage() {
+            const links = await getAllLinks();
+            const folders = allFoldersCache.length ? allFoldersCache : await getFolders();
+            const tree = getFolderTree(folders);
+            const nameOf = new Map(folders.map(f => [f.id, f.name]));
+            let scopeIds = null, title = '我的連結';
+            if (activeFolder && activeFolder !== 'all') {
+                scopeIds = new Set(getFolderSubtreeIds(activeFolder, tree));
+                title = nameOf.get(activeFolder) || title;
+            }
+            const pathOf = id => {
+                const parts = []; let cur = id, guard = 0;
+                while (cur && nameOf.has(cur) && guard++ < 8) { parts.unshift(nameOf.get(cur)); cur = tree.parentOf.get(cur); }
+                return parts.join(' / ');
+            };
+            const items = [];
+            links.forEach(l => {
+                const fid = l.folderId || 'default';
+                if (scopeIds && !scopeIds.has(fid)) return;
+                const href = safeHref(l.url);
+                if (!href) return;
+                items.push({ t: String(l.title || l.url).slice(0, 300), u: href, d: String(l.description || '').slice(0, 500), c: catsOf(l).map(String).slice(0, 20), f: pathOf(fid) });
+            });
+            if (!items.length) { showToast('這個範圍沒有可匯出的連結', 'error'); return; }
+            if (!confirm(`即將匯出 ${items.length} 筆連結（網址、標題、說明、標籤、資料夾名稱）成一個網頁檔。\\n分享前請確認其中沒有私人或內部網址。要繼續嗎？`)) return;
+            // JSON 內的 < > & 與行分隔符一律跳脫，避免標題裡的 HTML 標籤破壞頁面
+            const data = JSON.stringify({ title, items }).replace(/[<>&\u2028\u2029]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+            const page = `<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer">
+<title>${escapeHtml(title)}</title>
+<style>
+:root{color-scheme:light dark;--bg:#f8fafc;--card:#fff;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;--pri:#6366f1}
+@media(prefers-color-scheme:dark){:root{--bg:#0f172a;--card:#1e293b;--text:#e2e8f0;--muted:#94a3b8;--line:#334155}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,'Segoe UI','PingFang TC','Noto Sans TC','Microsoft JhengHei',sans-serif}
+main{max-width:860px;margin:0 auto;padding:24px 16px 64px}h1{font-size:1.4rem;margin:0 0 4px}.sub{color:var(--muted);font-size:.85rem;margin-bottom:16px}
+input{width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--text);font:inherit}input:focus{outline:2px solid var(--pri)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.tag{border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:999px;padding:2px 10px;font-size:.8rem;cursor:pointer}.tag.on{background:var(--pri);border-color:var(--pri);color:#fff}
+h2{font-size:.9rem;color:var(--muted);margin:22px 0 8px;font-weight:600}
+.item{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px}
+.item a.t{color:var(--text);font-weight:600;text-decoration:none;word-break:break-word}.item a.t:hover{color:var(--pri);text-decoration:underline}
+.u{color:var(--muted);font-size:.75rem;word-break:break-all}.d{margin-top:4px;font-size:.85rem}.m{margin-top:6px;display:flex;gap:6px;flex-wrap:wrap}.m span{font-size:.72rem;color:var(--muted);border:1px solid var(--line);border-radius:6px;padding:0 6px}
+.empty{color:var(--muted);text-align:center;padding:40px 0}
+</style></head><body><main>
+<h1 id="h"></h1><div class="sub" id="n"></div>
+<input id="q" type="search" placeholder="搜尋標題、網址、說明或標籤…（空白分隔＝全部符合）" aria-label="搜尋">
+<div class="tags" id="tags"></div><div id="list"></div>
+</main>
+<script>
+const D=${data};let tag='';
+const $=id=>document.getElementById(id);
+$('h').textContent=D.title;document.title=D.title;
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+const counts=new Map();D.items.forEach(i=>i.c.forEach(c=>counts.set(c,(counts.get(c)||0)+1)));
+function drawTags(){const box=$('tags');box.textContent='';[...counts.entries()].sort((a,b)=>b[1]-a[1]).slice(0,40).forEach(([t,n])=>{const b=el('button','tag'+(tag===t?' on':''),t+' '+n);b.type='button';b.onclick=()=>{tag=tag===t?'':t;drawTags();draw()};box.appendChild(b)})}
+function draw(){
+  const terms=$('q').value.toLowerCase().split(/\\s+/).filter(Boolean);
+  const rows=D.items.filter(i=>(!tag||i.c.includes(tag))&&terms.every(w=>(i.t+' '+i.u+' '+i.d+' '+i.c.join(' ')).toLowerCase().includes(w)));
+  $('n').textContent='共 '+rows.length+' / '+D.items.length+' 筆';
+  const list=$('list');list.textContent='';
+  if(!rows.length){list.appendChild(el('div','empty','沒有符合的連結'));return}
+  const groups=new Map();rows.forEach(i=>{const k=i.f||'';if(!groups.has(k))groups.set(k,[]);groups.get(k).push(i)});
+  groups.forEach((arr,k)=>{
+    if(groups.size>1||k)list.appendChild(el('h2','',k||'未分類'));
+    arr.forEach(i=>{const box=el('div','item');const a=el('a','t',i.t);a.href=i.u;a.target='_blank';a.rel='noopener noreferrer nofollow';box.appendChild(a);box.appendChild(el('div','u',i.u));
+      if(i.d)box.appendChild(el('div','d',i.d));
+      if(i.c.length){const m=el('div','m');i.c.forEach(c=>m.appendChild(el('span','',c)));box.appendChild(m)}
+      list.appendChild(box)})});
+}
+$('q').addEventListener('input',draw);drawTags();draw();
+</scr` + `ipt></body></html>`;
+            const blob = new Blob([page], { type: 'text/html;charset=utf-8' });
+            const objUrl = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = objUrl;
+            a.download = `share_${new Date().toISOString().slice(0, 10)}.html`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
+            showToast(`✅ 已匯出 ${items.length} 筆連結的可分享網頁`, 'success');
         }
 
         async function exportBookmarksHtml() {
