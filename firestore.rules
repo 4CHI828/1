@@ -1,0 +1,57 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 自己的資料：只有自己能讀寫（原本的規則，不變）
+    match /users/{userId}/{document=**} {
+      allow read, write:
+        if request.auth != null
+        && request.auth.uid == userId;
+    }
+
+    // ===== 朋友共用帳本 =====
+    function sharedUidsOf(userId, wb) {
+      return get(/databases/$(database)/documents/users/$(userId)/workbooks/$(wb)).data.get('sharedUids', []);
+    }
+    function isSharedWith(userId, wb) {
+      return request.auth != null && request.auth.uid in sharedUidsOf(userId, wb);
+    }
+    function changed() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+
+    match /users/{userId}/workbooks/{wb} {
+      // 已加入的朋友：可以看帳本資料、改成員名單（不能改共用設定、帳本名稱）
+      allow read: if request.auth != null
+        && request.auth.uid in resource.data.get('sharedUids', []);
+      allow update: if request.auth != null
+        && request.auth.uid in resource.data.get('sharedUids', [])
+        && !changed().hasAny(['sharedUids', 'sharedNames', 'inviteCode', 'joinCode', 'name', 'ownerName', 'ownerUid']);
+
+      // 用邀請連結加入：邀請碼要對，而且只能把「自己」加進去
+      allow update: if request.auth != null
+        && resource.data.get('inviteCode', '') != ''
+        && request.resource.data.get('joinCode', '') == resource.data.inviteCode
+        && changed().hasOnly(['sharedUids', 'sharedNames', 'joinCode'])
+        && request.resource.data.sharedUids.toSet().difference(resource.data.get('sharedUids', []).toSet()).hasOnly([request.auth.uid])
+        && resource.data.get('sharedUids', []).toSet().difference(request.resource.data.sharedUids.toSet()).size() == 0
+        && request.resource.data.get('sharedNames', {}).diff(resource.data.get('sharedNames', {})).affectedKeys().hasOnly([request.auth.uid]);
+
+      // 自己離開
+      allow update: if request.auth != null
+        && request.auth.uid in resource.data.get('sharedUids', [])
+        && changed().hasOnly(['sharedUids', 'sharedNames'])
+        && request.resource.data.sharedUids.toSet() == resource.data.sharedUids.toSet().difference([request.auth.uid].toSet())
+        && request.resource.data.get('sharedNames', {}).diff(resource.data.get('sharedNames', {})).affectedKeys().hasOnly([request.auth.uid]);
+
+      // 帳本裡的每一筆帳
+      match /records/{recordId} {
+        allow read, write: if isSharedWith(userId, wb);
+      }
+      match /conflicts/{conflictId} {
+        allow read, write: if isSharedWith(userId, wb);
+      }
+    }
+  }
+}
