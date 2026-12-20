@@ -514,7 +514,7 @@
                     <button type="button" class="menu-item" role="menuitem" onclick="exportShareablePage()"><i class="fas fa-share-nodes"></i>匯出目前資料夾為可分享網頁</button>
                     <button type="button" class="menu-item" role="menuitem" onclick="exportBookmarksHtml()"><i class="fas fa-file-code"></i>匯出瀏覽器 HTML 書籤</button>
                     <button type="button" class="menu-item" role="menuitem" onclick="exportCsv()"><i class="fas fa-file-csv"></i>匯出 CSV（Excel 可開）</button>
-                    <button type="button" class="menu-item" role="menuitem" onclick="document.getElementById('import-file').click()"><i class="fas fa-upload"></i>匯入 JSON / HTML 書籤</button>
+                    <button type="button" class="menu-item" role="menuitem" onclick="document.getElementById('import-file').click()"><i class="fas fa-upload"></i>匯入 JSON / HTML 書籤 / CSV</button>
                     <button type="button" class="menu-item" role="menuitem" onclick="exportAsMarkdown()"><i class="fab fa-markdown"></i>複製為 Markdown</button>
                     <div class="menu-sep"></div>
                     <button type="button" class="menu-item" role="menuitem" id="btn-install-pwa" title="將本應用程式安裝至桌面或手機主畫面"><i class="fas fa-download"></i>安裝 App</button>
@@ -523,7 +523,7 @@
                     <button type="button" class="menu-item" role="menuitem" id="btn-logout" style="display:none;" onclick="handleLogout()"><i class="fas fa-sign-out-alt"></i>登出</button>
                 </div>
             </div>
-            <input type="file" id="import-file" style="display:none" accept=".json,.html,.htm" onchange="importData(event)">
+            <input type="file" id="import-file" style="display:none" accept=".json,.html,.htm,.csv" onchange="importData(event)">
         </div>
     </header>
 
@@ -644,7 +644,7 @@
                     <div class="help-icon-item"><span class="help-icon-badge"><i class="fas fa-sync-alt"></i></span><span><strong>強制重新整理：</strong>清除快取並重新載入頁面（資料不會遺失；網頁更新後看到舊版時使用）</span></div>
                     <div class="help-icon-item"><span class="help-icon-badge"><i class="fas fa-download"></i></span><span><strong>匯出 JSON：</strong>下載完整資料庫與資料夾備份</span></div>
                     <div class="help-icon-item"><span class="help-icon-badge"><i class="fas fa-file-code"></i></span><span><strong>匯出 HTML：</strong>匯出瀏覽器通用標準書籤檔</span></div>
-                    <div class="help-icon-item"><span class="help-icon-badge"><i class="fas fa-upload"></i></span><span><strong>智能匯入：</strong>支援 JSON 與瀏覽器 HTML 書籤</span></div>
+                    <div class="help-icon-item"><span class="help-icon-badge"><i class="fas fa-upload"></i></span><span><strong>智能匯入：</strong>支援 JSON、瀏覽器 HTML 書籤與 CSV（CSV 中已存在的網址會更新標題、摘要、備註、標籤等欄位，可復原）</span></div>
                     <div class="help-icon-item"><span class="help-icon-badge"><i class="fas fa-puzzle-piece"></i></span><span><strong>擴充功能：</strong>透過安裝說明取得 Chrome 擴充功能</span></div>
                 </div>
             </div>
@@ -798,7 +798,7 @@
             </div>
             <div class="form-group mt-3">
                 <label class="setting-row">
-                    <span class="text-xs font-medium"><i class="fas fa-user-shield mr-1.5" style="color:var(--success);"></i>隱私模式：不抓取預覽<small>不把網址送到 Microlink / YouTube / Google favicon，也不載入縮圖；失效檢測與重抓資訊會停用</small></span>
+                    <span class="text-xs font-medium"><i class="fas fa-user-shield mr-1.5" style="color:var(--success);"></i>隱私模式：不抓取預覽<small>不把網址送到 Microlink / YouTube / 你的 Worker，也不載入縮圖；失效檢測與重抓資訊會停用</small></span>
                     <input type="checkbox" id="privacy-checkbox" style="width:16px;height:16px;accent-color:var(--primary);cursor:pointer;" onchange="setPrivacyMode(this.checked)">
                 </label>
             </div>
@@ -807,6 +807,14 @@
                 <label for="check-endpoint-input" class="text-xs font-medium"><i class="fas fa-link-slash mr-1.5" style="color:var(--danger);"></i>自訂失效檢測／預覽圖端點（選填）</label>
                 <input type="url" id="check-endpoint-input" placeholder="https://link-check.chi828.workers.dev/" onchange="setCheckEndpoint(this.value)" style="width:100%;margin-top:0.3rem;">
                 <small style="color:var(--text-muted);font-size:0.7rem;">預設為 https://link-check.chi828.workers.dev/（你自己的 Cloudflare Worker），失效檢測與抓取網頁標題、預覽圖時，網址只會送到這個端點（Worker 的 /meta 路徑；失敗時才退回 Microlink）；留空會還原為預設值。</small>
+            </div>
+            <div class="form-group mt-3">
+                <label class="setting-row">
+                    <span class="text-xs font-medium"><i class="fas fa-download mr-1.5" style="color:var(--success);"></i>備份提醒（本機模式）<small>本機模式的資料只存在這個瀏覽器；超過所選天數沒備份時，會提醒你下載一份 JSON 備份</small></span>
+                    <select id="backup-remind-select" style="width:auto;" onchange="setBackupRemindDays(this.value)">
+                        <option value="0">關閉</option><option value="7">每 7 天</option><option value="14">每 14 天</option><option value="30">每 30 天</option>
+                    </select>
+                </label>
             </div>
             <div class="form-group mt-3">
                 <label class="setting-row">
@@ -1392,6 +1400,7 @@
                 url: cleanedUrl,
                 title: str(x?.title, 300) || getDomain(cleanedUrl),
                 description: str(x?.description, 1000),
+                note: str(x?.note, 2000).trim(),
                 categories: [...new Set(cats)],
                 image,
                 imageOriginal: httpThumb(x?.imageOriginal) || image,
@@ -1647,6 +1656,8 @@
             if (tcb) tcb.checked = autoTagSuggest;
             const cei = document.getElementById('check-endpoint-input');
             if (cei) cei.value = getCheckEndpoint();
+            const brs = document.getElementById('backup-remind-select');
+            if (brs) brs.value = String(getBackupRemindDays());
             const acs = document.getElementById('auto-check-select');
             if (acs) acs.value = String(getAutoCheckDays());
             const ncb = document.getElementById('notify-checkbox');
@@ -3155,7 +3166,7 @@
             if(includeDomainFallback){
                 try{
                     const host=new URL(l.url).hostname;
-                    list.push(`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=256`);
+                    list.push(faviconSrc(host, 256));
                 }catch(e){}
             }
             return uniqueThumbnailUrls(list);
@@ -3308,7 +3319,7 @@
                 img.dataset.thumbFaviconTried='1';
                 try{
                     const host=new URL(target.url).hostname;
-                    const fav=`https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=256`;
+                    const fav=faviconSrc(host, 256);
                     img.src=fav;
                     return;
                 }catch(e){}
@@ -3378,7 +3389,7 @@
         function handleThumbnailLoad(img,id){
             if(!img)return;
             const src=normalizeThumbnailUrl(img.currentSrc||img.src);
-            if(!src || /^data:image\//i.test(src) || /google\.com\/s2\/favicons/i.test(src)) return;
+            if(!src || /^data:image\//i.test(src) || isFaviconUrl(src)) return;
             const target=rawLinksCache.find(x=>safeId(x.id)===safeId(id));
             if(target && normalizeThumbnailUrl(target.image)===src && Array.isArray(target.imageCandidates) && target.imageCandidates.includes(src)) return;
             persistThumbnailCandidate(id,src,null,true);
@@ -3920,7 +3931,7 @@
                 ? `<span class="remind-badge ${due ? 'due' : ''}" data-action="remind" title="${due ? '提醒已到期，點擊重新設定' : '點擊修改提醒'}"><i class="fas fa-bell"></i> ${due ? '到期 ' : ''}${formatRemindTime(rt)}</span>` : '';
             const favicon = ctx.privacy
                 ? `<span class="favicon favicon-letter" style="background:${stringToHslColor(rawDomain, 0.5, 0.4)};" data-action="domain" data-domain="${escapeHtml(rawDomain)}" title="點擊篩選同網域 (${escapeHtml(rawDomain)})">${escapeHtml((rawDomain || '?').charAt(0).toUpperCase())}</span>`
-                : `<img loading="lazy" decoding="async" class="favicon" src="https://www.google.com/s2/favicons?domain=${domainHost}&sz=64" alt="" data-action="domain" data-domain="${escapeHtml(rawDomain)}" title="點擊篩選同網域 (${escapeHtml(rawDomain)})">`;
+                : `<img loading="lazy" decoding="async" class="favicon" src="${escapeHtml(faviconSrc(rawDomain, 64))}" alt="" data-action="domain" data-domain="${escapeHtml(rawDomain)}" title="點擊篩選同網域 (${escapeHtml(rawDomain)})">`;
             const extraClasses = `${isInitialRender ? 'card-enter' : ''} ${l.pinned ? 'is-pinned' : ''} ${l.isRead ? 'is-read' : ''} ${l.isDead ? 'is-dead' : ''} ${due ? 'is-due' : ''} ${fo ? 'has-folder' : ''} ${!safeImg ? 'no-image' : ''} ${isSelected ? 'batch-selected' : ''}`;
             const animStyle = isInitialRender ? `style="animation-delay:${Math.min(i * 0.015, 0.3)}s"` : '';
             const html = `<div class="link-card ${extraClasses}" data-id="${lid}" draggable="true" ${animStyle}>${cb}${fb}${ih}<div class="card-actions"><button type="button" class="btn-outline" data-action="copy" title="複製網址" aria-label="複製網址"><i class="fas fa-copy"></i></button><button type="button" class="btn-outline" data-action="pin" title="釘選置頂" aria-label="釘選置頂"><i class="fas fa-thumbtack" style="${l.pinned ? 'color:var(--warning);' : ''}"></i></button><button type="button" class="btn-outline" data-action="read" title="標記已讀" aria-label="標記已讀"><i class="fas ${l.isRead ? 'fa-check-circle' : 'fa-circle'}"></i></button><button type="button" class="btn-outline" data-action="remind" title="稍後閱讀提醒" aria-label="稍後閱讀提醒"><i class="fas fa-bell" style="${rt && !l.isRead ? 'color:var(--warning);' : ''}"></i></button><button type="button" class="btn-outline" data-action="edit" title="編輯" aria-label="編輯"><i class="fas fa-edit"></i></button><button type="button" class="btn-outline btn-delete" data-action="delete" title="刪除" aria-label="刪除"><i class="fas fa-trash"></i></button></div><div class="card-body-row"><div class="card-text-col"><p class="link-desc">${descHtml}</p><h3 class="link-title"><a href="${safeUrl}" target="_blank" rel="noopener noreferrer" data-action="open">${th}</a></h3><a href="${safeUrl}" target="_blank" rel="noopener noreferrer" class="link-url-display" data-action="open">${safeUrl}</a>${l.note ? `<div class="link-note" title="我的備註"><i class="fas fa-note-sticky"></i>${safeHighlightText(String(l.note).slice(0, 400), rawQuery)}</div>` : ''}</div>${sh}</div><div class="card-footer"><div class="source-info">${favicon}<span class="source-text">${timeText}</span><span id="click-badge-${lid}">${clickBadge}</span>${remindBadge}</div><div class="tags-container">${tg}</div></div>${dbadge}</div>`;
@@ -4221,7 +4232,7 @@
                         <button type="button" class="btn-outline" style="color:var(--danger);" data-action="delete" title="刪除" aria-label="刪除"><i class="fas fa-trash"></i></button>
                     </div>
                     <div class="k-title"><a href="${safeUrl}" target="_blank" rel="noopener noreferrer" data-action="open">${th}</a></div>
-                    <div class="k-desc">${descHtml}</div>
+                    <div class="k-desc">${descHtml}</div>${l.note ? `<div class="link-note" title="我的備註"><i class="fas fa-note-sticky"></i>${safeHighlightText(String(l.note).slice(0, 300), rawQuery)}</div>` : ''}
                 </div>`;
             };
             [['inbox', a], ['starred', b], ['done', c]].forEach(([key, arr]) => {
@@ -4322,6 +4333,7 @@
             a.href = objUrl;
             a.download = autoBackup ? `slm_backup_before_merge_${new Date().toISOString().slice(0,10)}.json` : `slm_${new Date().toISOString().slice(0,10)}.json`;
             a.click();
+            if (!autoBackup) { try { localStorage.setItem('lastBackupAt', String(Date.now())); localStorage.removeItem('backupSnoozeUntil'); } catch (e) {} }
             setTimeout(() => URL.revokeObjectURL(objUrl), 1000);
         }
 
@@ -4520,6 +4532,110 @@ $('q').addEventListener('input',draw);drawTags();draw();
             return { links: parsedLinks, folders: newFolders };
         }
 
+
+        // ---- CSV 匯入：欄位名稱與「匯出 CSV」相同，也接受常見英文欄名 ----
+        function parseCsvText(text) {
+            const t = String(text || '').replace(/^\uFEFF/, '');
+            const rows = []; let row = [], cell = '', q = false;
+            for (let i = 0; i < t.length; i++) {
+                const ch = t[i];
+                if (q) {
+                    if (ch === '"') { if (t[i + 1] === '"') { cell += '"'; i++; } else q = false; }
+                    else cell += ch;
+                } else if (ch === '"') q = true;
+                else if (ch === ',') { row.push(cell); cell = ''; }
+                else if (ch === '\n' || ch === '\r') {
+                    if (ch === '\r' && t[i + 1] === '\n') i++;
+                    row.push(cell); rows.push(row); row = []; cell = '';
+                } else cell += ch;
+            }
+            if (cell !== '' || row.length) { row.push(cell); rows.push(row); }
+            return rows.filter(r => r.some(c => String(c).trim() !== ''));
+        }
+        function csvFieldValue(l, k) {
+            const v = l[k];
+            if (k === 'isRead' || k === 'pinned') return !!v;
+            if (k === 'categories') return Array.isArray(v) ? v : (v ? [String(v)] : []);
+            if (k === 'folderId') return v || 'default';
+            return v == null ? '' : v;
+        }
+        function planCsvImport(text) {
+            const rows = parseCsvText(text);
+            if (rows.length < 2) return { links: [], folders: [], updates: new Map(), newFolderCount: 0, unchanged: 0, invalid: 0 };
+            const alias = {
+                title: ['標題', 'title', 'name', '名稱'], url: ['網址', 'url', 'link', 'href', '連結'], description: ['摘要', 'description', 'desc', '說明'],
+                note: ['備註', 'note', 'notes', '筆記'], tags: ['標籤', 'tags', 'tag', 'categories'], folder: ['資料夾', 'folder', 'folders'],
+                isRead: ['已讀', 'read', 'isread'], pinned: ['釘選', 'pinned', 'pin'], isDead: ['失效', 'dead', 'isdead'],
+                clicks: ['造訪次數', 'clicks', 'visits'], createdAt: ['建立時間', 'created', 'createdat', 'date']
+            };
+            const head = rows[0].map(h => String(h).trim().toLowerCase());
+            const col = {};
+            Object.entries(alias).forEach(([k, names]) => { const i = head.findIndex(h => names.includes(h)); if (i > -1) col[k] = i; });
+            if (col.url === undefined) return { links: [], folders: [], updates: new Map(), newFolderCount: 0, unchanged: 0, invalid: rows.length - 1 };
+            const unsafe = v => { const s = String(v == null ? '' : v); return /^'[=+\-@\t]/.test(s) ? s.slice(1) : s; };
+            const get = (r, k) => col[k] === undefined ? undefined : unsafe(r[col[k]]);
+            const yes = v => /^(是|y|yes|true|1|✓|v)$/i.test(String(v || '').trim());
+            const tree = getFolderTree(allFoldersCache);
+            const nameOf = new Map(allFoldersCache.map(f => [f.id, f.name]));
+            const pathOf = id => { const p = []; let cur = id, g = 0; while (cur && nameOf.has(cur) && g++ < 8) { p.unshift(nameOf.get(cur)); cur = tree.parentOf.get(cur); } return p.join(' / '); };
+            const pathToId = new Map(allFoldersCache.map(f => [pathOf(f.id), f.id]));
+            const folders = [], folderObj = new Map(allFoldersCache.map(f => [f.id, f]));
+            let newFolderCount = 0; const stamp = Date.now();
+            const ensureFolder = path => {
+                const parts = String(path || '').split('/').map(x => x.trim()).filter(Boolean).slice(0, 8);
+                if (!parts.length) return 'default';
+                let parent = '', acc = '';
+                for (const name of parts) {
+                    acc = acc ? acc + ' / ' + name : name;
+                    let id = pathToId.get(acc);
+                    if (!id) {
+                        id = `csvf_${stamp}_${newFolderCount++}`;
+                        pathToId.set(acc, id);
+                        folders.push({ id, name: name.slice(0, 60), icon: 'fa-folder', parentId: parent });
+                    } else if (!folders.some(f => f.id === id) && folderObj.has(id)) {
+                        folders.push(folderObj.get(id));
+                    }
+                    parent = id === 'default' ? '' : id;
+                }
+                return pathToId.get(acc);
+            };
+            const byKey = new Map(rawLinksCache.map(x => [dedupeKey(x.url), x]));
+            const links = [], updates = new Map(), seen = new Set();
+            let unchanged = 0, invalid = 0;
+            rows.slice(1).forEach((r, idx) => {
+                const cu = cleanUrl(String(get(r, 'url') || '').trim());
+                if (!cu) { invalid++; return; }
+                const key = dedupeKey(cu);
+                if (seen.has(key)) return;
+                seen.add(key);
+                const tagsRaw = get(r, 'tags');
+                const tags = tagsRaw === undefined ? undefined : [...new Set(String(tagsRaw).split(/[|,，、]/).map(x => x.trim().slice(0, 40)).filter(Boolean))].slice(0, 30);
+                const folderPath = get(r, 'folder');
+                const existing = byKey.get(key);
+                if (existing) {
+                    const patch = {};
+                    const setIf = (k, v) => { if (v !== undefined && JSON.stringify(v) !== JSON.stringify(csvFieldValue(existing, k))) patch[k] = v; };
+                    const ti = get(r, 'title'); if (ti !== undefined && String(ti).trim()) setIf('title', String(ti).slice(0, 300));
+                    const de = get(r, 'description'); if (de !== undefined) setIf('description', String(de).slice(0, 1000));
+                    const no = get(r, 'note'); if (no !== undefined) setIf('note', String(no).trim().slice(0, 2000));
+                    if (tags !== undefined) setIf('categories', tags);
+                    if (col.isRead !== undefined) setIf('isRead', yes(get(r, 'isRead')));
+                    if (col.pinned !== undefined) setIf('pinned', yes(get(r, 'pinned')));
+                    if (folderPath !== undefined) { const fid = pathToId.get(String(folderPath).split('/').map(x => x.trim()).filter(Boolean).join(' / ')) || (String(folderPath).trim() ? null : 'default'); if (fid && folderObj.has(fid)) setIf('folderId', fid); else if (fid === 'default') setIf('folderId', 'default'); }
+                    if (Object.keys(patch).length) updates.set(existing.id, patch); else unchanged++;
+                    return;
+                }
+                const created = Date.parse(String(get(r, 'createdAt') || '').replace(' ', 'T'));
+                links.push({
+                    url: cu, title: get(r, 'title') || '', description: get(r, 'description') || '', note: get(r, 'note') || '',
+                    categories: tags || [], folderId: folderPath ? ensureFolder(folderPath) : 'default',
+                    isRead: yes(get(r, 'isRead')), pinned: yes(get(r, 'pinned')), isDead: yes(get(r, 'isDead')),
+                    clicks: Number(get(r, 'clicks')) || 0, createdAt: Number.isFinite(created) ? created : 0
+                });
+            });
+            return { links, folders, updates, newFolderCount, unchanged, invalid };
+        }
+
         async function importData(ev){
             const f=ev.target.files[0];if(!f)return;
             // 匯入讀檔期間若切換帳號／模式，必須取消，避免把資料寫到另一個工作階段。
@@ -4527,13 +4643,20 @@ $('q').addEventListener('input',draw);drawTags();draw();
             const importStartedUid = currentUser?.uid || null;
             const importStartedGeneration = cloudSessionGeneration;
             const isHtmlFile = /\.(html?|htm)$/i.test(f.name);
+            const isCsvFile = /\.csv$/i.test(f.name);
             const r=new FileReader();
             r.onload=async e=>{
                 try{
                     const rawText = String(e.target.result || '');
-                    let incomingLinks = [], incomingFolders = [];
+                    let incomingLinks = [], incomingFolders = [], csvUpdates = null;
 
-                    if (isHtmlFile || /^\s*<!DOCTYPE NETSCAPE-Bookmark-file/i.test(rawText)) {
+                    if (isCsvFile) {
+                        const plan = planCsvImport(rawText);
+                        if (!plan.links.length && !plan.updates.size) throw new Error('CSV 中沒有可匯入的網址（需要「網址」或 url 欄位）');
+                        const msg = `CSV 匯入：\n・新增 ${plan.links.length} 筆連結${plan.newFolderCount ? `（含 ${plan.newFolderCount} 個新資料夾）` : ''}\n・更新 ${plan.updates.size} 筆既有連結${plan.unchanged ? `\n・${plan.unchanged} 筆內容相同，略過` : ''}${plan.invalid ? `\n・${plan.invalid} 列沒有有效網址，略過` : ''}\n\n要繼續嗎？`;
+                        if (!confirm(msg)) { if (ev.target) ev.target.value = ''; return; }
+                        incomingLinks = plan.links; incomingFolders = plan.folders; csvUpdates = plan.updates;
+                    } else if (isHtmlFile || /^\s*<!DOCTYPE NETSCAPE-Bookmark-file/i.test(rawText)) {
                         const parsed = parseBrowserBookmarksHtml(rawText);
                         incomingLinks = parsed.links;
                         incomingFolders = parsed.folders;
@@ -4669,6 +4792,19 @@ $('q').addEventListener('input',draw);drawTags();draw();
                         });
                     }
 
+                    if (csvUpdates && csvUpdates.size) {
+                        const before = new Map();
+                        csvUpdates.forEach((patch, id) => {
+                            const cur = rawLinksCache.find(x => x.id === id);
+                            if (cur) { const prev = {}; Object.keys(patch).forEach(k => { prev[k] = csvFieldValue(cur, k); }); before.set(id, prev); }
+                        });
+                        await applyLinkPatches(csvUpdates);
+                        await renderFolderChips();
+                        loadLinks();
+                        offerUndo(`✅ CSV：新增 ${uniqueNewLinks.length} 筆、更新 ${csvUpdates.size} 筆`, async () => { await applyLinkPatches(before); if (isLocalMode || !unsubscribeSnapshot) loadLinks(); });
+                        if (ev.target) ev.target.value = '';
+                        return;
+                    }
                     await renderFolderChips();
                     loadLinks();
                     showToast(`✅ 新增 ${uniqueNewLinks.length} 筆連結${uniqueNewFolders.length ? `、${uniqueNewFolders.length} 個資料夾` : ''}${skippedCount > 0 ? ` (已略過 ${skippedCount} 筆重複)` : ''}`, "success");
@@ -4954,6 +5090,14 @@ $('q').addEventListener('input',draw);drawTags();draw();
             } catch {}
             return '';
         }
+        function faviconSrc(host, size) {
+            const h = String(host || '').toLowerCase();
+            const e = getCheckEndpoint();
+            if (e && /^[a-z0-9.-]{1,253}$/.test(h)) { try { return new URL('favicon', e).href + '?domain=' + encodeURIComponent(h); } catch (err) {} }
+            return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(h)}&sz=${size || 64}`;
+        }
+        function isFaviconUrl(src) { return /google\.com\/s2\/favicons/i.test(src) || /\/favicon\?domain=/i.test(src); }
+
         function getMetaEndpoint() {
             const e = getCheckEndpoint();
             if (!e) return '';
@@ -5100,6 +5244,41 @@ $('q').addEventListener('input',draw);drawTags();draw();
             startDeadLinkCheck(true);
         }
         setTimeout(() => setInterval(tryAutoDeadCheck, 5000), 6000);
+
+        // ---- 本機模式備份提醒 ----
+        function getBackupRemindDays() { const v = localStorage.getItem('backupRemindDays'); if (v === null) return 14; const n = Number(v); return [7, 14, 30].includes(n) ? n : 0; }
+        function setBackupRemindDays(v) {
+            const n = Number(v);
+            try { localStorage.setItem('backupRemindDays', String([7, 14, 30].includes(n) ? n : 0)); } catch (e) {}
+            showToast(n ? `✅ 每 ${n} 天沒備份會提醒你` : '已關閉備份提醒', 'success');
+        }
+        const appStartedAt = Date.now();
+        let backupReminderShown = false;
+        function tryBackupReminder() {
+            if (backupReminderShown || !isLocalMode || Date.now() - appStartedAt < 20000) return;
+            if (document.visibilityState !== 'visible' || document.querySelector('.modal-overlay[style*="flex"]')) return;
+            const days = getBackupRemindDays();
+            if (!days || !rawLinksCache || !rawLinksCache.length) return;
+            const now = Date.now();
+            if (now < (Number(localStorage.getItem('backupSnoozeUntil')) || 0)) return;
+            const last = Number(localStorage.getItem('lastBackupAt')) || 0;
+            if (now - last < days * 86400000) return;
+            backupReminderShown = true;
+            const c = document.getElementById('toast-container');
+            const d = document.createElement('div');
+            d.className = 'toast info';
+            d.id = 'backup-reminder';
+            const span = document.createElement('span');
+            span.textContent = last ? `💾 已經 ${Math.floor((now - last) / 86400000)} 天沒備份了（本機資料只存在這個瀏覽器）` : '💾 你還沒備份過本機資料（清除瀏覽資料就會遺失）';
+            const go = document.createElement('button'); go.type = 'button'; go.className = 'toast-undo-btn'; go.textContent = '立即備份';
+            const later = document.createElement('button'); later.type = 'button'; later.className = 'toast-undo-btn'; later.textContent = '3 天後再說';
+            go.onclick = () => { d.remove(); exportData(); showToast('✅ 已下載備份檔', 'success'); };
+            later.onclick = () => { d.remove(); try { localStorage.setItem('backupSnoozeUntil', String(Date.now() + 3 * 86400000)); } catch (e) {} };
+            d.append(span, go, later);
+            c.appendChild(d);
+            setTimeout(() => { if (d.parentElement) d.remove(); }, 30000);
+        }
+        setTimeout(() => setInterval(tryBackupReminder, 5000), 6000);
 
         async function startDeadLinkCheck(auto){
             if (privacyNoPreview && !isCheckingLinks && !getCheckEndpoint()) { showToast('🔒 隱私模式已開啟：失效檢測會把網址送到 Microlink，請先在「顯示、閱讀與隱私設置」中關閉。', 'error'); return; }
@@ -5321,7 +5500,7 @@ $('q').addEventListener('input',draw);drawTags();draw();
 
             if (e.dataTransfer?.files?.length > 0) {
                 const file = e.dataTransfer.files[0];
-                if (/\.(json|html?|htm)$/i.test(file.name)) {
+                if (/\.(json|html?|htm|csv)$/i.test(file.name)) {
                     importData({ target: { files: [file], value: '' } });
                 } else {
                     showToast("⚠️ 僅支援拖入 .json 或 .html 書籤備份檔", "error");
@@ -5497,6 +5676,8 @@ $('q').addEventListener('input',draw);drawTags();draw();
             if (isQuickAddMode) {
                 const extUrl = urlParams.get('url');
                 const extTitle = urlParams.get('title');
+                // 先把 quick_add 參數從網址列移除：重新整理或從歷史紀錄回到此頁都不會再觸發新增。
+                try { const cu = new URL(location.href); ['quick_add', 'url', 'title'].forEach(k => cu.searchParams.delete(k)); history.replaceState(null, '', cu.href); } catch (e) {}
                 
                 if (extUrl) {
                     if (extUrl.includes('smart_link_manager') || extUrl.includes('file:///')) {
