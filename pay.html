@@ -2,7 +2,7 @@
 <html lang="zh-TW" style="font-size: 16px;">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="2.8.2">
+<meta name="app-version" content="3.0.0">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
 <link rel="dns-prefetch" href="//accounts.google.com">
 <link rel="preconnect" href="https://accounts.google.com">
@@ -70,7 +70,7 @@ import {
   browserLocalPersistence
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import {
-  getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, setDoc, getDoc, getDocs, writeBatch, serverTimestamp, deleteDoc, onSnapshot, query, where
+  getFirestore, initializeFirestore, persistentLocalCache, persistentMultipleTabManager, doc, collection, setDoc, getDoc, getDocs, writeBatch, serverTimestamp, deleteDoc, onSnapshot, query, where, updateDoc, arrayUnion, arrayRemove, deleteField
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -117,7 +117,7 @@ try {
       }).catch(e => { this._storagePromise = null; throw e; });
       return this._storagePromise;
     },
-    firestore: { doc, collection, setDoc, getDoc, getDocs, writeBatch, serverTimestamp, deleteDoc, onSnapshot, query, where },
+    firestore: { doc, collection, setDoc, getDoc, getDocs, writeBatch, serverTimestamp, deleteDoc, onSnapshot, query, where, updateDoc, arrayUnion, arrayRemove, deleteField },
     provider: firebaseProvider,
     signIn: () => signInWithPopup(firebaseAuth, firebaseProvider),
     signOut: () => signOut(firebaseAuth),
@@ -550,6 +550,36 @@ body.app-v7 .v7-taskbar-btn.is-primary { background: var(--v7-accent); border-co
 #view-settings .v7-section.is-folded { gap: 0; }
 .v7-fold-body[hidden] { display: none !important; }
 .v7-fold-body { display: flex; flex-direction: column; gap: 8px; }
+
+/* 結算幣別、年報、銀行匯入 */
+.v7-settle-cur { display: flex; flex-direction: column; gap: 6px; padding: 0 4px; }
+.v7-settle-cur .v7-ocr-langs { margin-top: 0; }
+.v7-yr-chart { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 150px; }
+.v7-yr-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 3px; min-width: 0; }
+.v7-yr-col i { display: block; width: 100%; max-width: 22px; background: var(--v7-accent); opacity: .55; border-radius: 6px 6px 2px 2px; min-height: 2px; }
+.v7-yr-col.is-top i { opacity: 1; }
+.v7-yr-col.is-future i { background: var(--v7-line); opacity: 1; }
+.v7-yr-val { font-size: .6rem; color: var(--v7-muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.v7-yr-m { font-size: .7rem; color: var(--v7-muted); }
+.v7-bank { display: flex; flex-direction: column; gap: 10px; }
+.v7-bank-tools { display: flex; gap: 12px; }
+.v7-bank-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; max-height: 52vh; overflow-y: auto; border: 1px solid var(--v7-line); border-radius: 14px; }
+.v7-bank-list li + li { border-top: 1px solid var(--v7-line); }
+.v7-bank-list label { display: flex; align-items: center; gap: 10px; padding: 10px 12px; cursor: pointer; min-height: 52px; color: var(--v7-text); }
+.v7-bank-list input[type=checkbox] { width: 20px; height: 20px; flex-shrink: 0; accent-color: var(--v7-accent); }
+.v7-bank-list li.is-dup { opacity: .6; }
+.v7-bank-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.v7-bank-title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .875rem; }
+.v7-bank-main small { color: var(--v7-muted); font-size: .72rem; }
+.v7-bank-main select { background: transparent; color: inherit; border: 0; border-bottom: 1px dashed var(--v7-line); font-size: .72rem; padding: 0; max-width: 8em; }
+.v7-bank-list b { font-variant-numeric: tabular-nums; font-size: .875rem; }
+.v7-rep-actions button:disabled { opacity: .5; cursor: default; }
+
+/* 共用帳本 */
+.v7-share-link { word-break: break-all; font-size: .8rem; padding: 10px 12px; border-radius: 12px; background: var(--v7-field); color: var(--v7-text); user-select: all; }
+.v7-share-people { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.v7-share-people li { display: flex; justify-content: space-between; align-items: center; min-height: 40px; border-bottom: 1px solid var(--v7-line); font-size: .875rem; color: var(--v7-text); }
+.v7-share-people li:last-child { border-bottom: 0; }
 .v7-sheet-panel { max-height: calc(100dvh - 32px); overflow-y: auto; overscroll-behavior: contain; }
 .v7-update-bar { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 50%; transform: translateX(-50%); z-index: 60; display: flex; align-items: center; gap: 8px; background: var(--v7-text); color: var(--v7-bg); border-radius: 999px; padding: 6px 6px 6px 16px; font-size: .875rem; font-weight: 700; box-shadow: 0 8px 24px rgba(0,0,0,.2); max-width: calc(100% - 24px); }
 .v7-update-bar span, .v7-update-bar button { white-space: nowrap; }
@@ -899,6 +929,7 @@ body.app-v7.kb-open .v7-nav { display: none; }
 <!-- Record View -->
 <div id="view-record" class="app-view v7-stack">
 <div id="recurringBanner" class="hidden v7-card v7-pad v7-recur-banner" role="status"></div>
+<div id="backupBanner" class="hidden v7-card v7-pad v7-recur-banner" role="status"></div>
 <div id="editModeBanner" class="hidden v7-edit-banner">
 <span class="min-w-0 truncate">正在修改：<strong id="editingIdText"></strong></span>
 <button type="button" onclick="cancelEdit(false)" class="v7-link-btn">取消修改</button>
@@ -1157,7 +1188,7 @@ body.app-v7.kb-open .v7-nav { display: none; }
 <button type="button" id="clearSearchBtn" class="hidden v7-clear">×</button>
 </label>
 <button type="button" id="batchModeToggleBtn" onclick="toggleHistoryBatchMode()" aria-pressed="false" title="批次選取（手機也可長按紀錄）" aria-label="批次選取" class="v7-icon-btn v7-icon-btn-field"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg></button>
-<button type="button" id="monthReportBtn" onclick="v7OpenMonthReport()" title="月報表" aria-label="月報表" class="v7-icon-btn v7-icon-btn-field"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4M8 17v-3M12 17v-5M16 17v-2"/></svg></button>
+<button type="button" id="monthReportBtn" onclick="v7OpenMonthReport()" title="月報表／年報表" aria-label="月報表與年報表" class="v7-icon-btn v7-icon-btn-field"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="17" rx="3"/><path d="M3 9h18M8 2v4M16 2v4M8 17v-3M12 17v-5M16 17v-2"/></svg></button>
 <button type="button" id="mainChartToggleBtn" onclick="toggleMainChart()" aria-pressed="false" title="圖表" aria-label="顯示圖表" class="v7-icon-btn v7-icon-btn-field"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 20V11M12 20V4M19 20v-6"/></svg></button>
 </div>
 <div id="historyChips" class="v7-chips" role="group" aria-label="篩選紀錄">
@@ -1308,6 +1339,10 @@ body.app-v7.kb-open .v7-nav { display: none; }
 </div>
 </section>
 <section class="v7-section">
+<h2 class="v7-h2">共用帳本</h2>
+<div class="v7-card v7-pad space-y-3" id="shareSection"></div>
+</section>
+<section class="v7-section">
 <div class="v7-section-head">
 <h2 class="v7-h2">匯率</h2>
 <span id="rateUpdateTime" class="v7-meta">載入中...</span>
@@ -1388,7 +1423,7 @@ body.app-v7.kb-open .v7-nav { display: none; }
 <section class="v7-section">
 <h2 class="v7-h2">資料</h2>
 <div class="v7-card v7-list">
-<button type="button" id="exportFullJsonBtn" class="v7-list-row"><span>完整備份（JSON）</span><svg class="v7-chev" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
+<button type="button" id="exportFullJsonBtn" class="v7-list-row"><span>完整備份（全部帳本＋收據照片）<span class="v7-meta block" id="backupLastText"></span></span><svg class="v7-chev" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
 <button type="button" id="exportCsvBtn" class="v7-list-row"><span>匯出 CSV（試算表）</span><svg class="v7-chev" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
 <button type="button" id="exportTxtBtn" class="v7-list-row"><span>匯出 TXT（純文字）</span><svg class="v7-chev" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
 <button type="button" id="undoLastActionBtn" class="v7-list-row"><span>復原上一步</span><svg class="v7-chev" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>
@@ -1406,6 +1441,11 @@ body.app-v7.kb-open .v7-nav { display: none; }
 <div id="trashListSettings" class="space-y-1.5 max-h-40 overflow-y-auto pr-1"></div>
 </div>
 <div class="v7-kv-block">
+<div class="v7-label pb-2">匯入銀行／信用卡明細（CSV）</div>
+<div class="flex gap-2 flex-wrap items-center pb-3">
+<label class="v7-secondary-btn cursor-pointer">選擇明細檔<input type="file" id="bankCsvInput" accept=".csv,.txt,text/csv" class="sr-only"></label>
+<span class="v7-meta flex-1 min-w-[150px]">從網銀或信用卡網站下載的 CSV，選要記的幾筆就好；已經記過的會自動跳過。</span>
+</div>
 <div class="v7-label pb-2">匯入帳本（CSV、TXT、JSON）</div>
 <div class="flex gap-2 flex-wrap items-center">
 <input type="file" id="importFileInput" accept=".csv,.txt,.json" aria-label="選擇要匯入的檔案" class="flex-1 min-w-[150px] text-xs v7-file">
@@ -1745,7 +1785,10 @@ function showToast(msg, type = "success") {
     setTimeout(() => toast.remove(), 4500);
 }
 
-function safeSetLocalStorage(key, value) { try { localStorage.setItem(key, value); return true; } catch (e) { return false; } }
+function safeSetLocalStorage(key, value) {
+    if (key === "split_members" && typeof v7SharedMembersHook === "function" && v7SharedMembersHook(value)) return true;
+    try { localStorage.setItem(key, value); return true; } catch (e) { return false; }
+}
 function getTodayString() {
     const d = new Date();
     const pad = n => String(n).padStart(2, "0");
@@ -2071,7 +2114,7 @@ async function backupFirestoreConflict(sheetName, winner, loser, reason = "versi
     try {
         const { f, user } = firestoreApi();
         const key = firestoreConflictKey(loser, winner, loser);
-        const ref = f.firestore.doc(f.db, "users", user.uid, "workbooks", firestoreWorkbookId(sheetName), "conflicts", key);
+        const ref = f.firestore.doc(f.db, ...v7WbSeg(sheetName), "conflicts", key);
         await f.firestore.setDoc(ref, { recordId: loser.id, reason, winnerRevision: firestoreRecordRevision(winner), loserRevision: firestoreRecordRevision(loser), loserRecord: { ...loser, receipt: "" }, createdAt: f.firestore.serverTimestamp(), deviceId: getFirestoreDeviceId() }, { merge: true });
         const log = loadJSON(FIRESTORE_CONFLICT_LOG_KEY, []);
         log.unshift({ sheetName, recordId: loser.id, reason, at: new Date().toISOString() });
@@ -2145,7 +2188,7 @@ async function replaceFirestoreSheetFromRecords(sheetName, records, interactive 
     const normalized = normalizeAllRecords(Array.isArray(records) ? records : []);
     try {
         const { f, user } = firestoreApi();
-        const recordsCol = f.firestore.collection(f.db, 'users', user.uid, 'workbooks', firestoreWorkbookId(sheetName), 'records');
+        const recordsCol = f.firestore.collection(f.db, ...v7WbSeg(sheetName), 'records');
         const remoteSnap = await f.firestore.getDocs(recordsCol);
         const desiredIds = new Set(normalized.filter(r => r?.id).map(r => String(r.id)));
         const purgeIds = new Set();
@@ -2262,7 +2305,7 @@ async function syncFirestoreNonCurrentSheet(sheetName) {
     if (converted.some(r => r?._receiptUploadFailed)) return false;
     local = prepareFirestoreRecords(converted);
     const { f } = firestoreApi();
-    const col = f.firestore.collection(f.db, "users", user.uid, "workbooks", firestoreWorkbookId(sheetName), "records");
+    const col = f.firestore.collection(f.db, ...v7WbSeg(sheetName), "records");
     const snap = await f.firestore.getDocs(col);
     const remote = snap.docs.map(d => d.data()).filter(r => r && r.id).map(normalizeRecord);
     remote.forEach(r => observeFirestoreLogicalClock(r._syncVersion));
@@ -2281,7 +2324,7 @@ async function syncFirestoreNonCurrentSheet(sheetName) {
         return clean;
     });
     saveLocalSheetMirror(sheetName, finalRecords);
-    await f.firestore.setDoc(firestoreWorkbookRef(sheetName), { name: sheetName, updatedAt: f.firestore.serverTimestamp(), recordCount: finalRecords.filter(r => !r.deleted && !r.purged).length, syncDeviceId: getFirestoreDeviceId(), syncClock: getFirestoreLogicalClock() }, { merge: true });
+    if (!v7IsGuestSheet(sheetName)) await f.firestore.setDoc(firestoreWorkbookRef(sheetName), { name: sheetName, updatedAt: f.firestore.serverTimestamp(), recordCount: finalRecords.filter(r => !r.deleted && !r.purged).length, syncDeviceId: getFirestoreDeviceId(), syncClock: getFirestoreLogicalClock() }, { merge: true });
     for (let i = 0; i < finalRecords.length; i += 450) {
         const chunk = finalRecords.slice(i, i + 450), batch = f.firestore.writeBatch(f.db);
         chunk.forEach(r => batch.set(firestoreRecordRef(sheetName, r.id), { ...r, _sheetName: sheetName, _syncedAt: f.firestore.serverTimestamp() }, { merge: true }));
@@ -2397,8 +2440,12 @@ function ldbOpen() {
     return new Promise(res => {
         try {
             if (!window.indexedDB) return res(null);
-            const rq = indexedDB.open("pay_ledger_db", 1);
-            rq.onupgradeneeded = () => { if (!rq.result.objectStoreNames.contains("kv")) rq.result.createObjectStore("kv"); };
+            const rq = indexedDB.open("pay_ledger_db", 2);
+            rq.onupgradeneeded = () => {
+                if (!rq.result.objectStoreNames.contains("kv")) rq.result.createObjectStore("kv");
+                // 收據照片另外放，開 App 時不會整批讀進記憶體
+                if (!rq.result.objectStoreNames.contains("photos")) rq.result.createObjectStore("photos");
+            };
             rq.onsuccess = () => res(rq.result);
             rq.onerror = () => res(null);
             rq.onblocked = () => res(null);
@@ -2669,10 +2716,52 @@ function renderSettlementSummary(records) {
     return summary;
 }
 
+
+// ===== 結算幣別：用外幣的帳，就用原本的外幣金額結算（不受匯率影響） =====
+var V7_SETTLE_SYM = { TWD: "NT$", JPY: "¥", USD: "US$", EUR: "€", KRW: "₩", THB: "฿", HKD: "HK$", CNY: "CN¥", VND: "₫" };
+function v7SettleCur() {
+    let c = "TWD";
+    try { c = localStorage.getItem(`settle_cur_${currentSheet}`) || "TWD"; } catch (_) {}
+    return V7_SETTLE_SYM[c] ? c : "TWD";
+}
+function v7SettleDecimals(cur) { return /^(USD|EUR)$/.test(cur) ? 2 : 0; }
+function v7SettleRound(n, cur) { const k = Math.pow(10, v7SettleDecimals(cur)); return Math.round(n * k) / k; }
+function v7SettleFmt(n, cur = v7SettleCur()) { const d = v7SettleDecimals(cur); return `${V7_SETTLE_SYM[cur] || cur} ${Number(n).toLocaleString(undefined, { minimumFractionDigits: d, maximumFractionDigits: d })}`; }
+function v7SettleRate(cur) { return cur === "TWD" ? 1 : (Number(exchangeRates?.[cur]) || V7_DEFAULT_RATES[cur] || 1); }
+// 台幣分攤金額 × 係數 = 結算幣別金額
+function v7SettleFactor(r, cur) {
+    if (!cur || cur === "TWD") return 1;
+    const amt = Number(r?.amount) || 0, twd = Number(r?.twdAmount) || 0;
+    if (String(r?.currency || "TWD").toUpperCase() === cur && amt > 0 && twd > 0) return amt / twd;
+    return 1 / v7SettleRate(cur);
+}
+function v7SettleCurrencies(records) {
+    const set = new Set(["TWD"]);
+    (records || []).forEach(r => { if ((r.type === "expense" || r.type === "settlement") && r.currency && V7_SETTLE_SYM[r.currency]) set.add(r.currency); });
+    set.add(v7SettleCur());
+    return Array.from(set);
+}
+function v7RenderSettleCurBar(records) {
+    let bar = document.getElementById("settleCurBar");
+    const head = document.getElementById("settleTransferTitle")?.closest(".v7-section-head");
+    if (!bar && head) { bar = document.createElement("div"); bar.id = "settleCurBar"; bar.className = "v7-settle-cur"; head.after(bar); }
+    if (!bar) return;
+    const list = v7SettleCurrencies(records), cur = v7SettleCur();
+    if (list.length < 2) { bar.classList.add("hidden"); bar.innerHTML = ""; return; }
+    bar.classList.remove("hidden");
+    bar.innerHTML = `<span class="v7-meta">用哪種錢結算</span><div class="v7-ocr-langs" role="group" aria-label="結算幣別">${list.map(c => `<button type="button" class="v7-chip" aria-pressed="${c === cur}" data-settle-cur="${c}">${c === "TWD" ? "台幣" : c}</button>`).join("")}</div>
+        ${cur !== "TWD" ? `<span class="v7-meta">${cur} 的帳用原本的 ${cur} 金額；其他幣別照現在匯率換算。按「標記已付」會記一筆 ${cur} 還款。</span>` : ""}`;
+    bar.onclick = e => {
+        const c = e.target.closest("[data-settle-cur]")?.dataset.settleCur; if (!c) return;
+        safeSetLocalStorage(`settle_cur_${currentSheet}`, c);
+        renderSettlement(getActiveRecords());
+    };
+}
+
 // ==========================================
 // 結算算法 (Settlement Engine) - 修復 NaN 守恆漏洞
 // ==========================================
-function calculateSettlementBalances(records) {
+function calculateSettlementBalances(records, cur = "TWD") {
     const balances = {};
     members.forEach(m => balances[m] = 0);
     balances["公費"] = 0;
@@ -2681,15 +2770,16 @@ function calculateSettlementBalances(records) {
         if (r?.type === "personal") return;
         const isPoolIncome = r?.type === "income" && r?.category === "公費" && Object.prototype.hasOwnProperty.call(parseShares(r), "公費");
         if (r?.type === "expense" || r?.type === "settlement" || isPoolIncome) {
+            const k = v7SettleFactor(r, cur);
             const payers = parsePayers(r);
             Object.entries(payers).forEach(([name, amt]) => {
                 if (!(name in balances)) balances[name] = 0; // 動態擴展未知成員
-                balances[name] += Number(amt) || 0;
+                balances[name] += (Number(amt) || 0) * k;
             });
             const shares = parseShares(r);
             Object.entries(shares).forEach(([name, amt]) => {
                 if (!(name in balances)) balances[name] = 0;
-                balances[name] -= Number(amt) || 0;
+                balances[name] -= (Number(amt) || 0) * k;
             });
         }
     });
@@ -2699,54 +2789,59 @@ function calculateSettlementBalances(records) {
 function renderSettlement(records) {
     renderSettlementSummary(records);
     const list = Array.isArray(records) ? records : [];
-    const balances = calculateSettlementBalances(list);
+    v7RenderSettleCurBar(list);
+    const scur = v7SettleCur(), sd = v7SettleDecimals(scur);
+    const fmtN = v => Math.abs(v).toLocaleString(undefined, { minimumFractionDigits: sd, maximumFractionDigits: sd });
+    const balances = calculateSettlementBalances(list, scur);
     // 每人在「分帳支出」中付了多少、應攤多少；還款與公費繳款另外以差額呈現，讓數字對得起來。
     const paidExp = {}, shareExp = {};
     list.forEach(r => {
         if (r?.type !== "expense") return;
-        Object.entries(parsePayers(r)).forEach(([n, a]) => { paidExp[n] = (paidExp[n] || 0) + (Number(a) || 0); });
-        Object.entries(parseShares(r)).forEach(([n, a]) => { shareExp[n] = (shareExp[n] || 0) + (Number(a) || 0); });
+        const k = v7SettleFactor(r, scur);
+        Object.entries(parsePayers(r)).forEach(([n, a]) => { paidExp[n] = (paidExp[n] || 0) + (Number(a) || 0) * k; });
+        Object.entries(parseShares(r)).forEach(([n, a]) => { shareExp[n] = (shareExp[n] || 0) + (Number(a) || 0) * k; });
     });
     const grid = document.getElementById("settlementGrid");
     const names = Object.keys(balances).filter(n => n !== "公費" || Math.abs(balances[n]) >= 0.5 || paidExp[n] || shareExp[n]);
     grid.innerHTML = names.map(name => {
-        const bal = balances[name], rounded = Math.round(bal);
-        const net = rounded === 0 ? "0" : `${rounded > 0 ? "+" : "−"}${Math.abs(rounded).toLocaleString()}`;
+        const bal = balances[name], rounded = v7SettleRound(bal, scur);
+        const net = rounded === 0 ? "0" : `${rounded > 0 ? "+" : "−"}${fmtN(rounded)}`;
         const cls = rounded > 0 ? "v7-pos" : rounded < 0 ? "v7-neg" : "";
         const hint = rounded > 0 ? "可領回" : rounded < 0 ? "要付" : "已結清";
-        const parts = [`付了 ${Math.round(paidExp[name] || 0).toLocaleString()}`, `應攤 ${Math.round(shareExp[name] || 0).toLocaleString()}`];
+        const parts = [`付了 ${fmtN(v7SettleRound(paidExp[name] || 0, scur))}`, `應攤 ${fmtN(v7SettleRound(shareExp[name] || 0, scur))}`];
         const other = bal - ((paidExp[name] || 0) - (shareExp[name] || 0));
-        if (Math.abs(other) >= 0.5) parts.push(`${other > 0 ? "已付出" : "已收回"} ${Math.round(Math.abs(other)).toLocaleString()}`);
+        if (Math.abs(other) >= (sd ? 0.005 : 0.5)) parts.push(`${other > 0 ? "已付出" : "已收回"} ${fmtN(v7SettleRound(other, scur))}`);
         return `<button type="button" class="v7-member" onclick="openMemberDrilldown('${escapeHtml(escapeJsStr(name))}')" aria-label="${escapeHtml(name)}，結餘 ${net}，查看對帳明細">
             <span class="v7-member-top"><span class="v7-member-name">${v7Avatar(name)}${escapeHtml(name)}</span><span class="v7-member-net ${cls}">${net}</span></span>
             <span class="v7-member-sub"><span>${parts.join(" · ")}</span><span>${hint}</span></span>
         </button>`;
     }).join("") || `<div class="v7-kv"><span>還沒有成員</span></div>`;
 
+    const eps = sd ? 0.005 : 0.1;
     const debts = [], credits = [];
     Object.entries(balances).forEach(([name, bal]) => {
-        if (bal < -0.1) debts.push({ name, amt: Math.abs(bal) });
-        else if (bal > 0.1) credits.push({ name, amt: bal });
+        if (bal < -eps) debts.push({ name, amt: Math.abs(bal) });
+        else if (bal > eps) credits.push({ name, amt: bal });
     });
     const transfers = [];
     let dIdx = 0, cIdx = 0;
     while (dIdx < debts.length && cIdx < credits.length) {
         const d = debts[dIdx], c = credits[cIdx];
         const amount = Math.min(d.amt, c.amt);
-        transfers.push({ from: d.name, to: c.name, amt: Math.round(amount) });
+        transfers.push({ from: d.name, to: c.name, amt: v7SettleRound(amount, scur) });
         d.amt -= amount; c.amt -= amount;
-        if (d.amt <= 0.1) dIdx++;
-        if (c.amt <= 0.1) cIdx++;
+        if (d.amt <= eps) dIdx++;
+        if (c.amt <= eps) cIdx++;
     }
     const shown = transfers.filter(t => t.amt > 0);
     const title = document.getElementById("settleTransferTitle"), totalEl = document.getElementById("settleTransferTotal");
     if (title) title.textContent = shown.length ? `還要轉帳 ${shown.length} 筆` : "都結清了";
-    if (totalEl) totalEl.textContent = shown.length ? `共 NT$ ${shown.reduce((s, t) => s + t.amt, 0).toLocaleString()}` : "";
+    if (totalEl) totalEl.textContent = shown.length ? `共 ${v7SettleFmt(v7SettleRound(shown.reduce((s, t) => s + t.amt, 0), scur), scur)}` : "";
     const tBox = document.getElementById("settlementTransfers");
     tBox.innerHTML = shown.map(t => `<div class="v7-transfer">
             <div class="v7-transfer-main">
                 <span class="v7-transfer-who">${v7Avatar(t.from, "is-sm")}${escapeHtml(t.from)}<svg class="v7-chev" role="img" aria-label="轉給" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>${v7Avatar(t.to, "is-sm")}${escapeHtml(t.to)}</span>
-                <span class="v7-transfer-amt">NT$ ${t.amt.toLocaleString()}</span>
+                <span class="v7-transfer-amt">${v7SettleFmt(t.amt, scur)}</span>
             </div>
             <button type="button" onclick="markSettlementPaid('${jsAttr(t.from)}','${jsAttr(t.to)}',${Number(t.amt)})" class="v7-secondary-btn" title="記錄已給錢，會新增一筆平帳還款紀錄">標記已付</button>
         </div>`).join("") || `<div class="v7-kv"><span>帳目已平，不需要轉帳</span></div>`;
@@ -2757,7 +2852,8 @@ function renderSettlement(records) {
 window.markSettlementPaid = async function(from, to, amount) {
     const payer = String(from || "").trim();
     const receiver = String(to || "").trim();
-    const twd = Math.round(Number(amount) || 0);
+    const scur = v7SettleCur(), amtC = v7SettleRound(Number(amount) || 0, scur);
+    const twd = Math.round(amtC * v7SettleRate(scur));
     if (!payer || !receiver || twd <= 0) return showToast("無效的結算金額", "error");
     if (payer === receiver) return showToast("付款人與收款人不能相同", "error");
 
@@ -2767,7 +2863,7 @@ window.markSettlementPaid = async function(from, to, amount) {
 
     const ok = await openActionSheet({
         title: `確認 ${payer} 已付給 ${receiver}？`,
-        message: `NT$ ${twd.toLocaleString()} · 會新增一筆「平帳還款」紀錄`,
+        message: `${v7SettleFmt(amtC, scur)}${scur !== "TWD" ? `（約 NT$ ${twd.toLocaleString()}）` : ""} · 會新增一筆「平帳還款」紀錄`,
         actions: [{ label: "確認已付", value: true, tone: "primary" }, { label: "取消", value: false }]
     });
     if (ok !== true) return;
@@ -2778,10 +2874,10 @@ window.markSettlementPaid = async function(from, to, amount) {
         let record = normalizeRecord({
             id: generateUUID(),
             title: `平帳還款：${payer} → ${receiver}`,
-            amount: twd,
-            currency: "TWD",
+            amount: scur === "TWD" ? twd : amtC,
+            currency: scur,
             twdAmount: twd,
-            rate: 1,
+            rate: scur === "TWD" ? 1 : v7SettleRate(scur),
             category: "結算",
             type: "settlement",
             date: getTodayString(),
@@ -2807,8 +2903,8 @@ window.markSettlementPaid = async function(from, to, amount) {
         const cloudSynced = await saveRecordsToDrive(true);
         showToast(
             cloudSynced
-                ? `✅ 已記錄：${payer} 已給 ${receiver} $${twd.toLocaleString()} TWD`
-                : `已記錄本機：${payer} 已給 ${receiver} $${twd.toLocaleString()}，等待雲端同步`,
+                ? `✅ 已記錄：${payer} 已給 ${receiver} ${v7SettleFmt(amtC, scur)}`
+                : `已記錄本機：${payer} 已給 ${receiver} ${v7SettleFmt(amtC, scur)}，等待雲端同步`,
             cloudSynced ? "success" : "info"
         );
     } catch (e) {
@@ -4107,7 +4203,7 @@ let receiptOcrRunning = false;
 var v7LastOcrPhoto = "";
 async function v7AttachOcrPhoto(file) {
     v7LastOcrPhoto = "";
-    if (!file || !canAttachReceiptPhoto()) return;
+    if (!file || !(canAttachReceiptPhoto() || v7PhotoStoreOk())) return;
     try {
         v7LastOcrPhoto = await compressReceiptFile(file);
         if (!editingRecordId || !uploadedReceiptBase64) { pendingReceiptCloneRecord = null; setReceiptPreview(v7LastOcrPhoto); }
@@ -5026,13 +5122,14 @@ function bindFirebaseAuth() {
             safeSetLocalStorage("firebase_display_name", user.displayName || "");
             // Firestore 模式是帳號層級設定，不能只依賴本機 localStorage。
             // 新裝置登入同一帳號時，先讀 users/{uid} 判斷是否已啟用雲端模式。
-            void startFirestoreSessionForUser().catch(e => console.warn("Firestore 自動載入失敗", e));
+            void startFirestoreSessionForUser().catch(e => console.warn("Firestore 自動載入失敗", e)).finally(() => { try { v7RenderShareSection(); v7ProcessPendingJoin(); } catch (_) {} });
         } else {
             stopFirestoreMetaRealtimeListeners();
             stopFirestoreRealtimeListener();
             safeSetLocalStorage("firebase_uid", "");
             safeSetLocalStorage("firebase_email", "");
             safeSetLocalStorage("firebase_display_name", "");
+            v7StopGuestDocListener(); v7RenderShareSection();
         }
     });
     return true;
@@ -5065,6 +5162,74 @@ function getFirebaseUser() {
 
 // 收據「附加照片」僅開放給指定帳號：WU chi 或 chi828@gmail.com。
 // 以 Firebase 登入身分判斷，避免只靠本機 localStorage 造成權限誤判。
+
+// ===== 收據照片：存在這支手機的資料庫（不需登入、不佔雲端） =====
+var editingReceiptLocalId = "", editingReceiptLocalData = "";
+function v7PhotoStoreOk() { try { return !!(LDB.ok && LDB.db && LDB.db.objectStoreNames.contains("photos")); } catch (_) { return false; } }
+function v7CloudPhotoAllowed() { return isFirestoreMode() && !!getFirebaseUser() && canAttachReceiptPhoto(); }
+function v7PhotoTx(mode, fn) {
+    return new Promise((res, rej) => {
+        try {
+            const tx = LDB.db.transaction("photos", mode), st = tx.objectStore("photos");
+            let out; const rq = fn(st); if (rq) rq.onsuccess = () => { out = rq.result; };
+            tx.oncomplete = () => res(out); tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error || new Error("aborted"));
+        } catch (e) { rej(e); }
+    });
+}
+function v7PhotoPut(id, dataUrl) { return v7PhotoTx("readwrite", st => st.put(dataUrl, id)); }
+async function v7PhotoGet(id) { if (!id || !v7PhotoStoreOk()) return ""; try { return (await v7PhotoTx("readonly", st => st.get(id))) || ""; } catch (_) { return ""; } }
+function v7PhotoDel(id) { return v7PhotoTx("readwrite", st => st.delete(id)); }
+function v7PhotoKeys() { return v7PhotoTx("readonly", st => st.getAllKeys()); }
+function v7PhotoReferencedIds() {
+    const ids = new Set();
+    const add = list => (Array.isArray(list) ? list : []).forEach(r => { if (r && r.receiptLocalId && !r.purged) ids.add(String(r.receiptLocalId)); });
+    add(typeof cachedRecords !== "undefined" ? cachedRecords : []);
+    LDB.cache.forEach((v, k) => { if (String(k).startsWith("local_records_")) add(v); });
+    LDB.snaps.forEach(list => list.forEach(snap => add(snap.records)));   // 備份版本還原時照片也要在
+    return ids;
+}
+async function v7PhotoGc(onlyId) {
+    if (!v7PhotoStoreOk()) return 0;
+    try {
+        const used = v7PhotoReferencedIds();
+        const keys = onlyId ? [onlyId] : await v7PhotoKeys();
+        let n = 0;
+        for (const k of keys) if (!used.has(String(k))) { await v7PhotoDel(k); n++; }
+        return n;
+    } catch (_) { return 0; }
+}
+async function v7PhotoStoreForRecord(record) {
+    // 有雲端照片權限的帳號照舊上傳 Firebase；其他人存在這支手機
+    if (v7CloudPhotoAllowed() || !v7PhotoStoreOk()) return record;
+    const old = editingRecordId ? (cachedRecords.find(r => r.id === editingRecordId) || null) : null;
+    const oldId = String(old?.receiptLocalId || "");
+    let pid = "";
+    if (record.receipt && String(record.receipt).startsWith("data:image/")) {
+        pid = oldId && record.receipt === editingReceiptLocalData ? oldId : `ph_${generateUUID()}`;
+        if (pid !== oldId) {
+            try { await v7PhotoPut(pid, record.receipt); }
+            catch (e) { showToast("⚠️ 收據照片沒存成功（手機空間不足？），紀錄照常儲存", "error"); pid = ""; }
+        }
+        record = { ...record, receipt: "" };
+    }
+    record = { ...record, receiptLocalId: pid };
+    if (oldId && oldId !== pid) setTimeout(() => v7PhotoGc(oldId), 1500);
+    return record;
+}
+async function v7LoadLocalPhotoToForm(r, asEdit) {
+    if (!r?.receiptLocalId || r.receipt) return;
+    const want = editingRecordId, data = await v7PhotoGet(r.receiptLocalId);
+    if (!data || editingRecordId !== want) return;
+    if (asEdit) editingReceiptLocalData = data;
+    setReceiptPreview(data);
+}
+async function v7CollectLocalPhotos() {
+    const out = {};
+    if (!v7PhotoStoreOk()) return out;
+    for (const id of v7PhotoReferencedIds()) { const d = await v7PhotoGet(id); if (d) out[id] = d; }
+    return out;
+}
+
 function canAttachReceiptPhoto(user = getFirebaseUser()) {
     const email = String(user?.email || "").trim().toLowerCase();
     const displayName = String(user?.displayName || "").trim().toLowerCase();
@@ -5074,7 +5239,7 @@ function updateReceiptPhotoAccess(user = getFirebaseUser()) {
     const allowed = canAttachReceiptPhoto(user);
     const wrap = document.getElementById("receiptPhotoAttachWrap");
     const copyButton = document.getElementById("copyBankAccountBtn");
-    if (wrap) wrap.classList.toggle("hidden", !allowed);
+    if (wrap) wrap.classList.toggle("hidden", !(allowed || v7PhotoStoreOk()));
     if (copyButton) {
         copyButton.classList.toggle("hidden", !allowed);
         copyButton.classList.toggle("inline-flex", allowed);
@@ -5165,6 +5330,264 @@ function firestoreApi() {
     if (!user?.uid) throw new Error("請先登入 Firebase");
     return { f, user };
 }
+
+// ==========================================
+// 朋友共用帳本
+// 帳本仍存在主人的雲端（users/主人/workbooks/帳本）；朋友用邀請連結加入後，
+// 主人在帳本上記下朋友的帳號（sharedUids），Firebase 規則才允許朋友讀寫這本帳的紀錄。
+// ==========================================
+var V7_SHARED_KEY = "pay_shared_ledgers";
+var v7SharedLedgers = (() => { try { const v = JSON.parse(localStorage.getItem(V7_SHARED_KEY) || "{}"); return v && typeof v === "object" && !Array.isArray(v) ? v : {}; } catch (_) { return {}; } })();
+var v7WbMeta = {}, v7GuestMeta = {}, v7GuestDocUnsub = null, v7GuestDocSheet = "", v7JoinBusy = false, v7SharedMembersTimer = 0;
+function v7SaveSharedRegistry() { safeSetLocalStorage(V7_SHARED_KEY, JSON.stringify(v7SharedLedgers)); }
+function v7IsGuestSheet(name = currentSheet) { return !!v7SharedLedgers[name]; }
+function v7WbSeg(sheetName) {
+    const g = v7SharedLedgers[sheetName];
+    if (g) return ["users", g.owner, "workbooks", g.wb];
+    const { user } = firestoreApi();
+    return ["users", user.uid, "workbooks", firestoreWorkbookId(sheetName)];
+}
+function v7SheetMeta(name = currentSheet) { return v7IsGuestSheet(name) ? (v7GuestMeta[name] || null) : (v7WbMeta[name] || null); }
+function v7IsSharingOn(meta) { return !!meta && (!!meta.inviteCode || (Array.isArray(meta.sharedUids) && meta.sharedUids.length > 0)); }
+// 共用中的帳本用「帳本自己的成員名單」，其他帳本用自己的名單
+function v7LedgerSharedMembers(name = currentSheet) {
+    const meta = v7SheetMeta(name);
+    if (v7IsGuestSheet(name) || v7IsSharingOn(meta)) {
+        if (meta && Array.isArray(meta.members) && meta.members.length) return meta.members;
+        const cached = loadJSON(`pay_ledger_members_${name}`, null);
+        if (Array.isArray(cached) && cached.length) return cached;
+    }
+    return null;
+}
+function v7SharedActive() { return !!v7LedgerSharedMembers(currentSheet); }
+function v7OwnMembers() { const v = loadJSON("split_members", ["我", "他"]); return Array.isArray(v) && v.length ? v : ["我", "他"]; }
+function v7ApplyLedgerMembers() {
+    const sm = v7LedgerSharedMembers(currentSheet);
+    if (sm) try { localStorage.setItem(`pay_ledger_members_${currentSheet}`, JSON.stringify(sm)); } catch (_) {}
+    const next = sm ? sm.slice() : v7OwnMembers();
+    if (JSON.stringify(next) !== JSON.stringify(members)) {
+        members = next;
+        try { renderMemberControls(); renderAllViews(); } catch (_) {}
+    }
+    const me = localStorage.getItem(`pay_shared_me_${currentSheet}`);
+    const payer = document.getElementById("payer");
+    if (me && payer && members.includes(me) && !editingRecordId) { payer.value = me; try { v7RefreshFormChips(); } catch (_) {} }
+}
+// 成員名單有變：共用中的帳本改寫到帳本上（大家一起看到），不動自己的名單
+function v7SharedMembersHook(value) {
+    if (!v7SharedActive()) return false;
+    let list; try { list = JSON.parse(value); } catch (_) { return false; }
+    if (!Array.isArray(list)) return false;
+    const meta = v7SheetMeta(currentSheet) || {};
+    if (JSON.stringify(meta.members || []) === JSON.stringify(list)) return true;
+    meta.members = list.slice();
+    if (v7IsGuestSheet()) v7GuestMeta[currentSheet] = meta; else v7WbMeta[currentSheet] = meta;
+    try { localStorage.setItem(`pay_ledger_members_${currentSheet}`, JSON.stringify(list)); } catch (_) {}
+    const sheet = currentSheet;
+    clearTimeout(v7SharedMembersTimer);
+    v7SharedMembersTimer = setTimeout(async () => {
+        try { const { f } = firestoreApi(); await f.firestore.setDoc(firestoreWorkbookRef(sheet), { members: list.slice() }, { merge: true }); }
+        catch (e) { console.warn("共用帳本成員同步失敗", e); showToast("共用帳本的成員名單沒有同步成功", "error"); }
+    }, 400);
+    return true;
+}
+function v7RefreshGuestSheetsInMap() {
+    let changed = false;
+    Object.keys(sheetFileMap || {}).forEach(n => { if (String(sheetFileMap[n] || "").startsWith("shared:") && !v7SharedLedgers[n]) { delete sheetFileMap[n]; changed = true; } });
+    Object.entries(v7SharedLedgers).forEach(([n, g]) => { const v = `shared:${g.owner}/${g.wb}`; if (sheetFileMap[n] !== v) { sheetFileMap[n] = v; changed = true; } });
+    if (changed) safeSetLocalStorage("app_sheet_map", JSON.stringify(sheetFileMap));
+    return changed;
+}
+function v7StopGuestDocListener() { if (typeof v7GuestDocUnsub === "function") { try { v7GuestDocUnsub(); } catch (_) {} } v7GuestDocUnsub = null; v7GuestDocSheet = ""; }
+function v7StartWbDocListener(sheetName) {
+    if (v7GuestDocSheet === sheetName && v7GuestDocUnsub) return;
+    v7StopGuestDocListener();
+    if (!v7IsGuestSheet(sheetName) || !getFirebaseUser()) { v7ApplyLedgerMembers(); v7RenderShareSection(); return; }
+    try {
+        const { f } = firestoreApi();
+        v7GuestDocSheet = sheetName;
+        v7GuestDocUnsub = f.firestore.onSnapshot(firestoreWorkbookRef(sheetName), snap => {
+            v7GuestMeta[sheetName] = snap.exists() ? (snap.data() || {}) : {};
+            if (sheetName === currentSheet) { v7ApplyLedgerMembers(); v7RenderShareSection(); }
+        }, err => {
+            console.warn("共用帳本讀取失敗", err);
+            if (sheetName === currentSheet && /permission/i.test(String(err?.code || err?.message || ""))) {
+                showToast("你已經不在這本共用帳本裡了（可能被主人移除或停止共用）", "error", { actionLabel: "移除這本", onAction: () => v7LeaveShared(sheetName, true) });
+            }
+        });
+    } catch (e) { console.warn(e); }
+}
+function v7RandomCode(n = 20) { const a = new Uint8Array(n); crypto.getRandomValues(a); return Array.from(a, x => "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789"[x % 56]).join(""); }
+function v7InviteLink(meta, sheet = currentSheet) {
+    const { user } = firestoreApi();
+    const base = new URL("./pay.html", location.href);
+    base.search = ""; base.hash = "";
+    return `${base.href}?join=${encodeURIComponent(`${user.uid}~${firestoreWorkbookId(sheet)}~${meta.inviteCode}`)}`;
+}
+async function v7ShareInvite(regenerate = false) {
+    if (!(isFirestoreMode() && getFirebaseUser())) return showToast("請先在上面用 Google 登入雲端，才能邀請朋友", "info");
+    if (v7IsGuestSheet()) return;
+    const sheet = currentSheet;
+    try {
+        const { f, user } = firestoreApi();
+        await saveRecordsToDrive(false);   // 先把帳本推上雲端，朋友一打開就有資料
+        const meta = v7WbMeta[sheet] || {};
+        const code = !regenerate && meta.inviteCode ? meta.inviteCode : v7RandomCode();
+        const data = { name: sheet, inviteCode: code, ownerName: user.displayName || user.email || "朋友", ownerUid: user.uid, sharedUids: f.firestore.arrayUnion() };
+        if (!v7IsSharingOn(meta)) data.members = members.slice();
+        await f.firestore.setDoc(firestoreWorkbookRef(sheet), data, { merge: true });
+        v7WbMeta[sheet] = { ...meta, ...data, sharedUids: meta.sharedUids || [], members: data.members || meta.members };
+        v7ApplyLedgerMembers(); v7RenderShareSection();
+        const link = v7InviteLink(v7WbMeta[sheet], sheet);
+        const text = `一起來記「${sheet}」這本帳吧！用這個連結加入（要用 Google 登入）：\n${link}`;
+        openUiSheet({ id: "shareInviteModal", title: regenerate ? "新的邀請連結" : "邀請朋友一起記帳", message: "把連結傳給朋友。對方用 Google 登入後，就能在自己的手機上記這本帳，大家看到的是同一本。" + (regenerate ? "舊的連結已經失效。" : ""),
+            bodyHtml: `<div class="v7-rep"><div class="v7-share-link" tabindex="0">${escapeHtml(link)}</div><div class="v7-rep-actions"><button type="button" class="is-primary" data-sh-copy>複製連結</button>${navigator.share ? `<button type="button" class="is-ghost" data-sh-share>分享到 LINE…</button>` : ""}</div><p class="v7-meta">只要拿到連結的人都能加入；不想再讓人加入時，按「換新的邀請連結」或「停止共用」。</p></div>`,
+            onMount: modal => {
+                modal.querySelector("[data-sh-copy]")?.addEventListener("click", () => v7CopyReportText(text, modal));
+                modal.querySelector("[data-sh-share]")?.addEventListener("click", async () => { try { await navigator.share({ title: `一起記「${sheet}」`, text }); } catch (_) {} });
+            } });
+    } catch (e) { console.error(e); showToast("建立邀請失敗：" + (e?.message || "請確認已連上網路"), "error"); }
+}
+async function v7ShareRemove(uid) {
+    const sheet = currentSheet, meta = v7WbMeta[sheet] || {};
+    const name = meta.sharedNames?.[uid] || "這位朋友";
+    if (!(await v7Confirm({ title: `把 ${name} 移出這本帳？`, message: "他之後就看不到、也不能再記這本帳；已經記的帳會留著。", confirmLabel: "移出", danger: true }))) return;
+    try {
+        const { f } = firestoreApi();
+        await f.firestore.setDoc(firestoreWorkbookRef(sheet), { sharedUids: f.firestore.arrayRemove(uid), sharedNames: { [uid]: f.firestore.deleteField() } }, { merge: true });
+        showToast(`已把 ${name} 移出`, "success");
+    } catch (e) { showToast("移出失敗：" + (e?.message || ""), "error"); }
+}
+async function v7ShareStop() {
+    const sheet = currentSheet;
+    if (!(await v7Confirm({ title: "停止共用這本帳？", message: "所有朋友都會被移出，邀請連結也會失效。帳本和已經記的帳都留在你這裡。", confirmLabel: "停止共用", danger: true }))) return;
+    try {
+        const { f } = firestoreApi();
+        await f.firestore.updateDoc(firestoreWorkbookRef(sheet), { sharedUids: [], sharedNames: {}, inviteCode: f.firestore.deleteField() });
+        showToast("已停止共用", "success");
+    } catch (e) { showToast("停止共用失敗：" + (e?.message || ""), "error"); }
+}
+async function v7LeaveShared(sheet = currentSheet, silent = false) {
+    const g = v7SharedLedgers[sheet]; if (!g) return;
+    if (!silent && !(await v7Confirm({ title: `離開「${g.title || sheet}」？`, message: "這本帳會從你的帳本清單移除，你記過的帳會留在帳本裡給其他人看。要再加入，請主人重新傳邀請連結。", confirmLabel: "離開", danger: true }))) return;
+    try {
+        const { f, user } = firestoreApi();
+        await f.firestore.setDoc(firestoreWorkbookRef(sheet), { sharedUids: f.firestore.arrayRemove(user.uid), sharedNames: { [user.uid]: f.firestore.deleteField() } }, { merge: true });
+    } catch (e) { console.warn("離開共用帳本（雲端）失敗，仍從清單移除", e); }
+    v7StopGuestDocListener();
+    if (currentSheet === sheet) stopFirestoreRealtimeListener();
+    delete v7SharedLedgers[sheet]; v7SaveSharedRegistry();
+    delete sheetFileMap[sheet]; safeSetLocalStorage("app_sheet_map", JSON.stringify(sheetFileMap));
+    removeLocalSheetMirror(sheet);
+    try { localStorage.removeItem(`pay_ledger_members_${sheet}`); localStorage.removeItem(`pay_shared_me_${sheet}`); } catch (_) {}
+    markFirestoreConfigPending(); void syncConfigToFirestore(false, true);
+    if (currentSheet === sheet) await v7SwitchSheet(sheetFileMap["預設帳本"] !== undefined ? "預設帳本" : Object.keys(sheetFileMap)[0] || "預設帳本");
+    else renderSheetSelector();
+    showToast("已離開共用帳本", "success");
+}
+async function v7SwitchSheet(name) {
+    renderSheetSelector();
+    const sel = document.getElementById("sheetSelector");
+    if (sel) { sel.value = name; await sel.onchange.call({ value: name }); }
+}
+async function v7AskWhoAmI(sheet) {
+    const user = getFirebaseUser();
+    const mine = String(user?.displayName || "").trim().slice(0, 20);
+    const actions = members.map(m => ({ label: m, value: m }));
+    if (mine && !members.includes(mine)) actions.push({ label: `我不在名單裡，加上「${mine}」`, value: "__add__", tone: "primary" });
+    actions.push({ label: "等一下再選", value: null });
+    const pick = await openActionSheet({ title: "你是帳本裡的哪一位？", message: "選了之後，記帳時付款人會預設是你。", actions });
+    if (!pick) return;
+    let me = pick;
+    if (pick === "__add__") { me = mine; members.push(me); safeSetLocalStorage("split_members", JSON.stringify(members)); renderMemberControls(); }
+    safeSetLocalStorage(`pay_shared_me_${sheet}`, me);
+    v7ApplyLedgerMembers();
+    showToast(`好的，你是「${me}」`, "success");
+}
+function v7UniqueGuestName(title, owner, wb) {
+    const existing = Object.entries(v7SharedLedgers).find(([, g]) => g.owner === owner && g.wb === wb);
+    if (existing) return existing[0];
+    const base = `👥 ${String(title || "共用帳本").slice(0, 60)}`;
+    let name = base, i = 2;
+    while (sheetFileMap[name] !== undefined || v7SharedLedgers[name]) name = `${base} (${i++})`;
+    return name;
+}
+async function v7ProcessPendingJoin() {
+    let raw = ""; try { raw = sessionStorage.getItem("pay_pending_join") || ""; } catch (_) {}
+    if (!raw || v7JoinBusy) return;
+    const [owner, wb, code] = raw.split("~");
+    if (!owner || !wb || !code) { try { sessionStorage.removeItem("pay_pending_join"); } catch (_) {} return showToast("邀請連結不完整，請朋友重新傳一次", "error"); }
+    const user = getFirebaseUser();
+    if (!user) {
+        const go = await openActionSheet({ title: "加入朋友的共用帳本", message: "要先用 Google 登入，才能和朋友一起記這本帳。", actions: [{ label: "用 Google 登入", value: true, tone: "primary" }, { label: "取消", value: false }] });
+        if (!go) { try { sessionStorage.removeItem("pay_pending_join"); } catch (_) {} return; }
+        try { await firebaseLogin(); } catch (e) { showToast("登入沒有完成", "error"); }
+        return;   // 登入後會再處理一次
+    }
+    if (owner === user.uid) { try { sessionStorage.removeItem("pay_pending_join"); } catch (_) {} return showToast("這是你自己帳本的邀請連結，傳給朋友就好", "info"); }
+    v7JoinBusy = true;
+    try {
+        if (!isFirestoreMode()) { setFirestoreMode(true); await startFirestoreSessionForUser(); }
+        const { f } = firestoreApi();
+        const ref = f.firestore.doc(f.db, "users", owner, "workbooks", wb);
+        setSyncBadge("加入共用帳本中", true);
+        await f.firestore.setDoc(ref, { sharedUids: f.firestore.arrayUnion(user.uid), sharedNames: { [user.uid]: user.displayName || user.email || "朋友" }, joinCode: code }, { merge: true });
+        const snap = await f.firestore.getDoc(ref);
+        const data = snap.exists() ? (snap.data() || {}) : {};
+        const local = v7UniqueGuestName(data.name, owner, wb);
+        v7SharedLedgers[local] = { owner, wb, title: data.name || "共用帳本", ownerName: data.ownerName || "", joinedAt: Date.now() };
+        v7SaveSharedRegistry();
+        v7GuestMeta[local] = data;
+        if (Array.isArray(data.members)) try { localStorage.setItem(`pay_ledger_members_${local}`, JSON.stringify(data.members)); } catch (_) {}
+        v7RefreshGuestSheetsInMap();
+        try { sessionStorage.removeItem("pay_pending_join"); } catch (_) {}
+        markFirestoreConfigPending(); void syncConfigToFirestore(false, true);
+        await v7SwitchSheet(local);
+        showToast(`✅ 已加入「${data.name || "共用帳本"}」${data.ownerName ? `（${data.ownerName} 的帳本）` : ""}`, "success");
+        if (!localStorage.getItem(`pay_shared_me_${local}`)) setTimeout(() => v7AskWhoAmI(local), 600);
+    } catch (e) {
+        console.error("加入共用帳本失敗", e);
+        const denied = /permission/i.test(String(e?.code || e?.message || ""));
+        showToast(denied ? "邀請連結已失效或不正確，請朋友重新傳一次" : "加入失敗：" + (e?.message || "請確認網路"), "error");
+        try { if (denied) sessionStorage.removeItem("pay_pending_join"); } catch (_) {}
+        setSyncBadge("加入失敗", false, true);
+    } finally { v7JoinBusy = false; }
+}
+function v7RenderShareSection() {
+    const box = document.getElementById("shareSection"); if (!box) return;
+    const logged = isFirestoreMode() && !!getFirebaseUser();
+    const sheet = currentSheet, meta = v7SheetMeta(sheet) || {};
+    const people = Object.entries(meta.sharedNames || {}).filter(([uid]) => (meta.sharedUids || []).includes(uid));
+    if (!logged) {
+        box.innerHTML = `<p class="v7-meta">和朋友一起記同一本帳（例如出去玩的分帳）：先在上面用 Google 登入雲端，再回來這裡邀請朋友。</p>`;
+        return;
+    }
+    if (v7IsGuestSheet(sheet)) {
+        const g = v7SharedLedgers[sheet];
+        box.innerHTML = `<div class="text-sm"><b>${escapeHtml(g.ownerName || meta.ownerName || "朋友")}</b> 分享給你的帳本「${escapeHtml(g.title || sheet)}」</div>
+            <div class="v7-meta">一起記帳的人：${people.length ? people.map(([, n]) => escapeHtml(n)).join("、") : "—"}${localStorage.getItem(`pay_shared_me_${sheet}`) ? ` · 你是「${escapeHtml(localStorage.getItem(`pay_shared_me_${sheet}`))}」` : ""}</div>
+            <div class="flex gap-2 flex-wrap"><button type="button" class="v7-secondary-btn" data-sh="me">我是哪一位</button><button type="button" class="v7-link-btn is-danger" data-sh="leave">離開這本帳</button></div>`;
+    } else if (v7IsSharingOn(meta)) {
+        box.innerHTML = `<div class="text-sm">「${escapeHtml(sheet)}」<b>共用中</b></div>
+            <ul class="v7-share-people">${people.length ? people.map(([uid, n]) => `<li><span>${escapeHtml(n)}</span><button type="button" class="v7-link-btn is-danger" data-sh-rm="${escapeHtml(uid)}">移出</button></li>`).join("") : `<li class="v7-meta">還沒有人加入，把邀請連結傳給朋友吧</li>`}</ul>
+            <div class="grid gap-2"><button type="button" class="v7-primary-btn" data-sh="invite">傳邀請連結給朋友</button>
+            <div class="flex gap-3 flex-wrap"><button type="button" class="v7-link-btn" data-sh="regen">換新的邀請連結</button><button type="button" class="v7-link-btn is-danger" data-sh="stop">停止共用</button></div></div>`;
+    } else {
+        box.innerHTML = `<p class="v7-meta">把「${escapeHtml(sheet)}」分享給朋友，大家用自己的手機記同一本帳，結算一目了然。朋友要用 Google 登入。</p>
+            <button type="button" class="v7-primary-btn" data-sh="invite">邀請朋友一起記這本帳</button>`;
+    }
+    box.onclick = e => {
+        const a = e.target.closest("[data-sh]")?.dataset.sh, rm = e.target.closest("[data-sh-rm]")?.dataset.shRm;
+        if (rm) return v7ShareRemove(rm);
+        if (a === "invite") v7ShareInvite(false);
+        if (a === "regen") v7ShareInvite(true);
+        if (a === "stop") v7ShareStop();
+        if (a === "leave") v7LeaveShared(sheet);
+        if (a === "me") v7AskWhoAmI(sheet);
+    };
+}
+window.v7ProcessPendingJoin = v7ProcessPendingJoin;
+
 function firestoreWorkbookId(sheetName) {
     const raw = String(sheetName || "預設帳本");
     try {
@@ -5174,14 +5597,12 @@ function firestoreWorkbookId(sheetName) {
     }
 }
 function firestoreRecordRef(sheetName, recordId) {
-    const { f, user } = firestoreApi();
-    const wb = firestoreWorkbookId(sheetName);
-    return f.firestore.doc(f.db, "users", user.uid, "workbooks", wb, "records", String(recordId));
+    const { f } = firestoreApi();
+    return f.firestore.doc(f.db, ...v7WbSeg(sheetName), "records", String(recordId));
 }
 function firestoreWorkbookRef(sheetName) {
-    const { f, user } = firestoreApi();
-    const wb = firestoreWorkbookId(sheetName);
-    return f.firestore.doc(f.db, "users", user.uid, "workbooks", wb);
+    const { f } = firestoreApi();
+    return f.firestore.doc(f.db, ...v7WbSeg(sheetName));
 }
 
 async function loadWorkbooksFromFirestore() {
@@ -5202,10 +5623,12 @@ function applyFirestoreWorkbookSnapshot(snap) {
     snap.docs.forEach(d => {
         const data = d.data() || {};
         const name = String(data.name || d.id || "").trim();
-        if (name) nextMap[name] = d.id;
+        if (name) { nextMap[name] = d.id; v7WbMeta[name] = data; }
     });
     if (!nextMap["預設帳本"]) nextMap["預設帳本"] = firestoreWorkbookId("預設帳本");
+    Object.entries(v7SharedLedgers).forEach(([n, g]) => { nextMap[n] = `shared:${g.owner}/${g.wb}`; });
     sheetFileMap = nextMap;
+    setTimeout(() => { v7ApplyLedgerMembers(); v7RenderShareSection(); }, 0);
     safeSetLocalStorage("app_sheet_map", JSON.stringify(sheetFileMap));
     if (!sheetFileMap[currentSheet]) {
         currentSheet = Object.keys(sheetFileMap)[0] || "預設帳本";
@@ -5231,7 +5654,11 @@ function stopFirestoreMetaRealtimeListeners() {
 function applyFirestoreConfigData(cfg = {}) {
     firestoreConfigApplyingRemote = true;
     try {
-        if (Array.isArray(cfg.members)) members = cfg.members.slice();
+        if (Array.isArray(cfg.members)) { if (v7SharedActive()) { try { localStorage.setItem("split_members", JSON.stringify(cfg.members)); } catch (_) {} } else members = cfg.members.slice(); }
+        if (cfg.sharedJoined && typeof cfg.sharedJoined === "object" && !Array.isArray(cfg.sharedJoined)) {
+            v7SharedLedgers = JSON.parse(JSON.stringify(cfg.sharedJoined)); v7SaveSharedRegistry();
+            if (v7RefreshGuestSheetsInMap()) renderSheetSelector();
+        }
         if (Array.isArray(cfg.categories)) categories = cfg.categories.slice();
         if (Array.isArray(cfg.quickTemplates)) quickTemplates = JSON.parse(JSON.stringify(cfg.quickTemplates));
         if (cfg.exchangeRates && typeof cfg.exchangeRates === "object" && !Array.isArray(cfg.exchangeRates)) exchangeRates = { ...cfg.exchangeRates, TWD: 1 };
@@ -5311,11 +5738,12 @@ function stopFirestoreRealtimeListener() {
 
 function startFirestoreRealtimeListener(sheetName = currentSheet) {
     if (!getFirebaseUser()) return false;
+    try { v7StartWbDocListener(sheetName); } catch (_) {}
     if (firestoreRealtimeUnsubscribe && firestoreRealtimeSheet === sheetName) return true;
     stopFirestoreRealtimeListener();
     try {
         const { f, user } = firestoreApi();
-        const recordsCol = f.firestore.collection(f.db, "users", user.uid, "workbooks", firestoreWorkbookId(sheetName), "records");
+        const recordsCol = f.firestore.collection(f.db, ...v7WbSeg(sheetName), "records");
         const cursorMs = hasFirestorePending(sheetName) ? 0 : loadFirestoreSyncCursor(sheetName);
         // 有待同步資料時強制完整對帳；其餘情況只監聽游標之後變動的紀錄。
         const recordsQuery = cursorMs > 0
@@ -5397,7 +5825,7 @@ async function deleteFirestoreWorkbook(sheetName) {
     const { f } = firestoreApi();
     const user = getFirebaseUser();
     if (!user) throw new Error("請先登入 Firebase");
-    const recordsCol = f.firestore.collection(f.db, "users", user.uid, "workbooks", firestoreWorkbookId(sheetName), "records");
+    const recordsCol = f.firestore.collection(f.db, ...v7WbSeg(sheetName), "records");
     const snap = await f.firestore.getDocs(recordsCol);
     const docs = snap.docs;
     // 先嘗試清理收據；Storage 暫時失敗不阻塞 Firestore 帳本刪除，路徑會進背景清理佇列。
@@ -5514,7 +5942,7 @@ async function _saveRecordsToFirestoreImpl(interactive = false, purgeIds = null)
     try {
         setSyncBadge("Firestore 同步中", true);
         const { f } = firestoreApi();
-        const recordsCol = f.firestore.collection(f.db, "users", getFirebaseUser().uid, "workbooks", firestoreWorkbookId(sheetName), "records");
+        const recordsCol = f.firestore.collection(f.db, ...v7WbSeg(sheetName), "records");
         const needsFullReconcile = dirtyIds.size === 0 && !loadFirestoreSyncCursor(sheetName);
         const remoteById = new Map();
 
@@ -5616,7 +6044,7 @@ async function _saveRecordsToFirestoreImpl(interactive = false, purgeIds = null)
         saveLocalSheetMirror(sheetName, finalLocal);
         if (currentSheet === sheetName) cachedRecords = normalizeAllRecords(finalLocal);
 
-        await f.firestore.setDoc(firestoreWorkbookRef(sheetName), {
+        if (!v7IsGuestSheet(sheetName)) await f.firestore.setDoc(firestoreWorkbookRef(sheetName), {
             name: sheetName,
             updatedAt: f.firestore.serverTimestamp(),
             recordCount: finalLocal.filter(r => !r.deleted && !r.purged).length,
@@ -5729,7 +6157,7 @@ window.runFirebaseIntegrityCheck = async function() {
 
     try {
         const { f } = firestoreApi();
-        const recordsCol = f.firestore.collection(f.db, "users", user.uid, "workbooks", firestoreWorkbookId(sheetName), "records");
+        const recordsCol = f.firestore.collection(f.db, ...v7WbSeg(sheetName), "records");
         const [remoteSnap, workbookSnap] = await Promise.all([
             f.firestore.getDocs(recordsCol),
             f.firestore.getDoc(firestoreWorkbookRef(sheetName))
@@ -5935,7 +6363,7 @@ async function loadRecordsFromFirestore(sheetName = currentSheet) {
     }
     try {
         const { f, user } = firestoreApi();
-        const recordsCol = f.firestore.collection(f.db, "users", user.uid, "workbooks", firestoreWorkbookId(sheetName), "records");
+        const recordsCol = f.firestore.collection(f.db, ...v7WbSeg(sheetName), "records");
         const cursorMs = hasFirestorePending(sheetName) ? 0 : loadFirestoreSyncCursor(sheetName);
         setSyncBadge(cursorMs > 0 ? "Firestore 增量同步中" : "Firestore 首次載入中", true);
         // 第一次需要完整資料；之後只抓 _syncedAt 游標之後的變更。
@@ -6016,7 +6444,8 @@ async function syncConfigToFirestore(interactive = false, preserveLocalVersion =
             const { f } = firestoreApi();
             const clientUpdatedAt = localStorage.getItem(FIRESTORE_CONFIG_UPDATED_KEY) || new Date().toISOString();
             await f.firestore.setDoc(firestoreConfigRef(), {
-                members: Array.isArray(members) ? members.slice() : [],
+                members: v7SharedActive() ? v7OwnMembers() : (Array.isArray(members) ? members.slice() : []),
+                sharedJoined: JSON.parse(JSON.stringify(v7SharedLedgers || {})),
                 categories: Array.isArray(categories) ? categories.slice() : [],
                 quickTemplates: Array.isArray(quickTemplates) ? JSON.parse(JSON.stringify(quickTemplates)) : [],
                 exchangeRates: exchangeRates && typeof exchangeRates === "object" ? JSON.parse(JSON.stringify(exchangeRates)) : {},
@@ -6206,6 +6635,8 @@ async function renameCurrentSheet() {
         if (!driveFolderId) return showToast("Google Drive 尚未初始化完成", "error");
     }
     if (currentSheet === "預設帳本") return showToast("預設帳本不能重新命名", "info");
+    if (v7IsGuestSheet()) return showToast("這是朋友分享的帳本，只有主人能改名", "info");
+    if (v7IsSharingOn(v7WbMeta[currentSheet])) return showToast("共用中的帳本不能改名（朋友的連結會失效）；要改名請先停止共用", "info");
     const oldName = currentSheet;
     const input = await v7Prompt({ title: "重新命名帳本", label: "新名稱", value: oldName, submitLabel: "改名" });
     if (input === null) return;
@@ -6314,6 +6745,7 @@ async function deleteCurrentSheet() {
         if (!driveFolderId) return showToast("Google Drive 尚未初始化完成", "error");
     }
     if (currentSheet === "預設帳本") return showToast("預設帳本不能刪除", "info");
+    if (v7IsGuestSheet()) return v7LeaveShared(currentSheet);
     const targetName = currentSheet;
     if (!(await v7Confirm({ title: `刪除帳本「${targetName}」？`, message: "雲端與本機的資料都會刪除，無法復原。", confirmLabel: "刪除帳本", danger: true }))) return;
     try {
@@ -6368,6 +6800,7 @@ document.getElementById("renameSheetBtn").onclick = renameCurrentSheet;
 document.getElementById("deleteSheetBtn").onclick = deleteCurrentSheet;
 document.getElementById("sheetSelector").onchange = async function() {
     currentSheet = this.value;
+    try { v7ApplyLedgerMembers(); v7RenderShareSection(); } catch (_) {}
     const selectedSheet = currentSheet;
     safeSetLocalStorage("app_active_sheet", selectedSheet);
     showToast(`切換至帳本：${selectedSheet}`);
@@ -6843,9 +7276,10 @@ async function executeLineShare(type) {
     let text = "";
     const records = getActiveRecords();
     if (type === 'group') {
-        const balances = calculateSettlementBalances(records);
-        text = `📅 【${currentSheet}】結算總覽\n--------------------------\n💰 成員結餘 (正=領回 / 負=應付):\n`;
-        Object.entries(balances).forEach(([name, bal]) => { text += `${bal >= 0 ? '🟢' : '🔴'} ${name}: ${Math.round(bal).toLocaleString()} TWD\n`; });
+        const scur = v7SettleCur();
+        const balances = calculateSettlementBalances(records, scur);
+        text = `📅 【${currentSheet}】結算總覽${scur !== "TWD" ? `（以 ${scur} 結算）` : ""}\n--------------------------\n💰 成員結餘 (正=領回 / 負=應付):\n`;
+        Object.entries(balances).forEach(([name, bal]) => { text += `${bal >= 0 ? '🟢' : '🔴'} ${name}: ${v7SettleFmt(v7SettleRound(bal, scur), scur)}\n`; });
         const debts = [], credits = [];
         Object.entries(balances).forEach(([name, bal]) => {
             if (bal < -0.1) debts.push({ name, amt: Math.abs(bal) });
@@ -6854,7 +7288,7 @@ async function executeLineShare(type) {
         let dIdx = 0, cIdx = 0, transfers = [];
         while (dIdx < debts.length && cIdx < credits.length) {
             const d = debts[dIdx], c = credits[cIdx], amount = Math.min(d.amt, c.amt);
-            transfers.push(`${d.name} ➔ ${c.name} : $${Math.round(amount).toLocaleString()}`);
+            transfers.push(`${d.name} ➔ ${c.name} : ${v7SettleFmt(v7SettleRound(amount, scur), scur)}`);
             d.amt -= amount; c.amt -= amount;
             if (d.amt <= 0.1) dIdx++; if (c.amt <= 0.1) cIdx++;
         }
@@ -7160,8 +7594,8 @@ function setReceiptPreview(dataUrl) {
     else { thumb.style.backgroundImage = ""; thumb.classList.add("hidden"); clear.classList.add("hidden"); }
 }
 async function handleReceiptFile(file) {
-    if (!canAttachReceiptPhoto()) {
-        showToast("📎 附加照片僅限 WU chi 或 chi828@gmail.com 使用", "info");
+    if (!canAttachReceiptPhoto() && !v7PhotoStoreOk()) {
+        showToast("這個瀏覽器不能存照片", "info");
         return;
     }
     if (!file) return;
@@ -7492,6 +7926,7 @@ async function saveRecordImpl() {
         lineItems: v7GetLineItemsForSave(),
         receipt: uploadedReceiptBase64 && String(uploadedReceiptBase64).startsWith("data:image/") ? uploadedReceiptBase64 : "", receiptUrl: uploadedReceiptBase64 ? (editingReceiptUrl || "") : "", receiptStoragePath: editingReceiptStoragePath || "", _previousReceiptStoragePath: editingReceiptStoragePath || editingReceiptStoragePathPendingDelete || "", receiptOcr: receiptOcrMeta ? { ...receiptOcrMeta, merchant: receiptOcrMeta.merchant || (receiptOcrMeta.source === "einvoice" && title !== v7AutoTitle ? title : ""), items: Array.isArray(receiptOcrMeta.items) ? receiptOcrMeta.items.slice(0, 8) : [] } : null, deleted: false, updatedAt: new Date().toISOString()
     });
+    if (!v7BatchSaving && !(await v7SanityCheck(record))) return;
     if (!editingRecordId && !v7BatchSaving) {
         // 有收據／發票：同一天、同金額、同店名就提醒；手動輸入：只提醒 10 分鐘內剛存過的同一筆（多半是按了兩次）
         const dup = v7FindDuplicate({ invoiceNo: record.receiptOcr?.invoiceNo, date: record.date, amount: record.amount, currency: record.currency, title: record.title, merchant: record.receiptOcr?.merchant, excludeId: record.id, recentOnly: !record.receiptOcr });
@@ -7511,6 +7946,7 @@ async function saveRecordImpl() {
             return;
         }
     }
+    record = await v7PhotoStoreForRecord(record);
     if (isFirestoreMode() && getFirebaseUser() && record.receipt) record = await uploadReceiptToFirebase(record, currentSheet);
     const idx = cachedRecords.findIndex(r => r.id === record.id);
     if (idx >= 0) cachedRecords[idx] = record; else cachedRecords.unshift(record);
@@ -7739,6 +8175,7 @@ window.duplicateRecordToForm = function(id) {
     editingReceiptStoragePath = ""; editingReceiptStoragePathPendingDelete = ""; editingReceiptUrl = "";
     pendingReceiptCloneRecord = (r.receiptStoragePath || r.receiptUrl) && !String(r.receipt || "").startsWith("data:image/") ? r : null;
     setReceiptPreview(r.receipt || r.receiptUrl || "");
+    editingReceiptLocalData = ""; v7LoadLocalPhotoToForm(r, false);
     receiptOcrMeta = r.receiptOcr ? { ...r.receiptOcr, items: Array.isArray(r.receiptOcr.items) ? r.receiptOcr.items.slice(0, 8) : [] } : null;
     renderReceiptOcrResult();
     v7SetLineItems(r.lineItems, false);
@@ -7781,7 +8218,7 @@ function cancelEdit() {
     const customCurrency=document.getElementById("customSplitCurrency"); if(customCurrency) customCurrency.value="auto";
     const multiCurrency=document.getElementById("multiPayerCurrency"); if(multiCurrency) multiCurrency.value="auto";
     categoryManuallyChosen = false;
-    setRecordType(V7_DEFAULT_TYPE); clearReceiptPhoto(); editingReceiptStoragePathPendingDelete = ""; pendingReceiptCloneRecord = null;
+    setRecordType(V7_DEFAULT_TYPE); clearReceiptPhoto(); editingReceiptStoragePathPendingDelete = ""; pendingReceiptCloneRecord = null; editingReceiptLocalData = "";
     const date=document.getElementById("date"); if(date) date.value=getTodayString();
     const banner=document.getElementById("editModeBanner"); if(banner) banner.classList.add("hidden");
     const saveText=document.getElementById("saveBtnText"); if(saveText) saveText.textContent="儲存紀錄 (Enter)";
@@ -7834,11 +8271,13 @@ var V7_HELP = [
         "⟳ 強制重新整理：清掉手機裡存的舊頁面，抓最新版重新載入。", "七彩圓點：換顏色（淺色、深藍、翡翠、紫色、夕陽），和 CHI 共用設定。", "帳本圖示：新增、重新命名、刪除帳本。", "左上角的帳本名稱可以切換帳本。"]],
     ["記一筆帳", ["預設是「個人」；要和別人分的帳選「分帳」，收入選「收入」。輸入金額（可以打算式，例如 250*4）。", "填項目、選類別和付款人，按「儲存紀錄」或在金額欄按 Enter。", "外幣直接選幣別，會自動換算台幣。", "多人一起付錢時按「多人合付」；分攤方式在「分攤」裡改（均分、自訂金額）。"]],
     ["語音輸入（麥克風）", ["一句話可以填好幾個欄位，例如「晚餐 900 小美付的 我跟小美分」「昨天計程車 1500 日幣」。", "聽得懂付款人、分攤的人、幣別、今天／昨天／12月8號、中文數字。", "說完按「完成」，或停頓 2.5 秒自動結束；瀏覽器不支援時會改成輸入框，用鍵盤的麥克風聽寫。"]],
-    ["收據與電子發票", ["外國收據：幣別選日圓、韓元、泰銖、越南盾或人民幣再拍照，會自動用那國語言辨識；也可以到「設定 → 收據辨識」固定打開。看出是外國收據時，也會提示你「加上並重認」。", "QR 圖示：打開鏡頭對準電子發票的兩個 QR Code，讀到就自動帶入。", "相機：拍收據；相片：從相簿選，可以一次選多張。", "電子發票會直接讀出品項和總額；一般收據用文字辨識，結果可以先修改再按「套用」。", "多張收據可以勾選後「一次儲存」；重複的發票會提醒並預設不勾。"]],
+    ["收據與電子發票", ["收據照片會存在這支手機裡（不用登入、不佔雲端）；換手機前記得做「完整備份」，照片也會一起備份。", "外國收據：幣別選日圓、韓元、泰銖、越南盾或人民幣再拍照，會自動用那國語言辨識；也可以到「設定 → 收據辨識」固定打開。看出是外國收據時，也會提示你「加上並重認」。", "QR 圖示：打開鏡頭對準電子發票的兩個 QR Code，讀到就自動帶入。", "相機：拍收據；相片：從相簿選，可以一次選多張。", "電子發票會直接讀出品項和總額；一般收據用文字辨識，結果可以先修改再按「套用」。", "多張收據可以勾選後「一次儲存」；重複的發票會提醒並預設不勾。"]],
     ["品項明細", ["項目旁的「＋ 品項明細」可以記每個品項和金額。", "要依品項分給不同人，用分攤裡的「按品項分攤」。"]],
-    ["明細、結算", ["「明細」可以搜尋（例如 >1000）、依類型／類別／成員／日期篩選，長按可以批次修改。", "明細頁上方的月曆圖示是「月報表」：本月和上月比較、各類別多花或少花、前五大支出，按一下就能複製貼到 LINE。", "「結算」會算出誰該付給誰。"]],
+    ["明細、結算", ["「明細」可以搜尋（例如 >1000）、依類型／類別／成員／日期篩選，長按可以批次修改。", "明細頁上方的月曆圖示是「月報表」：本月和上月比較、各類別多花或少花、前五大支出，按一下就能複製貼到 LINE；按「看全年」是年報表（12 個月變化、類別佔比）。", "結算頁可以選「用哪種錢結算」：去日本的帳選 JPY，就照日圓金額算誰該給誰多少，不受匯率影響。", "「結算」會算出誰該付給誰。"]],
     ["每月預算、固定支出", ["「設定 → 預算與固定支出」設定每月總預算和各類別預算，明細頁上方會顯示進度，用到 80% 和超支會提醒。", "固定支出（房租、訂閱等）設定每月幾號，到期會提醒你確認，或選自動記帳。"]],
     ["同步與備份", ["到「設定」用 Google 登入後，帳本會同步到雲端，換手機也看得到。", "沒網路也能記帳，恢復連線後自動同步。", "「設定 → 資料」可以匯出 CSV／JSON 備份、復原上一步、還原回收桶。"]],
+    ["匯入銀行／信用卡明細", ["設定 → 資料 → 匯入銀行／信用卡明細：選網銀或信用卡網站下載的 CSV，勾選要記的幾筆就好。", "同一天已經有同金額的帳會預設不勾，避免重複；退款和存入也預設不勾。"]],
+    ["朋友共用帳本", ["設定 → 共用帳本 →「邀請朋友一起記這本帳」，把連結傳給朋友；朋友用 Google 登入後，大家用自己的手機記同一本帳，結算即時更新。", "朋友加入後，帳本清單會多一本「👥 帳本名稱」。成員名單是這本帳共用的，誰改了大家都看得到。", "不想再共用：可以把某個人「移出」、「換新的邀請連結」讓舊連結失效，或「停止共用」。朋友也可以自己「離開這本帳」。"]],
     ["主畫面捷徑", ["把網頁加到主畫面後（Android），長按圖示可以直接「記一筆」「掃發票」「看明細」。", "已經加過的，要刪掉重加一次捷徑才會出現。"]],
     ["更新", ["有新版本時上方會出現「有新版本」，按「更新」即可。", "「設定」最下面可以看版本號和手動檢查更新。", "這份說明隨時可以在「設定 → 說明」打開。"]]
 ];
@@ -8612,7 +9051,7 @@ window.openRecordDetail = function(id) {
     const people = map => Object.entries(map).map(([n, a]) => `${escapeHtml(n)} ${Math.round(a).toLocaleString()}`).join("、");
     const payerText = people(payerMap) || escapeHtml(r.payer || "—");
     const shareText = people(shareMap);
-    const receipt = (r.receipt || r.receiptUrl) ? `<button type="button" onclick="openRecordReceipt('${jsAttr(r.id)}')" class="v7-link-btn">查看收據照片</button>` : "";
+    const receipt = (r.receipt || r.receiptUrl || r.receiptLocalId) ? `<button type="button" onclick="openRecordReceipt('${jsAttr(r.id)}')" class="v7-link-btn">查看收據照片</button>` : "";
     const itemRows = Array.isArray(r.splitItems) && r.splitItems.length
         ? r.splitItems.map(x => `<div class="flex justify-between gap-3"><span class="text-left">${escapeHtml(x.name || "未命名")}<span class="v7-meta"> · ${escapeHtml(x.members.join("、"))}</span></span><span class="font-mono">${Number(x.price).toLocaleString()}</span></div>`).join("")
         : Array.isArray(r.lineItems) && r.lineItems.length
@@ -8640,9 +9079,13 @@ window.openRecordDetail = function(id) {
     modal.classList.remove("hidden");
 };
 window.closeRecordDetail = function() { document.getElementById("recordDetailModal")?.classList.add("hidden"); };
-window.openRecordReceipt = function(id) {
+window.openRecordReceipt = async function(id) {
     const r = cachedRecords.find(x => x.id === id);
-    const src = openReceiptSource(r);
+    let src = openReceiptSource(r);
+    if (!src && r?.receiptLocalId) {
+        src = await v7PhotoGet(r.receiptLocalId);
+        if (!src) return showToast("照片存在當初拍照的那支手機，這裡看不到", "info");
+    }
     if (!src) return showToast("這筆紀錄沒有收據照片", "info");
     const modal = document.getElementById("imageModal"), img = document.getElementById("modalImg");
     if (modal && img) { img.src = src; modal.classList.remove("hidden"); }
@@ -8705,6 +9148,7 @@ window.startEditRecord = function(id) {
         }
     }
     editingReceiptStoragePath = r.receiptStoragePath || ""; editingReceiptStoragePathPendingDelete = ""; editingReceiptUrl = r.receiptUrl || ""; setReceiptPreview(r.receipt || r.receiptUrl || "");
+    editingReceiptLocalData = ""; v7LoadLocalPhotoToForm(r, true);
     receiptOcrMeta = r.receiptOcr ? { ...r.receiptOcr, items: Array.isArray(r.receiptOcr.items) ? r.receiptOcr.items.slice(0, 8) : [] } : null;
     renderReceiptOcrResult();
     v7SetLineItems(r.lineItems, false);
@@ -8925,12 +9369,17 @@ function buildFullBackupPayload() {
     };
 }
 
-function exportFullJsonBackup() {
+async function exportFullJsonBackup() {
     try {
         const payload = buildFullBackupPayload();
+        const photos = await v7CollectLocalPhotos();
+        if (Object.keys(photos).length) payload.localPhotos = photos;
         downloadBlobFile(`accounting_full_backup_${currentSheet}_${new Date().toISOString().slice(0,10)}.json`, JSON.stringify(payload, null, 2));
-        showToast("✅ 完整 JSON 備份已建立", "success");
-    } catch (e) { showToast("完整備份失敗：" + (e?.message || "未知錯誤"), "error"); }
+        safeSetLocalStorage("pay_last_backup_at", String(Date.now()));
+        v7CheckBackupReminder();
+        showToast(`✅ 完整備份已下載${Object.keys(photos).length ? `（含 ${Object.keys(photos).length} 張收據照片）` : ""}`, "success");
+        return true;
+    } catch (e) { showToast("完整備份失敗：" + (e?.message || "未知錯誤"), "error"); return false; }
 }
 
 async function restoreSafetySnapshot(snapshot, ask = true) {
@@ -9027,6 +9476,9 @@ if (document.getElementById("importBtn")) document.getElementById("importBtn").o
             safeSetLocalStorage("app_categories", JSON.stringify(categories));
             safeSetLocalStorage("app_quick_templates", JSON.stringify(quickTemplates));
             safeSetLocalStorage("app_exchange_rates", JSON.stringify(exchangeRates));
+            if (parsed.localPhotos && typeof parsed.localPhotos === "object" && v7PhotoStoreOk()) {
+                for (const [pid, data] of Object.entries(parsed.localPhotos)) if (String(data).startsWith("data:image/")) { try { await v7PhotoPut(pid, data); } catch (_) {} }
+            }
             const workbooks = parsed.workbooks && typeof parsed.workbooks === "object" ? parsed.workbooks : {};
             const restoredWorkbooks = Object.entries(workbooks).map(([name, rows]) => [name, normalizeAllRecords(Array.isArray(rows) ? rows : [])]);
             restoredWorkbooks.forEach(([name, rows]) => saveLocalSheetMirror(name, rows));
@@ -9126,12 +9578,13 @@ document.addEventListener("click", e => {
 
 // ===== 結算圖片分享 =====
 async function shareSettlementImage() {
-    const balances = calculateSettlementBalances(getActiveRecords());
+    const scur = v7SettleCur();
+    const balances = calculateSettlementBalances(getActiveRecords(), scur);
     const debts = [], credits = [], transfers = [];
     Object.entries(balances).forEach(([name, bal]) => { if (bal < -0.1) debts.push({ name, amt: -bal }); else if (bal > 0.1) credits.push({ name, amt: bal }); });
     for (let d = 0, c = 0; d < debts.length && c < credits.length;) {
         const amt = Math.min(debts[d].amt, credits[c].amt);
-        transfers.push({ from: debts[d].name, to: credits[c].name, amt: Math.round(amt) });
+        transfers.push({ from: debts[d].name, to: credits[c].name, amt: v7SettleRound(amt, scur) });
         debts[d].amt -= amt; credits[c].amt -= amt;
         if (debts[d].amt <= 0.1) d++; if (credits[c].amt <= 0.1) c++;
     }
@@ -9154,14 +9607,14 @@ async function shareSettlementImage() {
     rows.forEach(([name, bal]) => {
         ctx.fillStyle = "#334155"; ctx.font = font("500"); ctx.textAlign = "left"; ctx.fillText(name, pad, y + rowH / 2, 380);
         ctx.fillStyle = bal >= 0 ? "#059669" : "#dc2626"; ctx.textAlign = "right";
-        ctx.fillText(`${bal >= 0 ? "+" : ""}${Math.round(bal).toLocaleString()} TWD`, W - pad, y + rowH / 2);
+        ctx.fillText(`${bal >= 0 ? "+" : ""}${v7SettleFmt(v7SettleRound(bal, scur), scur)}`, W - pad, y + rowH / 2);
         y += rowH; line();
     });
     section("轉帳路徑");
     if (!transfers.length) { ctx.fillStyle = "#059669"; ctx.textAlign = "left"; ctx.font = font("500"); ctx.fillText("✅ 帳目已平，無需轉帳", pad, y + rowH / 2); y += rowH; }
     transfers.forEach(t => {
         ctx.fillStyle = "#334155"; ctx.font = font("500"); ctx.textAlign = "left"; ctx.fillText(`${t.from}  ➔  ${t.to}`, pad, y + rowH / 2, 440);
-        ctx.fillStyle = "#2563eb"; ctx.textAlign = "right"; ctx.fillText(`$${t.amt.toLocaleString()}`, W - pad, y + rowH / 2);
+        ctx.fillStyle = "#2563eb"; ctx.textAlign = "right"; ctx.fillText(v7SettleFmt(t.amt, scur), W - pad, y + rowH / 2);
         y += rowH; line();
     });
     ctx.fillStyle = "#94a3b8"; ctx.font = font("400").replace("22px", "18px"); ctx.textAlign = "center";
@@ -9503,12 +9956,12 @@ function v7OrigText(r) {
     const n = Number(r.amount);
     return `${sym[c] || c + " "}${Number.isFinite(n) ? n.toLocaleString(undefined, { maximumFractionDigits: 2 }) : String(r.amount ?? "")}`;
 }
-async function v7Confirm({ title, message = "", confirmLabel = "確定", danger = false }) {
+async function v7Confirm({ title, message = "", confirmLabel = "確定", cancelLabel = "取消", danger = false }) {
     const value = await openActionSheet({
         title, message,
         actions: [
             { label: confirmLabel, value: true, tone: danger ? "danger" : "primary" },
-            { label: "取消", value: false, autofocus: danger }
+            { label: cancelLabel, value: false, autofocus: danger }
         ]
     });
     return value === true;
@@ -9890,11 +10343,11 @@ function v7BindItemSplit() {
 
 // ===== 版本與更新 =====
 // 每次推新版請把 APP_VERSION、APP_BUILD 和 <meta name="app-version"> 一起改
-var APP_VERSION = "2.8.2";
+var APP_VERSION = "3.0.0";
 // 記帳頁預設的類型：個人
 var V7_DEFAULT_TYPE = "personal";
-var APP_BUILD = "2026-12-19";
-var APP_NOTES = "設定頁每一區可以摺疊，記住開合";
+var APP_BUILD = "2026-12-20";
+var APP_NOTES = "朋友共用帳本；收據照片人人可存、結算可選幣別、備份提醒、年報表、記帳防呆、匯入銀行／信用卡明細";
 var v7LastUpdateCheck = 0;
 function v7CompareVersion(a, b) {
     const pa = String(a || "0").split(".").map(n => parseInt(n, 10) || 0), pb = String(b || "0").split(".").map(n => parseInt(n, 10) || 0);
@@ -10012,8 +10465,15 @@ async function v7EditBudget() {
 
 // 主畫面捷徑：?action=record｜scan｜history
 function v7HandleLaunchAction() {
-    let action = "";
-    try { action = new URLSearchParams(location.search).get("action") || ""; } catch (_) {}
+    let action = "", join = "";
+    try { const q = new URLSearchParams(location.search); action = q.get("action") || ""; join = q.get("join") || ""; } catch (_) {}
+    if (join) {
+        try { sessionStorage.setItem("pay_pending_join", join); } catch (_) {}
+        try { history.replaceState(null, "", location.pathname + location.hash); } catch (_) {}
+        v7RenderShareSection();
+        setTimeout(() => v7ProcessPendingJoin(), getFirebaseUser() ? 0 : 2500);
+        return;
+    }
     if (!action) return;
     try { history.replaceState(null, "", location.pathname + location.hash); } catch (_) {}
     if (action === "history") { switchTab("history"); return; }
@@ -10089,9 +10549,82 @@ function v7MonthReportHtml(d) {
         <div class="v7-rep-sub"><span>${d.cur.count} 筆 · 平均每天 ${v7Money(d.cur.total / Math.max(1, d.days))}</span>${d.cur.income > 0 ? `<span class="v7-pos">收入 ${v7Money(d.cur.income)}</span>` : ""}</div></div>
       ${catRows ? `<div><div class="v7-rep-h">類別比較 <small>深色＝本月、淺色＝上月</small></div><ul class="v7-rep-cats">${catRows}</ul></div>` : `<p class="v7-rep-empty">這個月和上個月都還沒有支出。</p>`}
       ${top ? `<div><div class="v7-rep-h">前五大支出</div><ol class="v7-rep-top">${top}</ol></div>` : ""}
-      <div class="v7-rep-actions"><button type="button" class="is-primary" data-rep-copy>複製文字（貼到 LINE）</button>${navigator.share ? `<button type="button" class="is-ghost" data-rep-share>分享…</button>` : ""}</div>
+      <div class="v7-rep-actions"><button type="button" class="is-primary" data-rep-copy>複製文字（貼到 LINE）</button><button type="button" class="is-ghost" data-rep-year>看全年</button>${navigator.share ? `<button type="button" class="is-ghost" data-rep-share>分享…</button>` : ""}</div>
     </div>`;
 }
+
+// ===== 年度報表 =====
+function v7YearReportData(year) {
+    const y = String(year), py = String(year - 1);
+    const months = Array.from({ length: 12 }, () => 0), cats = {}, items = [];
+    let total = 0, lastTotal = 0, income = 0, count = 0;
+    for (const r of getActiveRecords()) {
+        const d = String(r.date || "");
+        if (!(r.type === "expense" || r.type === "personal" || r.type === "income")) continue;
+        const a = getChartTwdAmount(r);
+        if (d.startsWith(py) && r.type !== "income") { lastTotal += a; continue; }
+        if (!d.startsWith(y)) continue;
+        if (r.type === "income") { income += a; continue; }
+        const m = Number(d.slice(5, 7)) - 1; if (m >= 0 && m < 12) months[m] += a;
+        const c = r.category || "其他"; cats[c] = (cats[c] || 0) + a;
+        total += a; count++; items.push({ title: r.title || c, date: d, amount: a, category: c });
+    }
+    const now = new Date(), thisYear = now.getFullYear() === Number(year);
+    const monthsSoFar = thisYear ? now.getMonth() + 1 : 12;
+    const used = months.slice(0, monthsSoFar).filter(v => v > 0).length || 1;
+    const catList = Object.entries(cats).map(([name, v]) => ({ name, v, pct: total ? v / total * 100 : 0 })).sort((a, b) => b.v - a.v);
+    const topMonth = months.reduce((best, v, i) => v > best.v ? { i, v } : best, { i: -1, v: 0 });
+    return { year: Number(year), months, total, lastTotal, income, count, avg: total / used, catList, topMonth, top: items.sort((a, b) => b.amount - a.amount).slice(0, 5), thisYear, monthsSoFar };
+}
+function v7YearReportText(d) {
+    const L = [`📊 ${currentSheet}｜${d.year} 年 年報`, `支出：${v7Money(d.total)}（${d.count} 筆）`];
+    if (d.lastTotal > 0) L.push(`去年：${v7Money(d.lastTotal)}，${v7DiffText(d.total - d.lastTotal, d.lastTotal)}${d.thisYear ? "（今年還沒過完）" : ""}`);
+    L.push(`平均每月：${v7Money(d.avg)}`);
+    if (d.topMonth.i >= 0) L.push(`最花錢：${d.topMonth.i + 1} 月 ${v7Money(d.topMonth.v)}`);
+    if (d.income > 0) L.push(`收入：${v7Money(d.income)}`);
+    L.push("", "【每月】");
+    d.months.forEach((v, i) => { if (i < d.monthsSoFar) L.push(`${i + 1} 月 ${v7Money(v)}`); });
+    if (d.catList.length) { L.push("", "【類別】"); d.catList.forEach(c => L.push(`${c.name} ${v7Money(c.v)}（${Math.round(c.pct)}%）`)); }
+    return L.join("\n");
+}
+function v7YearReportHtml(d) {
+    const max = Math.max(1, ...d.months);
+    const bars = d.months.map((v, i) => `<div class="v7-yr-col${i === d.topMonth.i ? " is-top" : ""}${i >= d.monthsSoFar ? " is-future" : ""}"><span class="v7-yr-val">${v >= 10000 ? Math.round(v / 1000) + "k" : v >= 1000 ? (v / 1000).toFixed(1).replace(/\.0$/, "") + "k" : v > 0 ? Math.round(v) : ""}</span><i style="height:${(v / max * 100).toFixed(1)}%"></i><span class="v7-yr-m">${i + 1}</span></div>`).join("");
+    const cats = d.catList.map(c => `<li class="v7-rep-cat"><div class="v7-rep-line"><span>${escapeHtml(c.name)}</span><b>${v7Money(c.v)} <small class="v7-meta">${Math.round(c.pct)}%</small></b></div><div class="v7-rep-bars" aria-hidden="true"><i style="width:${c.pct.toFixed(1)}%"></i></div></li>`).join("");
+    const top = d.top.map((t, i) => `<li><span class="v7-rep-rank">${i + 1}</span><span class="v7-rep-title">${escapeHtml(t.title)}<small>${t.date.slice(5).replace("-", "/")} · ${escapeHtml(t.category)}</small></span><b>${v7Money(t.amount)}</b></li>`).join("");
+    const diff = d.total - d.lastTotal, cls = Math.round(diff) === 0 ? "" : diff > 0 ? "is-up" : "is-down";
+    return `<div class="v7-rep">
+      <div class="v7-rep-nav"><button type="button" class="v7-icon-btn v7-icon-btn-field" data-yr-move="-1" aria-label="前一年">‹</button><span class="font-bold">${d.year} 年</span><button type="button" class="v7-icon-btn v7-icon-btn-field" data-yr-move="1" aria-label="下一年" ${d.thisYear ? "disabled" : ""}>›</button></div>
+      <div class="v7-rep-hero"><div class="v7-rep-label">全年支出${d.thisYear ? `（到 ${d.monthsSoFar} 月）` : ""}</div><div class="v7-rep-big">${v7Money(d.total)}</div>
+        ${d.lastTotal > 0 ? `<div class="v7-rep-sub"><span>去年 ${v7Money(d.lastTotal)}</span><span class="v7-rep-diff ${cls}">${v7DiffText(diff, d.lastTotal)}</span></div>` : ""}
+        <div class="v7-rep-sub"><span>${d.count} 筆 · 平均每月 ${v7Money(d.avg)}</span>${d.income > 0 ? `<span class="v7-pos">收入 ${v7Money(d.income)}</span>` : ""}</div>
+        ${d.topMonth.i >= 0 ? `<div class="v7-rep-sub"><span>最花錢的月份：${d.topMonth.i + 1} 月（${v7Money(d.topMonth.v)}）</span></div>` : ""}</div>
+      <div><div class="v7-rep-h">每月支出</div><div class="v7-yr-chart" role="img" aria-label="${d.months.map((v, i) => `${i + 1}月 ${Math.round(v)} 元`).join("，")}">${bars}</div></div>
+      ${cats ? `<div><div class="v7-rep-h">類別佔比</div><ul class="v7-rep-cats">${cats}</ul></div>` : `<p class="v7-rep-empty">這一年還沒有支出。</p>`}
+      ${top ? `<div><div class="v7-rep-h">全年前五大支出</div><ol class="v7-rep-top">${top}</ol></div>` : ""}
+      <div class="v7-rep-actions"><button type="button" class="is-primary" data-rep-copy>複製文字（貼到 LINE）</button><button type="button" class="is-ghost" data-yr-month>看月報</button></div>
+    </div>`;
+}
+function v7OpenYearReport(year = new Date().getFullYear()) {
+    const d = v7YearReportData(year);
+    openUiSheet({ id: "yearReportModal", title: `年報表 · ${currentSheet}`, message: "分帳和個人支出都算（整筆金額，以台幣計）", bodyHtml: v7YearReportHtml(d), onMount: (modal, close) => {
+        modal.querySelectorAll("[data-yr-move]").forEach(b => b.addEventListener("click", () => {
+            const next = year + Number(b.dataset.yrMove); if (next > new Date().getFullYear()) return;
+            close(null); setTimeout(() => v7OpenYearReport(next), 0);
+        }));
+        modal.querySelector("[data-yr-month]")?.addEventListener("click", () => { close(null); setTimeout(() => v7OpenMonthReport(), 0); });
+        modal.querySelector("[data-rep-copy]")?.addEventListener("click", () => v7CopyReportText(v7YearReportText(d), modal));
+    } });
+}
+async function v7CopyReportText(text, modal) {
+    try { await navigator.clipboard.writeText(text); showToast("✅ 已複製，可以貼到 LINE", "success"); return; } catch (_) {}
+    const ta = document.createElement("textarea"); ta.value = text; ta.setAttribute("readonly", ""); ta.style.cssText = "position:fixed;opacity:0;top:0;left:0";
+    (modal || document.body).appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (_) {}
+    ta.remove(); showToast(ok ? "✅ 已複製，可以貼到 LINE" : "複製失敗", ok ? "success" : "error");
+}
+window.v7OpenYearReport = v7OpenYearReport;
+
 function v7OpenMonthReport(ym = v7Ym()) {
     const d = v7MonthReportData(ym);
     openUiSheet({ id: "monthReportModal", title: `月報表 · ${currentSheet}`, message: "分帳和個人支出都算（整筆金額，以台幣計）", bodyHtml: v7MonthReportHtml(d), onMount: (modal, close) => {
@@ -10110,6 +10643,7 @@ function v7OpenMonthReport(ym = v7Ym()) {
                 ta.remove(); showToast(ok ? "✅ 月報已複製，可以貼到 LINE" : "複製失敗，請改用「分享」", ok ? "success" : "error");
             }
         });
+        modal.querySelector("[data-rep-year]")?.addEventListener("click", () => { close(null); setTimeout(() => v7OpenYearReport(Number(ym.slice(0, 4))), 0); });
         modal.querySelector("[data-rep-share]")?.addEventListener("click", async () => {
             try { await navigator.share({ title: `${v7MonthLabel(d.ym)} 月報`, text: v7MonthReportText(d) }); } catch (_) {}
         });
@@ -10131,7 +10665,208 @@ function v7RecurDue() {
     return (v7Recurring || []).filter(it => it.active !== false && it.sheet === currentSheet && String(it.lastMonth || "") < ym && v7RecurDate(it, ym) <= today);
 }
 function v7RecurLabel(it) { return `${it.title} ${it.currency && it.currency !== "TWD" ? it.currency + " " : ""}${Number(it.amount).toLocaleString()}`; }
+
+// ===== 備份提醒：資料只在這支手機時，隔一段時間提醒下載備份 =====
+function v7BackupStatus() {
+    const n = Number(localStorage.getItem("pay_last_backup_at")) || 0;
+    const snooze = Number(localStorage.getItem("pay_backup_snooze")) || 0;
+    const loggedIn = isFirestoreMode() && !!getFirebaseUser();
+    const hasPhotos = (cachedRecords || []).some(r => r.receiptLocalId && !r.deleted);
+    const count = (cachedRecords || []).filter(r => !r.deleted).length;
+    // 沒登入：每 14 天；有登入但收據照片只在手機：每 30 天
+    const every = !loggedIn ? 14 : hasPhotos ? 30 : 0;
+    const days = n ? Math.floor((Date.now() - n) / 86400000) : null;
+    const due = every > 0 && count >= 5 && Date.now() > snooze && (days === null || days >= every);
+    return { due, loggedIn, hasPhotos, days, every };
+}
+
+// ===== 記帳防呆：日期太遠、金額比平常大很多 =====
+function v7AmountTypical(category, excludeId) {
+    const vals = getActiveRecords().filter(r => r.id !== excludeId && (r.type === "expense" || r.type === "personal")).map(r => ({ c: r.category, v: getChartTwdAmount(r) })).filter(x => x.v > 0);
+    const pick = list => { const a = list.map(x => x.v).sort((x, y) => x - y); return a.length ? { median: a[Math.floor(a.length / 2)], p95: a[Math.floor(a.length * 0.95)], max: a[a.length - 1], n: a.length } : null; };
+    const same = vals.filter(x => x.c === category);
+    return same.length >= 8 ? pick(same) : pick(vals);
+}
+async function v7SanityCheck(record) {
+    const warn = [];
+    const today = getTodayString(), d = String(record.date || "");
+    const dayDiff = (Date.parse(d) - Date.parse(today)) / 86400000;
+    if (dayDiff >= 2) warn.push(`日期是 ${d}，在未來 ${Math.round(dayDiff)} 天`);
+    else if (dayDiff <= -366) warn.push(`日期是 ${d}，已經是一年多前`);
+    if (record.type !== "settlement") {
+        const t = v7AmountTypical(record.category, record.id), twd = Number(record.twdAmount) || 0;
+        if (t && t.n >= 10 && twd >= 3000 && twd > t.median * 10 && twd > t.p95 * 3 && twd > t.max * 1.5) {
+            warn.push(`金額 NT$ ${Math.round(twd).toLocaleString()} 比平常大很多（「${record.category}」平常約 NT$ ${Math.round(t.median).toLocaleString()}），是不是多打了一個 0？`);
+        }
+    }
+    if (!warn.length) return true;
+    return v7Confirm({ title: "請再確認一下", message: warn.join("\n"), confirmLabel: "沒錯，儲存", cancelLabel: "回去修改" });
+}
+
+
+// ===== 匯入銀行／信用卡明細 =====
+function v7CsvRows(text) {
+    const rows = []; let row = [], cell = "", q = false;
+    const delim = (text.split(/\r?\n/).slice(0, 5).join("").match(/\t/g) || []).length > (text.split(/\r?\n/).slice(0, 5).join("").match(/,/g) || []).length ? "\t" : ",";
+    for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        if (q) { if (ch === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += ch; continue; }
+        if (ch === '"') q = true;
+        else if (ch === delim) { row.push(cell); cell = ""; }
+        else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+        else cell += ch;
+    }
+    if (cell || row.length) { row.push(cell); rows.push(row); }
+    return rows.map(r => r.map(c => String(c).replace(/^\uFEFF/, "").trim())).filter(r => r.some(c => c));
+}
+function v7BankDate(v) {
+    const s = String(v || "").trim().replace(/\s.*$/, "");
+    let m = s.match(/^(\d{4})[\/\-.年](\d{1,2})[\/\-.月](\d{1,2})/);
+    if (m) return `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+    m = s.match(/^(\d{2,3})[\/\-.](\d{1,2})[\/\-.](\d{1,2})$/);            // 民國 115/12/01
+    if (m && Number(m[1]) >= 90) return `${Number(m[1]) + 1911}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+    m = s.match(/^(\d{4})(\d{2})(\d{2})$/);                                // 20261201
+    if (m) return `${m[1]}-${m[2]}-${m[3]}`;
+    m = s.match(/^(\d{1,2})[\/\-](\d{1,2})$/);                             // 12/01（沒有年份）
+    if (m) { const y = new Date().getFullYear(); let iso = `${y}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`; if (iso > getTodayString()) iso = `${y - 1}${iso.slice(4)}`; return iso; }
+    return "";
+}
+function v7BankNum(v) {
+    let s = String(v || "").trim(); if (!s) return null;
+    const neg = /^\(.*\)$/.test(s) || /^-/.test(s) || /-$/.test(s);
+    s = s.replace(/[^\d.]/g, "");
+    if (!s) return null;
+    const n = Number(s); if (!Number.isFinite(n)) return null;
+    return neg ? -n : n;
+}
+function v7BankGuessCategory(title) {
+    const t = String(title || ""), cats = Array.isArray(categories) ? categories : [];
+    // 先看以前同名的帳記在哪一類
+    const seen = {};
+    getActiveRecords().forEach(r => { if (r.title && (t.includes(r.title) || r.title.includes(t)) && r.title.length >= 2) seen[r.category] = (seen[r.category] || 0) + 1; });
+    const best = Object.entries(seen).sort((a, b) => b[1] - a[1])[0];
+    if (best && cats.includes(best[0])) return best[0];
+    const rules = [[/餐|食|飯|麵|咖啡|星巴克|麥當勞|肯德基|摩斯|Uber\s*Eats|foodpanda|飲料|茶|早餐|便當|鍋|燒肉|壽司|小吃|cafe|coffee|restaurant/i, "餐飲"], [/捷運|高鐵|台鐵|客運|計程車|Uber|悠遊|一卡通|加油|中油|台塑|停車|ETC|遠通|機票|航空|airline/i, "交通"], [/全聯|家樂福|好市多|Costco|7-?ELEVEN|統一超商|全家|萊爾富|OK超商|超市|量販/i, "生活"], [/飯店|旅館|民宿|Hotel|Booking|Agoda|Airbnb/i, "住宿"], [/電影|威秀|秀泰|KTV|Netflix|Spotify|遊戲|Steam|門票/i, "娛樂"], [/蝦皮|momo|PChome|Amazon|淘寶|百貨|Uniqlo|服飾|商場/i, "購物"], [/醫院|診所|藥局|健保/i, "醫療"], [/電費|水費|瓦斯|電信|中華電信|遠傳|台灣大哥大|房租|管理費/i, "帳單"]];
+    for (const [re, c] of rules) if (re.test(t)) { const hit = cats.find(x => x === c || x.includes(c) || c.includes(x)); if (hit) return hit; }
+    return cats.includes("其他") ? "其他" : (cats[0] || "其他");
+}
+function v7BankParse(text) {
+    const rows = v7CsvRows(text);
+    const H = { date: /交易日|消費日|日期|入帳日|記帳日|Date/i, desc: /摘要|說明|明細|商店|特店|消費地|交易說明|備註|內容|項目|Description|Merchant|Details/i, amt: /^(?!.*(?:餘額|balance)).*(金額|Amount|台幣|臺幣)/i, out: /支出|提款|轉出|扣款|消費金額|Debit|Withdraw/i, in: /存入|轉入|收入|Credit|Deposit/i };
+    let hi = -1, map = null;
+    for (let i = 0; i < Math.min(rows.length, 20); i++) {
+        const r = rows[i], f = re => r.findIndex(c => re.test(c) && c.length <= 20);
+        const date = f(H.date), out = f(H.out), inn = f(H.in), amt = out >= 0 ? -1 : f(H.amt);
+        if (date >= 0 && (amt >= 0 || out >= 0)) {
+            let desc = r.findIndex((c, k) => H.desc.test(c) && c.length <= 20 && k !== date);
+            map = { date, desc, amt, out, inn }; hi = i; break;
+        }
+    }
+    if (!map) {
+        // 沒有標題列：看內容猜哪一欄是日期、哪一欄是金額
+        const sample = rows.slice(0, 30), w = Math.max(...sample.map(r => r.length));
+        const score = fn => Array.from({ length: w }, (_, k) => sample.filter(r => fn(r[k])).length);
+        const ds = score(v => !!v7BankDate(v)), ns = score(v => v7BankNum(v) != null && !v7BankDate(v)), ts = score(v => /\p{L}{2,}/u.test(v || ""));
+        const date = ds.indexOf(Math.max(...ds)), amt = ns.lastIndexOf(Math.max(...ns.filter((_, k) => k !== date))), desc = ts.indexOf(Math.max(...ts));
+        if (Math.max(...ds) < 2 || amt < 0) return { rows: [], error: "看不出哪一欄是日期和金額" };
+        map = { date, desc, amt, out: -1, inn: -1 }; hi = -1;
+    }
+    const out = [];
+    for (const r of rows.slice(hi + 1)) {
+        const date = v7BankDate(r[map.date]); if (!date) continue;
+        let amount = null, kind = "expense";
+        if (map.out >= 0) {
+            const o = v7BankNum(r[map.out]), i = map.inn >= 0 ? v7BankNum(r[map.inn]) : null;
+            if (o) amount = Math.abs(o); else if (i) { amount = Math.abs(i); kind = "income"; }
+        } else {
+            const v = v7BankNum(r[map.amt]); if (v == null || v === 0) continue;
+            amount = Math.abs(v); kind = v < 0 ? "refund" : "expense";
+        }
+        if (!amount) continue;
+        const title = (map.desc >= 0 ? r[map.desc] : r.filter((c, k) => k !== map.date && k !== map.amt && k !== map.out && k !== map.inn && /\p{L}/u.test(c)).join(" ")) || "銀行明細";
+        out.push({ date, title: title.replace(/\s+/g, " ").slice(0, 60), amount: Math.round(amount), kind });
+    }
+    // 信用卡帳單多半「消費為正、退款為負」；銀行存摺多半相反 → 正負數量少的那邊當退款／收入
+    if (map.out < 0) { const neg = out.filter(x => x.kind === "refund").length; if (neg > out.length / 2) out.forEach(x => { x.kind = x.kind === "refund" ? "expense" : "income"; }); }
+    return { rows: out };
+}
+function v7BankIsDup(x) {
+    return getActiveRecords().some(r => r.date === x.date && Math.abs(getChartTwdAmount(r) - x.amount) < 1);
+}
+async function v7ImportBankCsv(file) {
+    if (!file) return;
+    const buf = await file.arrayBuffer();
+    let text = new TextDecoder("utf-8").decode(buf);
+    if ((text.match(/\uFFFD/g) || []).length > 3) { try { text = new TextDecoder("big5").decode(buf); } catch (_) {} }
+    const { rows, error } = v7BankParse(text);
+    if (!rows.length) return showToast(error ? `讀不懂這個檔案：${error}` : "檔案裡沒有找到交易明細", "error");
+    const list = rows.map((x, i) => ({ ...x, i, dup: v7BankIsDup(x), category: v7BankGuessCategory(x.title) }));
+    const payer = document.getElementById("payer")?.value || members[0] || "我";
+    const html = `<div class="v7-bank">
+        <div class="v7-meta">找到 ${list.length} 筆。勾選要記的，會記成「個人」支出（付款人：${escapeHtml(payer)}）。灰色的是帳本裡同一天已經有同金額的帳，預設不勾。</div>
+        <div class="v7-bank-tools"><button type="button" class="v7-link-btn" data-bk-all="1">全選</button><button type="button" class="v7-link-btn" data-bk-all="0">全不選</button></div>
+        <ul class="v7-bank-list">${list.map(x => `<li class="${x.dup ? "is-dup" : ""}"><label><input type="checkbox" data-bk-i="${x.i}" ${x.kind === "expense" && !x.dup ? "checked" : ""}>
+            <span class="v7-bank-main"><span class="v7-bank-title">${escapeHtml(x.title)}</span><small>${x.date.slice(5).replace("-", "/")} · <select data-bk-cat="${x.i}" aria-label="類別">${(categories || []).map(c => `<option ${c === x.category ? "selected" : ""}>${escapeHtml(c)}</option>`).join("")}</select>${x.kind !== "expense" ? ` · ${x.kind === "income" ? "存入" : "退款"}` : ""}${x.dup ? " · 可能記過" : ""}</small></span>
+            <b class="${x.kind === "expense" ? "" : "v7-pos"}">${x.kind === "expense" ? "" : "+"}${x.amount.toLocaleString()}</b></label></li>`).join("")}</ul>
+        <div class="v7-rep-actions"><button type="button" class="is-primary" data-bk-go>匯入勾選的</button></div></div>`;
+    openUiSheet({ id: "bankImportModal", title: `匯入明細 · ${file.name}`, bodyHtml: html, onMount: (modal, close) => {
+        const upd = () => { const n = modal.querySelectorAll("[data-bk-i]:checked").length; const b = modal.querySelector("[data-bk-go]"); b.textContent = `匯入勾選的 ${n} 筆`; b.disabled = !n; };
+        modal.addEventListener("change", upd); upd();
+        modal.querySelectorAll("[data-bk-all]").forEach(b => b.addEventListener("click", () => { modal.querySelectorAll("[data-bk-i]").forEach(c => { c.checked = b.dataset.bkAll === "1"; }); upd(); }));
+        modal.querySelector("[data-bk-go]").addEventListener("click", async () => {
+            const picked = Array.from(modal.querySelectorAll("[data-bk-i]:checked")).map(c => { const x = list[Number(c.dataset.bkI)]; return { ...x, category: modal.querySelector(`[data-bk-cat="${x.i}"]`)?.value || x.category }; });
+            close(null);
+            await v7SaveBankRows(picked, payer);
+        });
+    } });
+}
+async function v7SaveBankRows(rows, payer) {
+    if (!rows.length) return;
+    createLocalSnapshot("匯入銀行明細前");
+    const now = Date.now();
+    const recs = rows.map((x, k) => {
+        const income = x.kind !== "expense";
+        let r = normalizeRecord({
+            id: generateUUID(), title: x.title, amount: x.amount, currency: "TWD", twdAmount: x.amount, rate: 1,
+            category: income ? (categories.includes("收入") ? "收入" : x.category) : x.category, type: income ? "income" : "personal", date: x.date,
+            payer, payers: [{ member: payer, amount: x.amount }], shares: income ? [{ member: payer, amount: x.amount }] : [], splitMembers: [], splitMode: null, splitValues: {},
+            receipt: "", receiptUrl: "", receiptStoragePath: "", note: "匯入銀行明細", deleted: false, updatedAt: new Date(now + k).toISOString()
+        });
+        if (isFirestoreMode() && getFirebaseUser()) r = markFirestoreRecordVersion(r, true);
+        return r;
+    });
+    cachedRecords.unshift(...recs);
+    cachedRecords = normalizeAllRecords(cachedRecords);
+    saveLocalSheetMirror(currentSheet, cachedRecords);
+    if (isFirestoreMode() && getFirebaseUser()) markFirestorePending(currentSheet);
+    renderAllViews();
+    const ok = await saveRecordsToDrive(true);
+    showToast(`✅ 已匯入 ${recs.length} 筆${ok ? "" : "，等待雲端同步"}`, ok ? "success" : "info");
+}
+window.v7ImportBankCsv = v7ImportBankCsv;
+
+function v7CheckBackupReminder() {
+    const el = document.getElementById("backupBanner");
+    const meta = document.getElementById("backupLastText");
+    let st; try { st = v7BackupStatus(); } catch (_) { return; }
+    if (meta) meta.textContent = st.days === null ? "還沒備份過" : st.days === 0 ? "今天備份過" : `${st.days} 天前備份過`;
+    if (!el) return;
+    if (!st.due) { el.classList.add("hidden"); el.innerHTML = ""; return; }
+    const why = !st.loggedIn ? "還沒登入雲端，帳只存在這支手機；換手機或清除瀏覽器資料就會不見。" : "收據照片只存在這支手機，雲端沒有。";
+    el.innerHTML = `<div class="font-bold">💾 ${st.days === null ? "還沒備份過" : `已經 ${st.days} 天沒備份`}</div>
+        <div class="v7-meta">${why}按一下就會下載一個備份檔（全部帳本${st.hasPhotos ? "＋收據照片" : ""}），存到雲端硬碟或傳給自己最安全。</div>
+        <div class="v7-recur-actions"><button type="button" class="v7-primary-btn v7-btn-sm" data-bk="now">立即備份</button><button type="button" class="v7-secondary-btn v7-btn-sm" data-bk="later">3 天後再提醒</button></div>`;
+    el.classList.remove("hidden");
+    el.onclick = async e => {
+        const act = e.target.closest("[data-bk]")?.dataset.bk;
+        if (act === "now") await exportFullJsonBackup();
+        if (act === "later") { safeSetLocalStorage("pay_backup_snooze", String(Date.now() + 3 * 86400000)); v7CheckBackupReminder(); }
+    };
+}
+window.v7CheckBackupReminder = v7CheckBackupReminder;
+
 function v7CheckRecurring() {
+    try { v7CheckBackupReminder(); } catch (_) {}
     const val = document.getElementById("recurringSettingsValue");
     const mine = (v7Recurring || []).filter(it => it.sheet === currentSheet);
     if (val) val.textContent = `${mine.length} 筆`;
@@ -10280,7 +11015,7 @@ window.addEventListener("offline", () => { v7UpdateOnlineBadge(); showToast("目
 
 // ===== 設定頁：每一區可以摺疊，記住開合狀態 =====
 var V7_FOLD_KEY = "pay_settings_fold";
-var V7_FOLD_DEFAULT_OPEN = ["帳號與同步", "說明"];
+var V7_FOLD_DEFAULT_OPEN = ["帳號與同步", "共用帳本", "說明"];
 function v7FoldState() { try { const v = JSON.parse(localStorage.getItem(V7_FOLD_KEY) || "null"); return v && typeof v === "object" ? v : null; } catch (_) { return null; } }
 function v7FoldIsOpen(name) { const st = v7FoldState(); return st && name in st ? !!st[name] : V7_FOLD_DEFAULT_OPEN.includes(name); }
 function v7FoldSave(name, open) { const st = v7FoldState() || {}; st[name] = open; safeSetLocalStorage(V7_FOLD_KEY, JSON.stringify(st)); }
@@ -10334,6 +11069,9 @@ window.v7InitSettingsFold = v7InitSettingsFold;
 
 function v7InitUi() {
     try { v7InitSettingsFold(); } catch (e) { console.warn(e); }
+    try { v7RefreshGuestSheetsInMap(); renderSheetSelector(); v7ApplyLedgerMembers(); v7RenderShareSection(); } catch (e) { console.warn(e); }
+    document.getElementById("bankCsvInput")?.addEventListener("change", e => { const f = e.target.files?.[0]; e.target.value = ""; v7ImportBankCsv(f).catch(err => showToast("匯入失敗：" + (err?.message || err), "error")); });
+    setTimeout(() => { v7PhotoGc().then(n => { if (n) console.info("清掉沒用到的收據照片", n); }); }, 15000);
     try { v7RenderOcrLangSetting(); } catch (_) {}
     try { v7InitVersionUi(); v7InitBudgetRecurringUi(); } catch (e) { console.warn(e); }
     if (!editingRecordId && document.getElementById("type")?.value !== V7_DEFAULT_TYPE) setRecordType(V7_DEFAULT_TYPE);
