@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>奇奇828 工具導覽</title>
+<!-- 版本 1.0.4 -->
+<style>
+:root{--bar:#16302b;--on:#f4c542;--text:#eef5f2;--dim:#a9c2ba;--line:#2c4d45;color-scheme:light}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;height:100dvh;font:16px/1.5 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;background:#fff}
+header{flex:none;display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--bar);color:var(--text)}
+nav{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin}
+a{color:inherit;text-decoration:none;white-space:nowrap}
+nav a,.act{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:6px}
+nav a:hover,.act:hover{background:var(--line)}
+nav a[aria-current]{background:var(--on);color:#1b1b1b;font-weight:700}
+.tools{flex:none;display:flex;gap:4px}
+.act{border:1px solid var(--line);background:none;color:var(--text);font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--on);outline-offset:-3px}
+iframe{flex:1;width:100%;min-height:0;border:0;background:#fff}
+@media(max-width:640px){header{flex-direction:column;align-items:stretch;gap:6px}.tools .act{flex:1;justify-content:center}}
+</style>
+</head>
+<body>
+<header>
+  <nav id="nav" aria-label="網站選單"></nav>
+  <div class="tools">
+    <button class="act" id="reload" type="button">強制重新整理</button>
+    <a class="act" id="open" target="_blank" rel="noopener">開新分頁</a>
+  </div>
+</header>
+<iframe id="view" name="view" title="內容" allow="clipboard-read; clipboard-write; camera; microphone; fullscreen"></iframe>
+
+<script>
+// ===== 選單設定：要增減網站改這裡，第一個就是預設頁 =====
+// repo：說明網站還沒上線時，改顯示這個 GitHub 專案的說明和下載連結
+const SITES = [
+  {id:'FlasherTool',  name:'FlasherTool',  url:'https://4chi828.github.io/FlasherTool/'},
+  {id:'LineRecorder', name:'LineRecorder', url:'https://4chi828.github.io/LineRecorder/', repo:'4CHI828/LineRecorder'},
+  {id:'VideoTool',    name:'VideoTool',    url:'https://4chi828.github.io/VideoTool/'},
+  {id:'links',        name:'智能連結',     url:'https://4chi828.github.io/1/smart_link_manager.html'},
+  {id:'pay',          name:'分帳記帳',     url:'https://4chi828.github.io/1/pay.html'}
+];
+const API = 'https://api.github.com/', TTL = 10 * 60 * 1000;
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+let view = $('view'), ticket = 0, current;
+const fromHash = () => (SITES.find(x => '#' + x.id === location.hash) || SITES[0]).id;
+
+$('nav').innerHTML = SITES.map(s => `<a href="${esc(s.url)}" data-id="${s.id}">${esc(s.name)}</a>`).join('');
+
+// GitHub API：同一頁 10 分鐘內用快取，避免超過每小時次數限制
+async function gh(path, html, force) {
+  const key = 'ai.gh.' + path;
+  let old = null;
+  try { old = JSON.parse(localStorage.getItem(key)); } catch {}
+  if (old && !force && Date.now() - old.t < TTL) return old.d;
+  try {
+    const r = await fetch(API + path, {cache: force ? 'reload' : 'default', headers: {Accept: html ? 'application/vnd.github.html+json' : 'application/vnd.github+json'}});
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error(r.status === 403 || r.status === 429 ? 'GitHub 查詢次數暫時用完，請過一小時內再試' : 'GitHub 回應錯誤 ' + r.status);
+    const d = html ? await r.text() : await r.json();
+    try { localStorage.setItem(key, JSON.stringify({t: Date.now(), d})); } catch {}
+    return d;
+  } catch (e) {
+    if (old && !force) return old.d;
+    throw e instanceof TypeError ? new Error('連不上 GitHub，請檢查網路') : e;
+  }
+}
+
+const page = body => `<!DOCTYPE html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><base target="_blank"><style>
+body{margin:0 auto;max-width:960px;padding:24px 20px 64px;font:16px/1.7 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;color:#1d2b27;overflow-wrap:break-word}
+a{color:#0b6b57}img,video{max-width:100%;height:auto}h1,h2,h3{line-height:1.35}
+pre{overflow:auto;background:#f1f5f3;padding:14px;border-radius:6px}code{font-family:Consolas,monospace;font-size:.9em}
+table{display:block;overflow:auto;border-collapse:collapse}td,th{border:1px solid #cfdad6;padding:6px 12px}
+blockquote{margin:0;padding-left:16px;border-left:3px solid #cfdad6;color:#4c5f59}svg.octicon{display:none}
+.rel{background:#eef5f2;padding:14px 18px;border-radius:6px;margin-bottom:28px}.rel ul{margin:6px 0 0;padding-left:20px}
+.dim{color:#5b6d67}
+</style><body>${body}</body></html>`;
+
+const date = d => d ? new Date(d).toLocaleDateString('zh-TW') : '';
+const size = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' MB' : Math.ceil(n / 1024) + ' KB';
+
+// README 內的相對路徑補成完整網址
+function fixReadme(html, repo) {
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  const abs = (v, base) => { try { return new URL(v, base).href; } catch { return v; } };
+  doc.querySelectorAll('script').forEach(e => e.remove());
+  doc.querySelectorAll('img[src],video[src],source[src]').forEach(e => e.setAttribute('src', abs(e.getAttribute('src'), `https://raw.githubusercontent.com/${repo}/HEAD/`)));
+  doc.querySelectorAll('a[href]').forEach(e => {
+    const h = e.getAttribute('href');
+    e.setAttribute('href', h.startsWith('#') ? `https://github.com/${repo}${h}` : abs(h, `https://github.com/${repo}/blob/HEAD/`));
+  });
+  return doc.body.innerHTML;
+}
+
+async function repoPage(repo, force) {
+  const [readme, rels] = await Promise.all([
+    gh(`repos/${repo}/readme`, true, force),
+    gh(`repos/${repo}/releases?per_page=5`, false, force).catch(() => null)
+  ]);
+  const r = (rels || []).find(x => !x.draft && !x.prerelease) || (rels || [])[0];
+  const rel = r ? `<div class="rel"><b>最新版本 <a href="${esc(r.html_url)}">${esc(r.name || r.tag_name)}</a></b> <span class="dim">${date(r.published_at)}</span>
+    <ul>${r.assets.map(a => `<li><a href="${esc(a.browser_download_url)}">${esc(a.name)}</a> <span class="dim">${size(a.size)}</span></li>`).join('')}</ul></div>` : '';
+  if (!readme && !rel) throw new Error('這個專案沒有公開的說明或版本');
+  return rel + (readme ? fixReadme(readme, repo) : '');
+}
+
+// 每次換新的 iframe，瀏覽器「上一頁」才不會卡在框架裡
+function put(attr, value, sandbox) {
+  const f = view.cloneNode(false);
+  ['src', 'srcdoc', 'sandbox'].forEach(a => f.removeAttribute(a));
+  if (sandbox) f.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox allow-downloads');
+  f.setAttribute(attr, value);
+  // 框架裡的網頁若連到 GitHub 等外部網站，改開新分頁（要和框架頁同網域才有作用）
+  f.addEventListener('load', () => {
+    try {
+      f.contentDocument.addEventListener('click', e => {
+        const a = e.target.closest && e.target.closest('a[href]');
+        if (a && /^https?:/.test(a.href) && new URL(a.href).host !== location.host) a.target = '_blank';
+      }, true);
+    } catch {}
+  });
+  view.replaceWith(f);
+  view = f;
+}
+
+async function show(force) {
+  const s = SITES.find(x => x.id === current), my = ++ticket;
+  document.querySelectorAll('#nav a').forEach(a => {
+    if (a.dataset.id === s.id) { a.setAttribute('aria-current', 'page'); a.scrollIntoView({block: 'nearest', inline: 'nearest'}); }
+    else a.removeAttribute('aria-current');
+  });
+  $('open').href = s.url;
+  view.title = s.name;
+  const live = !s.repo || await fetch(s.url, {method: 'HEAD', cache: 'no-cache'}).then(r => r.ok, () => false);
+  if (my !== ticket) return;
+  if (!live) $('open').href = 'https://github.com/' + s.repo;
+  if (live) {
+    const u = new URL(s.url);
+    if (force) u.searchParams.set('_', Date.now()); // 網址加時間戳記，略過瀏覽器快取
+    return put('src', u.href);
+  }
+  put('srcdoc', page('<p>載入中…</p>'), true);
+  let body;
+  try { body = await repoPage(s.repo, force); }
+  catch (e) { body = `<h2>無法顯示 ${esc(s.name)}</h2><p>${esc(e.message)}。</p><p><a href="https://github.com/${esc(s.repo)}">直接到 GitHub 開啟</a></p>`; }
+  if (my === ticket) put('srcdoc', page(body), true);
+}
+
+// 一般點擊在下方框架開啟；Ctrl＋點擊、中鍵則由瀏覽器開新分頁
+$('nav').addEventListener('click', e => {
+  const a = e.target.closest('a');
+  if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  if (a.dataset.id !== current) try { history.pushState(null, '', '#' + a.dataset.id); } catch {}
+  current = a.dataset.id;
+  show();
+});
+addEventListener('popstate', () => { current = fromHash(); show(); });
+$('reload').onclick = () => show(true);
+current = fromHash();
+show();
+</script>
+</body>
+</html>
