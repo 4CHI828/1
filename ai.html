@@ -4,20 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>奇奇828 工具導覽</title>
-<!-- 版本 1.0.4 -->
+<!-- 版本 1.0.7 -->
+<meta name="theme-color" content="#1e293b">
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('chichi_theme')||'default'}catch{}</script>
 <style>
-:root{--bar:#16302b;--on:#f4c542;--text:#eef5f2;--dim:#a9c2ba;--line:#2c4d45;color-scheme:light}
+/* 12 種配色和 chi.html 相同，選擇存在同一個 chichi_theme，同網站的兩頁會一起換 */
+:root{--bar:#1e293b;--line:#334155;--text:#f1f5f9;--hover:rgba(255,255,255,.08);--on:#38bdf8;--onText:#0f172a;color-scheme:light}
+[data-theme="emerald"]{--bar:#064e3b;--line:#047857;--text:#ecfdf5;--hover:rgba(255,255,255,.1);--on:#34d399;--onText:#022c22}
+[data-theme="cyber"]{--bar:#2e1065;--line:#581c87;--text:#faf5ff;--hover:rgba(255,255,255,.1);--on:#c084fc;--onText:#1a0b36}
+[data-theme="sunset"]{--bar:#431407;--line:#7c2d12;--text:#fff7ed;--hover:rgba(255,255,255,.1);--on:#fb923c;--onText:#1c1917}
+[data-theme="light"]{--bar:#fff;--line:#e2e8f0;--text:#0f172a;--hover:rgba(0,0,0,.05);--on:#2563eb;--onText:#fff}
+[data-theme="ocean"]{--bar:#083344;--line:#155e75;--text:#ecfeff;--hover:rgba(255,255,255,.1);--on:#22d3ee;--onText:#083344}
+[data-theme="rose"]{--bar:#500724;--line:#9d174d;--text:#fdf2f8;--hover:rgba(255,255,255,.1);--on:#f472b6;--onText:#500724}
+[data-theme="crimson"]{--bar:#450a0a;--line:#7f1d1d;--text:#fef2f2;--hover:rgba(255,255,255,.1);--on:#f87171;--onText:#450a0a}
+[data-theme="gold"]{--bar:#18181b;--line:#4a3f1d;--text:#fefce8;--hover:rgba(255,255,255,.1);--on:#eab308;--onText:#18181b}
+[data-theme="graphite"]{--bar:#27272a;--line:#52525b;--text:#fafafa;--hover:rgba(255,255,255,.1);--on:#d4d4d8;--onText:#18181b}
+[data-theme="sakura"]{--bar:#fce7f3;--line:#f9a8d4;--text:#500724;--hover:rgba(0,0,0,.06);--on:#be185d;--onText:#ffffff}
+[data-theme="mint"]{--bar:#d1fae5;--line:#6ee7b7;--text:#022c22;--hover:rgba(0,0,0,.06);--on:#047857;--onText:#ffffff}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{display:flex;flex-direction:column;height:100dvh;font:16px/1.5 "Microsoft JhengHei","PingFang TC","Noto Sans TC",sans-serif;background:#fff}
-header{flex:none;display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--bar);color:var(--text)}
-nav{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin}
+header{flex:none;display:flex;align-items:center;gap:12px;padding:8px 12px;background:var(--bar);color:var(--text);border-bottom:1px solid var(--line)}
+nav{flex:1;min-width:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent}
 a{color:inherit;text-decoration:none;white-space:nowrap}
 nav a,.act{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:6px}
-nav a:hover,.act:hover{background:var(--line)}
-nav a[aria-current]{background:var(--on);color:#1b1b1b;font-weight:700}
+nav a:hover,.act:hover{background:var(--hover)}
+nav a[aria-current]{background:var(--on);color:var(--onText);font-weight:700}
 .tools{flex:none;display:flex;gap:4px}
 .act{border:1px solid var(--line);background:none;color:var(--text);font:inherit;cursor:pointer}
+.tools{align-items:center}
+.rainbow{flex:none;width:44px;height:44px;padding:0;border:0;background:none;cursor:pointer;display:grid;place-items:center}
+.rainbow i{width:20px;height:20px;border-radius:50%;background:conic-gradient(#ef4444,#f97316,#eab308,#22c55e,#06b6d4,#3b82f6,#a855f7,#ef4444);box-shadow:0 0 0 2px var(--bar),0 0 0 4px var(--on);transition:transform .35s ease}
+.rainbow.spin i{transform:rotate(180deg)}
+.rainbow:hover i{transform:scale(1.15)}
+@media(prefers-reduced-motion:reduce){.rainbow i{transition:none}}
 :focus-visible{outline:3px solid var(--on);outline-offset:-3px}
 iframe{flex:1;width:100%;min-height:0;border:0;background:#fff}
 @media(max-width:640px){header{flex-direction:column;align-items:stretch;gap:6px}.tools .act{flex:1;justify-content:center}}
@@ -29,6 +49,7 @@ iframe{flex:1;width:100%;min-height:0;border:0;background:#fff}
   <div class="tools">
     <button class="act" id="reload" type="button">強制重新整理</button>
     <a class="act" id="open" target="_blank" rel="noopener">開新分頁</a>
+    <button class="rainbow" id="theme" type="button"><i></i></button>
   </div>
 </header>
 <iframe id="view" name="view" title="內容" allow="clipboard-read; clipboard-write; camera; microphone; fullscreen"></iframe>
@@ -161,6 +182,25 @@ $('nav').addEventListener('click', e => {
 });
 addEventListener('popstate', () => { current = fromHash(); show(); });
 $('reload').onclick = () => show(true);
+// ===== 換顏色（和 chi.html 的順序與名稱相同）=====
+const THEMES = {default: '深藍', emerald: '翡翠', cyber: '紫色', sunset: '夕陽', light: '淺色',
+  ocean: '海洋', rose: '玫瑰', crimson: '酒紅', gold: '黑金', graphite: '石墨', sakura: '櫻花', mint: '薄荷'}, KEYS = Object.keys(THEMES);
+function setTheme(t, save) {
+  if (!THEMES[t]) t = 'default';
+  document.documentElement.dataset.theme = t;
+  if (save) try { localStorage.setItem('chichi_theme', t); } catch {}
+  const next = KEYS[(KEYS.indexOf(t) + 1) % KEYS.length];
+  $('theme').title = `目前：${THEMES[t]}，點一下換成${THEMES[next]}`;
+  $('theme').setAttribute('aria-label', `換顏色（目前：${THEMES[t]}）`);
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--bar').trim();
+}
+$('theme').onclick = () => {
+  setTheme(KEYS[(KEYS.indexOf(document.documentElement.dataset.theme) + 1) % KEYS.length], true);
+  $('theme').classList.toggle('spin'); // 每點一次轉半圈
+};
+addEventListener('storage', e => { if (e.key === 'chichi_theme') setTheme(e.newValue); });
+setTheme(document.documentElement.dataset.theme);
+
 current = fromHash();
 show();
 </script>
