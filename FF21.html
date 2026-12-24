@@ -8,9 +8,7 @@
 :root{--bg:#fbf8f3;--card:#fff;--ink:#2b2622;--muted:#7a6f66;--accent:#b5482f;--line:#e8dfd4}
 *{box-sizing:border-box}
 body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;font-size:calc(17px * var(--font-scale,1))}
-header{min-height:314px;padding:16px 62px 12px;text-align:center;display:flex;flex-direction:column;justify-content:center}
-@media(max-width:700px){header{padding-left:16px}}
-@media(min-width:960px){header{min-height:110px}}
+header{padding:20px 16px 12px;text-align:center}
 header h1{margin:0 0 6px;font-size:1.5rem}
 header p{margin:0;color:var(--muted);font-size:.95rem}
 main{max-width:760px;margin:0 auto;padding:8px 14px 40px}
@@ -37,8 +35,13 @@ details.day>summary::-webkit-details-marker{display:none}
 footer{text-align:center;color:var(--muted);font-size:.85rem;margin-top:24px}
 
 html{font-size:calc(16px * var(--font-scale,1))}
-.topbar{position:absolute;top:8px;right:calc(8px + env(safe-area-inset-right));z-index:5;display:flex;flex-direction:column;gap:5px;width:42px}
-.topbar .pill{width:100%;min-height:42px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;text-orientation:upright;white-space:nowrap;line-height:1;word-spacing:-.7em;border:1px solid #d8cfc3;background:#fff;border-radius:14px;padding:6px 0;font-size:15px;cursor:pointer;color:inherit}
+.side{position:fixed;right:calc(5px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:6px;z-index:50}
+.topbar{display:flex;flex-direction:column;gap:5px;width:46px}
+/* 畫面窄時右邊留一條給按鈕，不蓋到行程文字；手機橫放高度不夠時排成兩排 */
+@media(max-width:900px){body{padding-right:calc(44px + env(safe-area-inset-right))}}
+@media(max-height:500px){.side{flex-direction:row;align-items:flex-end}.topbar{max-height:calc(100vh - 20px);overflow-y:auto}}
+@media(max-height:500px) and (max-width:1000px){body{padding-right:calc(96px + env(safe-area-inset-right))}}
+.topbar .pill{width:100%;min-height:42px;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.18);writing-mode:vertical-rl;text-orientation:upright;white-space:nowrap;line-height:1;word-spacing:-.7em;border:1px solid #d8cfc3;background:#fff;border-radius:14px;padding:6px 0;font-size:15px;cursor:pointer;color:inherit}
 html.m .wrapm{max-width:100%}
 html.m{font-size:calc(17.5px * var(--font-scale,1))}
 html.m details.day>summary{padding:16px 14px;font-size:1.05rem;line-height:1.45}
@@ -95,8 +98,8 @@ html.m .item{flex-wrap:wrap}
 .ratebox .note{color:var(--muted);font-size:.85rem;margin:6px 0 0}
 .ratebox .note a{color:inherit}
 .tools button:disabled{opacity:.45;cursor:default}
-main{padding-bottom:176px}
-.jump{position:fixed;right:calc(6px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;z-index:50}
+main{padding-bottom:60px}
+.jump{display:flex;flex-direction:column;gap:6px}
 .jump button{width:46px;height:46px;padding:0;border:1.5px solid #fff;border-radius:12px;color:#fff;font-family:inherit;font-size:13px;font-weight:700;line-height:1.3;cursor:pointer;opacity:.92;box-shadow:0 2px 6px rgba(0,0,0,.28)}
 .jump i{display:block;font-style:normal;font-size:13px}
 .jump button:active{opacity:1;transform:scale(.95)}
@@ -232,13 +235,6 @@ details.day>summary,html.m details.day>summary{padding-right:38px}
 </style>
 </head>
 <body>
-<div class="topbar">
-  <button class="pill" id="fontDown" aria-label="縮小字體">A-</button>
-  <button class="pill" id="fontUp" aria-label="放大字體">A+</button>
-  <button class="pill" id="modeBtn">📱 手機版</button>
-  <button class="pill" id="themeBtn">🌙 深色</button>
-  <button class="pill" id="reloadBtn" aria-label="重新整理" title="重新整理">🔄</button>
-</div>
 <header>
   <h1><svg class="bear" viewBox="0 0 100 100" role="img" aria-label="兇猛的熊"><path d="M12 34Q2 14 18 9T40 20zM88 34Q98 14 82 9T60 20z" fill="#5b3216"/><path d="M17 27q-5-10 3-12t11 8zM83 27q5-10-3-12t-11 8z" fill="#a8683a"/><path d="M50 13C70 13 84 23 88 40l7 9-7 3 4 11-9 1 1 11-10-2C70 88 61 95 50 95S30 88 26 73l-10 2 1-11-9-1 4-11-7-3 7-9C16 23 30 13 50 13z" fill="#7a451f"/><path d="M50 44C66 44 77 57 75 71 73 85 62 91 50 91S27 85 25 71C23 57 34 44 50 44z" fill="#c98f5a"/><path d="M19 42l25 11q-3 9-12 8-11-2-13-19zM81 42L56 53q3 9 12 8 11-2 13-19z" fill="#ffd21f"/><circle cx="35" cy="53.500" r="3.600" fill="#1a0f08"/><circle cx="65" cy="53.500" r="3.600" fill="#1a0f08"/><path d="M14 33l33 15-2 8-29-13zM86 33L53 48l2 8 29-13z" fill="#2d1608"/><path d="M45 34l3 9M55 34l-3 9" stroke="#2d1608" stroke-width="3" stroke-linecap="round"/><path d="M39 56q11-6 22 0-2 9-11 10-9-1-11-10z" fill="#1a0f08"/><path d="M29 71q10-5 21-3 11-2 21 3-2 17-21 17T29 71z" fill="#7d0f12"/><path d="M39 84q11-7 22 0-5 4-11 4t-11-4z" fill="#e8636b"/><path d="M31 70.500l5 12 5-13.500zM69 70.500l-5 12-5-13.500zM43 68.500l3 5 3-5.300zM57 68.500l-3 5-3-5.300zM38 85.500l3-8 4 10zM62 85.500l-3-8-4 10z" fill="#fff"/><path d="M69 22l9 13M75 21l5 9" stroke="#e7b58a" stroke-width="2.500" stroke-linecap="round"/></svg> 福岡＋熊本 6 天行程（3/11～3/16）</h1>
 </header>
@@ -393,11 +389,20 @@ details.day>summary,html.m details.day>summary{padding-right:38px}
   <p class="note" id="rateNote"></p>
   <div class="tools"><button id="rateReload">🔄 重新讀取</button><button id="rateApply" disabled>套用到費用計算</button></div>
 </details>
-<footer>v1.2.9｜📅 行程最後修改：2026年12月24日</footer>
+<footer>v1.2.10｜📅 行程最後修改：2026年12月24日</footer>
 </main>
+<div class="side">
+<div class="topbar">
+  <button class="pill" id="fontDown" aria-label="縮小字體">A-</button>
+  <button class="pill" id="fontUp" aria-label="放大字體">A+</button>
+  <button class="pill" id="modeBtn">📱 手機版</button>
+  <button class="pill" id="themeBtn">🌙 深色</button>
+  <button class="pill" id="reloadBtn" aria-label="重新整理" title="重新整理">🔄</button>
+</div>
 <nav class="jump" aria-label="快速捲動">
   <button data-to="0" class="j-top"><i>▲</i>頂端</button><button data-to="0.5" class="j-mid"><i>●</i>中間</button><button data-to="1" class="j-end"><i>▼</i>底部</button>
 </nav>
+</div>
 <script>
 const M=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
 const JRBUY=`<details class="fold buy" id="f-jr"><summary>🎫 新幹線怎麼買票</summary><div class="buybody">
