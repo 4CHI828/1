@@ -8,7 +8,9 @@
 :root{--bg:#fbf8f3;--card:#fff;--ink:#2b2622;--muted:#7a6f66;--accent:#b5482f;--line:#e8dfd4}
 *{box-sizing:border-box}
 body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;font-size:calc(17px * var(--font-scale,1))}
-header{padding:24px 16px 12px;text-align:center}
+header{min-height:314px;padding:16px 62px 12px;text-align:center;display:flex;flex-direction:column;justify-content:center}
+@media(max-width:700px){header{padding-left:16px}}
+@media(min-width:960px){header{min-height:110px}}
 header h1{margin:0 0 6px;font-size:1.5rem}
 header p{margin:0;color:var(--muted);font-size:.95rem}
 main{max-width:760px;margin:0 auto;padding:8px 14px 40px}
@@ -35,8 +37,8 @@ details.day>summary::-webkit-details-marker{display:none}
 footer{text-align:center;color:var(--muted);font-size:.85rem;margin-top:24px}
 
 html{font-size:calc(16px * var(--font-scale,1))}
-.topbar{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:8px 12px 0}
-.topbar .pill{border:1px solid #d8cfc3;background:#fff;border-radius:999px;padding:6px 12px;font-size:.9rem;cursor:pointer;color:inherit}
+.topbar{position:absolute;top:8px;right:calc(8px + env(safe-area-inset-right));z-index:5;display:flex;flex-direction:column;gap:5px;width:42px}
+.topbar .pill{width:100%;min-height:42px;display:flex;align-items:center;justify-content:center;writing-mode:vertical-rl;text-orientation:upright;white-space:nowrap;line-height:1;word-spacing:-.7em;border:1px solid #d8cfc3;background:#fff;border-radius:14px;padding:6px 0;font-size:15px;cursor:pointer;color:inherit}
 html.m .wrapm{max-width:100%}
 html.m{font-size:calc(17.5px * var(--font-scale,1))}
 html.m details.day>summary{padding:16px 14px;font-size:1.05rem;line-height:1.45}
@@ -183,11 +185,17 @@ details.day>summary,html.m details.day>summary{padding-right:38px}
 .daypic>summary{font-weight:700}
 .daypic img{display:block;width:100%;height:auto;border-radius:10px}
 [data-theme="dark"] .daypic{border-color:#444}
+.picmsg{display:none;text-align:center;padding:16px 8px;font-weight:700;color:var(--muted)}
+.picwait{position:relative}
+.picwait .picmsg{display:block}
+.picwait img:not([data-ok]){max-height:240px;object-fit:contain;background:rgba(128,128,128,.12)}
+.picbad img{display:none}
+.picmsg button{font:inherit;color:#fff;background:#a8480a;border:0;border-radius:10px;padding:11px 18px;cursor:pointer}
 .picsave{text-align:center;margin:12px}
 .picsave a{display:inline-block;background:#1d6fa5;color:#fff;text-decoration:none;font-weight:700;border-radius:10px;padding:9px 18px}
 [data-theme="dark"] .picfold{background:#1e1e1e;border-color:#444}
 [data-theme="dark"] .pichint{color:#b8b0a5}
-@media(max-width:480px){.topbar{gap:4px;margin:8px 6px 0}.topbar .pill{padding:7px 7px;font-size:min(.8rem,3.5vw);white-space:nowrap}}
+
 .buy{margin:0 0 12px 28px;border:1px solid #e0b84c;border-radius:10px;background:#fff8e3;padding:0 12px}
 .buy>summary{font-weight:700}
 .buybody{font-size:.95rem;line-height:1.65;padding-bottom:10px}
@@ -236,7 +244,7 @@ details.day>summary,html.m details.day>summary{padding-right:38px}
 </header>
 <main>
   <details class="fold picfold" id="f-pic">
-    <summary><b>🖼️ 行程總覽圖</b><img id="tripPic" alt="福岡＋熊本 6 天行程總覽圖：來回航班、六天的景點和時間、必吃必買" width="1080" height="3277" src="FF21-all.webp?v=128"><span class="pichint">點圖片看整張</span></summary>
+    <summary><b>🖼️ 行程總覽圖</b><img id="tripPic" alt="福岡＋熊本 6 天行程總覽圖：來回航班、六天的景點和時間、必吃必買" width="1080" height="3277" src="FF21-all.webp?v=128"><span class="picmsg" role="status"></span><span class="pichint">點圖片看整張</span></summary>
     <p class="picsave"><a href="#" data-pic="福岡熊本6天行程.jpg">⬇️ 儲存圖片</a></p>
   </details>
   <details class="info fold" id="f-info" open>
@@ -385,7 +393,7 @@ details.day>summary,html.m details.day>summary{padding-right:38px}
   <p class="note" id="rateNote"></p>
   <div class="tools"><button id="rateReload">🔄 重新讀取</button><button id="rateApply" disabled>套用到費用計算</button></div>
 </details>
-<footer>v1.2.8｜📅 行程最後修改：2026年12月24日</footer>
+<footer>v1.2.9｜📅 行程最後修改：2026年12月24日</footer>
 </main>
 <nav class="jump" aria-label="快速捲動">
   <button data-to="0" class="j-top"><i>▲</i>頂端</button><button data-to="0.5" class="j-mid"><i>●</i>中間</button><button data-to="1" class="j-end"><i>▼</i>底部</button>
@@ -499,12 +507,12 @@ const ROUTES=[
 // 點到點距離：[起點, 終點, 方式, 公里, 時間, 顯示在第幾個項目之前]
 // 每天路線圖：[寬, 高, 圖片檔]，點開才下載。行程、時間或距離有改，圖要重做，並改 ?v= 後面的數字
 const DAYPIC=[
- [1000,2879,'FF21-day1.webp?v=128'],
- [1000,1787,'FF21-day2.webp?v=128'],
- [1000,3700,'FF21-day3.webp?v=128'],
- [1000,4573,'FF21-day4.webp?v=128'],
- [1000,2351,'FF21-day5.webp?v=128'],
- [1000,3114,'FF21-day6.webp?v=128']
+ [1000,3503,'FF21-day1.webp?v=129'],
+ [1000,1787,'FF21-day2.webp?v=129'],
+ [1000,3700,'FF21-day3.webp?v=129'],
+ [1000,4573,'FF21-day4.webp?v=129'],
+ [1000,2351,'FF21-day5.webp?v=129'],
+ [1000,3114,'FF21-day6.webp?v=129']
 ];
 const LEGS=[
  [['福岡機場','博多站','直達巴士',3.2,'約 20～25 分',2],['博多站','熊本站','九州新幹線',118.4,'約 35～50 分',4],['熊本站','通町筋','市電',3.0,'約 15 分',4],['通町筋','熊本城','步行',1.1,'約 16 分',5],['熊本城','城彩苑','步行',1.1,'約 15 分',6],['城彩苑','水前寺成趣園','市電',3.5,'約 30 分',7],['水前寺成趣園','熊本熊廣場','市電',2.6,'約 20 分',8],['熊本熊廣場','上通','步行',0.55,'約 8 分',9]],
@@ -520,7 +528,7 @@ const wrap=document.getElementById('days');
 let saved={};try{saved=JSON.parse(localStorage.getItem('km6-checks')||'{}')}catch(e){}
 if(!saved||typeof saved!=='object'||Array.isArray(saved))saved={};
 const save=()=>{try{localStorage.setItem('km6-checks',JSON.stringify(saved))}catch(e){}};
-const dayPic=i=>{const p=DAYPIC[i];return p?`<details class="fold daypic" id="f-dp${i+1}"><summary>🖼️ Day ${i+1} 路線圖（每段距離）</summary><img alt="Day ${i+1} 路線圖，每段距離和下方行程相同" loading="lazy" width="${p[0]}" height="${p[1]}" src="${p[2]}"><p class="picsave"><a href="#" data-pic="福岡熊本Day${i+1}路線圖.jpg">⬇️ 儲存圖片</a></p></details>`:''};
+const dayPic=i=>{const p=DAYPIC[i];return p?`<details class="fold daypic" id="f-dp${i+1}"><summary>🖼️ Day ${i+1} 路線圖（每段距離）</summary><img alt="Day ${i+1} 路線圖，每段距離和下方行程相同" loading="lazy" width="${p[0]}" height="${p[1]}" src="${p[2]}"><span class="picmsg" role="status"></span><p class="picsave"><a href="#" data-pic="福岡熊本Day${i+1}路線圖.jpg">⬇️ 儲存圖片</a></p></details>`:''};
 wrap.innerHTML=DAYS.map((d,di)=>{
   const legs=LEGS[di],route=ROUTES[di];
   const legHtml=i=>legs.filter(l=>l[5]===i).map(l=>`<div class="leg"><b>↓ ${kmText(l[3])}</b>　${l[0]} ➔ ${l[1]}<br><small>${l[2]}・${l[4]}</small></div>`).join('');
@@ -731,14 +739,30 @@ const EATS=[
   box.addEventListener('change',onCheck);
 })();
 
+// 圖片還沒載好顯示「載入中」，載不到顯示重試按鈕
+document.querySelectorAll('.daypic img,#tripPic').forEach(im=>{
+  const box=im.closest('details'),msg=im.parentNode.querySelector('.picmsg'),src=im.getAttribute('src');
+  const ok=()=>{im.dataset.ok=1;box.classList.remove('picwait','picbad');msg.textContent=''};
+  const bad=()=>{
+    box.classList.add('picwait','picbad');msg.textContent='';
+    const b=document.createElement('button');b.type='button';b.textContent='⚠️ 圖片載不到，點這裡重試';
+    b.onclick=e=>{e.preventDefault();e.stopPropagation();wait();im.loading='eager';im.src=src+'&r='+Date.now()};
+    msg.appendChild(b);
+  };
+  const wait=()=>{delete im.dataset.ok;box.classList.remove('picbad');box.classList.add('picwait');msg.textContent='⏳ 圖片載入中，網路慢時要等幾十秒'};
+  im.addEventListener('load',ok);im.addEventListener('error',bad);
+  if(im.complete&&im.naturalWidth)ok();else wait();
+});
 // 儲存圖片：轉成 JPG 再下載，舊的看圖程式也能開
 document.addEventListener('click',e=>{
   const a=e.target.closest('a[data-pic]');if(!a)return;e.preventDefault();
   const im=a.closest('details').querySelector('img');
+  const say=t=>{const o=a.dataset.t||(a.dataset.t=a.textContent);a.textContent=t;clearTimeout(a._t);a._t=setTimeout(()=>a.textContent=o,4000)};
+  if(!im.dataset.ok){say('圖片還沒載好，等一下再按');return}
   im.decode().then(()=>{
     const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);
     const d=document.createElement('a');d.download=a.dataset.pic;d.href=c.toDataURL('image/jpeg',.9);document.body.appendChild(d);d.click();d.remove();
-  }).catch(()=>{a.textContent='存不了，請長按圖片儲存'});
+  }).catch(()=>say('存不了，請長按圖片儲存'));
 });
 
 // 頂端／中間／底部
