@@ -80,6 +80,30 @@ html.m .item{flex-wrap:wrap}
 [data-theme="dark"] .info{background:#1e1e1e}
 [data-theme="dark"] .dist{background:#2a2a2a}
 [data-theme="dark"] footer{color:#a8a095}
+
+.btnlink{display:inline-block;margin-left:6px;padding:3px 12px;border-radius:999px;background:#b5482f;color:#fff;text-decoration:none;font-size:.88rem}
+.routebtn{display:block;text-align:center;margin:0 0 12px;padding:11px 12px;border-radius:10px;background:#1d6fa5;color:#fff;text-decoration:none;font-weight:700;font-size:.98rem}
+.maphint{color:var(--muted);font-size:.85rem;margin:0 4px 8px}
+.leg{margin:0 0 0 28px;padding:7px 12px;border-left:3px solid #1d6fa5;background:#eef5fa;border-radius:0 8px 8px 0;font-size:.9rem;line-height:1.5}
+.leg+.leg{margin-top:4px}
+.leg b{color:#1d6fa5}.leg small,.dist small{color:var(--muted)}
+.ratebox{margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;text-align:center}
+.ratebox h2{font-size:1.1rem;margin:0 0 6px;color:#b5482f}
+.ratebox .rate{font-size:1.4rem;font-weight:700;color:#b5482f}
+.ratebox .note{color:var(--muted);font-size:.85rem;margin:6px 0 0}
+.ratebox .note a{color:inherit}
+.tools button:disabled{opacity:.45;cursor:default}
+main{padding-bottom:84px}
+.jump{position:fixed;left:50%;bottom:calc(10px + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:4px;background:rgba(255,255,255,.95);border:1px solid #d8cfc3;border-radius:999px;padding:4px;box-shadow:0 2px 10px rgba(0,0,0,.18);z-index:50}
+.jump button{border:0;background:none;color:#2b2622;font:inherit;font-size:14px;padding:8px 14px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.jump button:active{background:#e8dfd4}
+[data-theme="dark"] .leg{background:#1b2a35;color:#e0e0e0}
+[data-theme="dark"] .leg b{color:#64b5f6}
+[data-theme="dark"] .leg small,[data-theme="dark"] .dist small,[data-theme="dark"] .maphint,[data-theme="dark"] .ratebox .note{color:#a8a095}
+[data-theme="dark"] .ratebox{background:#1e1e1e;border-color:#444}
+[data-theme="dark"] .ratebox .rate,[data-theme="dark"] .ratebox h2{color:#ffab91}
+[data-theme="dark"] .jump{background:rgba(44,44,44,.95);border-color:#555}
+[data-theme="dark"] .jump button{color:#e0e0e0}
 </style>
 </head>
 <body>
@@ -95,7 +119,7 @@ html.m .item{flex-wrap:wrap}
 </header>
 <main>
   <div class="info">
-    <b>行程安排重點</b>
+    <b>行程安排重點</b> <a class="btnlink" href="https://www.tigerairtw.com/zh-tw/" target="_blank" rel="noopener">🐯 台灣虎航官網</a>
     <ul>
       <li>✈️ 去程：3/11（四）台灣虎航 IT240，桃園 T1 06:45 ➔ 福岡 10:00。桃園 06:00 前完成報到。</li>
       <li>✈️ 回程：3/16（二）台灣虎航 IT721，福岡 17:55 ➔ 桃園 T1 19:35（皆當地時間）。福岡 17:10 前完成報到。</li>
@@ -110,6 +134,7 @@ html.m .item{flex-wrap:wrap}
     <button id="closeAll">全部收合</button>
     <button id="resetChecks">清除勾選</button>
   </div>
+  <p class="maphint">🗺️ 每天的地圖按鈕會把當天所有點依順序放進 Google 地圖。多點路線只能用開車模式顯示，實際搭車方式以下方行程為準。手機請用 Google 地圖 App 開，瀏覽器版只會顯示部分中途點。</p>
   <div id="days"></div>
   <section id="costBox">
 <h2 style="font-size:1.4rem;margin:8px 0;color:inherit">💰 費用計算：自駕 vs 公共交通（3/11～3/16）</h2>
@@ -177,8 +202,18 @@ html.m .item{flex-wrap:wrap}
 <div class="compare" id="grand"></div>
 <p class="note">住宿、餐飲、門票、購物都是粗估，不含機票、保險與小費。住宿以整間房計，會依人數分攤。</p>
 </section>
-<footer>v1.1.0｜📅 行程最後修改：2026年12月24日</footer>
+<section id="rateBox" class="ratebox">
+  <h2>💴 日幣目前匯率</h2>
+  <div class="rate" id="rateMain">讀取中…</div>
+  <div id="rateSub"></div>
+  <p class="note" id="rateNote"></p>
+  <div class="tools"><button id="rateReload">🔄 重新讀取</button><button id="rateApply" disabled>套用到費用計算</button></div>
+</section>
+<footer>v1.2.0｜📅 行程最後修改：2026年12月24日</footer>
 </main>
+<nav class="jump" aria-label="快速捲動">
+  <button data-to="0">⬆ 頂端</button><button data-to="0.5">● 中間</button><button data-to="1">⬇ 底部</button>
+</nav>
 <script>
 const M=q=>'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q);
 const DAYS=[
@@ -194,8 +229,7 @@ const DAYS=[
    ['16:10','市電 ➔ 水前寺成趣園（16:30 前入園，17:00 閉園） <span class="photo">📸 池泉與松樹的庭園</span>','水前寺成趣園'],
    ['17:30','市電 ➔ 熊本熊廣場 KUMAMON SQUARE（開到 19:00） <span class="photo">📸 熊本熊雕像與廣場</span>','くまモンスクエア'],
    ['18:30','上通・下通拱廊逛街，晚餐：馬肉或熊本拉麵 <span class="photo">📸 拱廊下的夜景燈光</span>','上通 熊本']
-  ],
-  dist:[['福岡空港 國際線 ➔ 博多','直達巴士',5.0,'約 20～25 分'],['博多 ➔ 熊本','九州新幹線',118.4,'約 35～50 分'],['熊本市區市電、步行','市電＋步行',8.0,'約 1 小時']]},
+  ]},
  {t:'Day 2｜3/12（五）阿蘇一日：大觀峰 ➔ 草千里 ➔ 白川水源 🌋', pre:'阿蘇往返約 100 公里以上，建議租車；巴士班次少。阿蘇火山口的開放狀況會變，出發前要查最新公告，封閉時改白川水源。',
   items:[
    ['08:30','熊本市出發，往阿蘇（約 1 小時 15 分）',''],
@@ -206,19 +240,17 @@ const DAYS=[
    ['15:30','白川水源（清流與湧水） <span class="photo">📸 清澈湧水的細節</span>','白川水源'],
    ['17:00','回熊本市，住熊本第二晚（或阿蘇溫泉過夜，需改住宿）',''],
    ['18:30','晚餐：熊本市區','']
-  ],
-  dist:[['熊本市 ➔ 阿蘇（來回）','自駕或巴士',150,'約 2.5～3 小時'],['阿蘇內部移動','自駕或巴士',40,'約 1 小時']]},
+  ]},
  {t:'Day 3｜3/13（六）美術館與購物 ➔ 新幹線回博多 ➔ 博多運河城 🖼️', pre:'熊本市現代美術館週一休館（3/13 週六，可以去）。午後搭新幹線回博多，住博多。',
   items:[
    ['09:30','熊本市現代美術館 <span class="photo">📸 建築本身的線條</span>','熊本市現代美術館'],
-   ['11:30','市電 ➔ 通町筋 ➔ 鶴屋百貨（伴手禮、熊本熊商品）','鶴屋百貨 熊本'],
+   ['11:30','步行 ➔ 鶴屋百貨（伴手禮、熊本熊商品）','鶴屋百貨 熊本'],
    ['13:00','午餐：新市街或通町筋周邊','新市街 熊本'],
    ['14:00','熊本 ➔ 博多（九州新幹線，約 32～40 分）','熊本駅'],
    ['15:30','博多運河城 Canal City：B1 水舞秀、逛街 <span class="photo">📸 水舞秀時段</span>','キャナルシティ博多'],
    ['18:30','晚餐：元祖博多明太重','元祖博多めんたい重'],
    ['20:00','沿那珂川散步，春吉橋看中洲夜景 ➔ 回飯店 <span class="photo">📸 中洲夜景</span>','春吉橋']
-  ],
-  dist:[['熊本市區','市電＋步行',6.0,'約 40 分'],['熊本 ➔ 博多','九州新幹線',118.4,'約 32～40 分'],['博多市區','步行＋地鐵',3.0,'約 30 分']]},
+  ]},
  {t:'Day 4｜3/14（日）長崎一日：平和公園 ➔ 中華街 ➔ 哥拉巴園 ➔ 稻佐山夜景 🌃', pre:'由北往南玩，最後上稻佐山，再回長崎站。路面電車建議買一日券。長崎站月台內沒有商店，早餐先在博多買。',
   items:[
    ['07:45','博多 ➔ 接力海鷗號 ➔ 武雄溫泉（同月台轉乘）➔ 西九州新幹線 ➔ 長崎（約 1 小時 20 分）','長崎駅'],
@@ -231,8 +263,7 @@ const DAYS=[
    ['18:00','巴士到「ロープウェイ前」➔ 長崎纜車 ➔ 稻佐山展望台（夜景） <span class="photo">📸 世界新三大夜景</span>','稲佐山山頂展望台'],
    ['19:30','晚餐：山頂餐廳，或下山在長崎站周邊吃','アミュプラザ長崎'],
    ['20:30','長崎 ➔ 博多（末班車出發前務必確認）','']
-  ],
-  dist:[['博多 ➔ 長崎','西九州新幹線＋接力海鷗',148.6,'約 1 小時 20～30 分'],['長崎市區','路面電車＋步行＋纜車',13.0,'約 3 小時'],['長崎 ➔ 博多','西九州新幹線＋接力海鷗',148.6,'約 1 小時 20～30 分']]},
+  ]},
  {t:'Day 5｜3/15（一）糸島二見浦夕陽 ➔ 天神 🌅', pre:'3/15 是週一，糸島西海岸直達巴士平日班次少，回程改搭昭和巴士西之浦線接 JR。3 月中旬日落約 18:20。',
   items:[
    ['09:30','天神 ➔ 地鐵空港線 ➔ JR 筑肥線直通（約 25 分）➔ 九大學研都市站','九大学研都市駅'],
@@ -243,8 +274,7 @@ const DAYS=[
    ['17:30','夕陽落在夫婦岩之間（約 18:20 日落） <span class="photo">📸 夫婦岩與夕陽</span>','桜井二見ヶ浦 夫婦岩'],
    ['18:40','西之浦線 ➔ 九大學研都市 ➔ JR 筑肥線 ➔ 天神（約 1 小時 15 分）<small>末班巴士時間先確認</small>',''],
    ['20:00','晚餐：博多一口煎餃（餃子のテムジン 大名本店）','餃子のテムジン 大名本店']
-  ],
-  dist:[['天神 ➔ 九大學研都市','JR 筑肥線直通地鐵',15.5,'約 25 分'],['九大學研都市 ➔ 二見浦','昭和巴士 西之浦線',14.0,'約 30–40 分'],['二見浦 ➔ 九大學研都市 ➔ 天神','昭和巴士＋JR',29.5,'約 1 小時 15 分']]},
+  ]},
  {t:'Day 6｜3/16（二）能古島花海 ➔ 博多站補貨 ➔ 機場 ✈️', pre:'回程 17:55 起飛，17:10 截止報到，最晚 15:00 左右要離開博多站。島上最晚搭 13:21 的巴士接 14:00 的船，再晚就會趕。風浪大停船時，改去大濠公園，也在地鐵空港線上。',
   items:[
    ['08:00','退房，行李寄放博多的飯店櫃檯',''],
@@ -260,18 +290,39 @@ const DAYS=[
    ['15:30','抵達國際線，報到、託運（櫃台約 15:25 開），再逛免稅店','福岡空港 国際線ターミナル'],
    ['17:10','⛔ 報到截止',''],
    ['17:55','IT721 起飛，19:35 抵達桃園 T1','']
-  ],
-  dist:[['博多 ➔ 姪濱（來回）','地鐵空港線',19.6,'約 40 分'],['姪濱站 ➔ 渡船場 ➔ 能古島（來回）','巴士＋渡船',12.4,'約 1 小時 30 分'],['博多 ➔ 福岡空港 國際線','直達巴士',5.0,'約 20～25 分']]}
+  ]}
 ];
+// 每天的 Google 地圖路線點（依順序）
+const ROUTES=[
+ ['福岡空港国際線ターミナル','博多駅','熊本駅','通町筋駅 熊本','熊本城','桜の馬場 城彩苑','水前寺成趣園','くまモンスクエア','上通商店街 熊本'],
+ ['通町筋駅 熊本','大観峰 阿蘇','草千里ヶ浜','阿蘇山 中岳火口','白川水源','通町筋駅 熊本'],
+ ['熊本市現代美術館','鶴屋百貨店 熊本','サンロード新市街 熊本','熊本駅','博多駅','キャナルシティ博多','元祖博多めんたい重','春吉橋 福岡'],
+ ['博多駅','長崎駅','平和公園 長崎','長崎原爆資料館','眼鏡橋 長崎','長崎新地中華街','出島和蘭商館跡','グラバー園','稲佐山山頂展望台','アミュプラザ長崎'],
+ ['天神駅 福岡','九大学研都市駅','PALM BEACH THE GARDENS 糸島','桜井二見ヶ浦','九大学研都市駅','餃子のテムジン 大名本店'],
+ ['博多駅','姪浜駅','姪浜旅客待合所','能古旅客待合所','のこのしまアイランドパーク','能古旅客待合所','姪浜旅客待合所','姪浜駅','博多駅','福岡空港国際線ターミナル']
+];
+// 點到點距離：[起點, 終點, 方式, 公里, 時間, 顯示在第幾個項目之前]
+const LEGS=[
+ [['福岡機場','博多站','直達巴士',3.2,'約 20～25 分',2],['博多站','熊本站','九州新幹線',118.4,'約 35～50 分',4],['熊本站','通町筋','市電',3.0,'約 15 分',4],['通町筋','熊本城','步行',1.1,'約 16 分',5],['熊本城','城彩苑','步行',1.1,'約 15 分',6],['城彩苑','水前寺成趣園','市電',3.5,'約 30 分',7],['水前寺成趣園','熊本熊廣場','市電',2.6,'約 20 分',8],['熊本熊廣場','上通','步行',0.55,'約 8 分',9]],
+ [['熊本市（通町筋）','大觀峰','開車',51.1,'約 1 小時 25 分',1],['大觀峰','草千里','開車',27.3,'約 45 分',2],['草千里','阿蘇火山口','開車',3.7,'約 6 分',4],['阿蘇火山口','白川水源','開車',17.1,'約 27 分',5],['白川水源','熊本市（通町筋）','開車',42.9,'約 1 小時 10 分',6]],
+ [['現代美術館','鶴屋百貨','步行',0.17,'約 3 分',1],['鶴屋百貨','新市街','步行',0.7,'約 10 分',2],['新市街','熊本站','市電',2.6,'約 15 分',3],['熊本站','博多站','九州新幹線',118.4,'約 35～50 分',4],['博多站','博多運河城','巴士或計程車',1.7,'約 8 分',4],['博多運河城','元祖博多明太重','步行',0.8,'約 11 分',5],['元祖博多明太重','春吉橋','步行',0.45,'約 6 分',6]],
+ [['博多站','長崎站','接力海鷗＋西九州新幹線',148.6,'約 1 小時 20～30 分',1],['長崎站','平和公園','路面電車',3.0,'約 15 分',1],['平和公園','原爆資料館','步行',0.4,'約 6 分',2],['原爆資料館','眼鏡橋','路面電車',3.7,'約 25 分',3],['眼鏡橋','新地中華街','步行',0.9,'約 12 分',4],['新地中華街','出島','步行',0.7,'約 10 分',5],['出島','哥拉巴園','路面電車',1.7,'約 15 分',6],['哥拉巴園','稻佐山展望台','巴士＋纜車',7.9,'約 40 分',7],['稻佐山展望台','長崎站','纜車＋巴士',5.6,'約 30 分',8],['長崎站','博多站','西九州新幹線＋接力海鷗',148.6,'約 1 小時 20～30 分',10]],
+ [['天神','九大學研都市站','地鐵＋JR 筑肥線',15.5,'約 25 分',1],['九大學研都市站','PALM BEACH','昭和巴士',12.6,'約 30～40 分',2],['PALM BEACH','二見浦夫婦岩','步行',0.7,'約 9 分',4],['二見浦夫婦岩','九大學研都市站','昭和巴士',14.3,'約 30～40 分',7],['九大學研都市站','天神','JR 筑肥線＋地鐵',15.5,'約 25 分',7]],
+ [['博多站','姪濱站','地鐵空港線',9.8,'約 20 分',2],['姪濱站','姪濱渡船場','巴士 98 號',2.0,'約 15 分',2],['姪濱渡船場','能古渡船場','渡船',2.5,'約 10 分',3],['能古渡船場','海島公園','島內巴士',3.5,'約 13 分',4],['海島公園','能古渡船場','島內巴士',3.5,'約 13 分',7],['能古渡船場','姪濱渡船場','渡船',2.5,'約 10 分',7],['姪濱渡船場','姪濱站','巴士 98 號',2.1,'約 15 分',8],['姪濱站','博多站','地鐵空港線',9.8,'約 20 分',8],['博多站','福岡機場','直達巴士',3.6,'約 20～25 分',10]]
+];
+const kmText=k=>k<1?Math.round(k*1000)+' 公尺':k.toFixed(1)+' 公里';
+const routeUrl=p=>'https://www.google.com/maps/dir/?api=1&travelmode=driving&origin='+encodeURIComponent(p[0])+'&destination='+encodeURIComponent(p[p.length-1])+'&waypoints='+encodeURIComponent(p.slice(1,-1).join('|'));
 const wrap=document.getElementById('days');
 let saved={};try{saved=JSON.parse(localStorage.getItem('km6-checks')||'{}')}catch(e){saved={}}
 const save=()=>{try{localStorage.setItem('km6-checks',JSON.stringify(saved))}catch(e){}};
 wrap.innerHTML=DAYS.map((d,di)=>{
+  const legs=LEGS[di],route=ROUTES[di];
+  const legHtml=i=>legs.filter(l=>l[5]===i).map(l=>`<div class="leg"><b>↓ ${kmText(l[3])}</b>　${l[0]} ➔ ${l[1]}<br><small>${l[2]}・${l[4]}</small></div>`).join('');
   const items=d.items.map((it,ii)=>{const k=di+'-'+ii;const done=!!saved[k];
-    return `<div class="item${done?' done':''}"><input type="checkbox" data-k="${k}"${done?' checked':''} aria-label="完成 ${it[0]}"><span class="time">${it[0]}</span><span class="txt">${it[1]}${it[2]?` <a class="map" href="${M(it[2])}" target="_blank" rel="noopener">📍地圖</a>`:''}</span></div>`}).join('');
-  const rows=d.dist.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td><td class="n">${r[2]} km</td><td class="n">${r[3]}</td></tr>`).join('');
-  const total=d.dist.reduce((s,r)=>s+r[2],0).toFixed(1);
-  return `<details class="day" id="day${di+1}"><summary>📅 ${d.t}</summary><div class="day-body"><div class="warn">⚠️ ${d.pre}</div>${items}<div class="dist"><b>📏 移動距離（估算）：約 ${total} km</b><table>${rows}</table></div></div></details>`}).join('');
+    return legHtml(ii)+`<div class="item${done?' done':''}"><input type="checkbox" data-k="${k}"${done?' checked':''} aria-label="完成 ${it[0]}"><span class="time">${it[0]}</span><span class="txt">${it[1]}${it[2]?` <a class="map" href="${M(it[2])}" target="_blank" rel="noopener">📍地圖</a>`:''}</span></div>`}).join('')+legHtml(d.items.length);
+  const rows=legs.map(l=>`<tr><td>${l[0]} ➔ ${l[1]}<br><small>${l[2]}・${l[4]}</small></td><td class="n">${kmText(l[3])}</td></tr>`).join('');
+  const total=legs.reduce((s,l)=>s+l[3],0).toFixed(1);
+  return `<details class="day" id="day${di+1}"><summary>📅 ${d.t}</summary><div class="day-body"><div class="warn">⚠️ ${d.pre}</div><a class="routebtn" href="${routeUrl(route)}" target="_blank" rel="noopener">🗺️ 用 Google 地圖看今天整條路線（${route.length} 個點）</a>${items}<div class="dist"><b>📏 點到點距離，全天約 ${total} 公里</b><table>${rows}</table></div></div></details>`}).join('');
 wrap.addEventListener('change',e=>{const c=e.target;if(c.type!=='checkbox')return;c.closest('.item').classList.toggle('done',c.checked);if(c.checked)saved[c.dataset.k]=1;else delete saved[c.dataset.k];save()});
 document.getElementById('openAll').onclick=()=>wrap.querySelectorAll('details').forEach(x=>x.open=true);
 document.getElementById('closeAll').onclick=()=>wrap.querySelectorAll('details').forEach(x=>x.open=false);
@@ -339,6 +390,40 @@ function grand(){
 }
 document.querySelectorAll('#costBox input').forEach(i=>i.addEventListener('input',grand));
 grand();
+})();
+
+// 頂端／中間／底部
+document.querySelectorAll('.jump button').forEach(b=>b.onclick=()=>{
+  const max=document.documentElement.scrollHeight-innerHeight;
+  scrollTo({top:max*b.dataset.to,behavior:'smooth'});
+});
+
+// 日幣匯率：主要來源失敗時改用備用來源，都失敗就顯示上次讀到的匯率
+(function(){
+  const el=id=>document.getElementById(id);
+  let rate=0;
+  const get=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);try{const r=await fetch(u,{cache:'no-store',signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}};
+  const day=d=>new Date(d).toLocaleDateString('zh-TW',{year:'numeric',month:'numeric',day:'numeric'});
+  function show(x,old){
+    rate=x.rate;
+    el('rateMain').textContent='1 日元 = '+rate.toFixed(4)+' 新台幣';
+    el('rateSub').textContent='1,000 日元 ≈ NT$'+(rate*1000).toFixed(1)+'　｜　NT$1,000 ≈ '+Math.round(1000/rate).toLocaleString('zh-TW')+' 日元';
+    el('rateNote').innerHTML=(old?'⚠️ 目前連不上，這是上次讀到的匯率。':'')+'匯率日期：'+day(x.date)+'，每天更新一次。這是市場中間價，銀行換現鈔和刷卡會略貴。來源：<a href="'+x.link+'" target="_blank" rel="noopener">'+x.src+'</a>';
+    el('rateApply').disabled=false;
+  }
+  async function load(){
+    el('rateReload').disabled=true;
+    let x=null;
+    try{const j=await get('https://open.er-api.com/v6/latest/JPY');if(j.rates.TWD>0)x={rate:j.rates.TWD,date:j.time_last_update_unix*1000,src:'Rates By Exchange Rate API',link:'https://www.exchangerate-api.com'}}catch(e){}
+    if(!x)try{const j=await get('https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/jpy.min.json');if(j.jpy.twd>0)x={rate:j.jpy.twd,date:j.date,src:'currency-api',link:'https://github.com/fawazahmed0/exchange-api'}}catch(e){}
+    if(x){try{localStorage.setItem('ff21-rate',JSON.stringify(x))}catch(e){}show(x)}
+    else{let o=null;try{o=JSON.parse(localStorage.getItem('ff21-rate'))}catch(e){}
+      if(o&&o.rate>0)show(o,true);else{el('rateMain').textContent='目前讀不到匯率';el('rateNote').textContent='請確認網路後按「重新讀取」。'}}
+    el('rateReload').disabled=false;
+  }
+  el('rateReload').onclick=load;
+  el('rateApply').onclick=()=>{const f=el('fx');f.value=rate.toFixed(4);f.dispatchEvent(new Event('input'));el('rateApply').textContent='✅ 已套用';setTimeout(()=>el('rateApply').textContent='套用到費用計算',1500)};
+  load();
 })();
 </script>
 </body>
