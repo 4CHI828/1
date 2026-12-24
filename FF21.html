@@ -196,6 +196,27 @@ details.day>summary,html.m details.day>summary{padding-right:38px}
 .buybody .map,.txt small .map{white-space:normal}
 #f-cost5 tfoot td.n{white-space:normal!important}
 #f-cost5 tfoot .hl-date,#f-cost5 tfoot .hl-paid{display:inline-block}
+#f-prep{margin:12px 0}
+#f-prep h3{margin:12px 0 4px;font-size:1.02rem}
+.prepn{font-size:.85rem;font-weight:700;background:#0b7a43;color:#fff;border-radius:999px;padding:2px 10px;margin-left:4px;white-space:nowrap}
+.conv{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:end;margin:14px auto 4px;max-width:460px}
+.conv label{display:block;text-align:left;min-width:0}
+.conv label span{display:block;font-size:.88rem;font-weight:700;margin-bottom:4px}
+.conv input{width:100%;min-width:0;font:inherit;font-size:1.25rem;font-weight:700;text-align:right;padding:9px 10px;border:2px solid #b5482f;border-radius:10px;background:var(--card);color:inherit}
+.conv .eq{padding-bottom:11px;font-size:1.2rem;color:var(--muted)}
+.convsum,.convkeys,.conv .cvrate{grid-column:1/-1}
+.convsum{min-height:1.6em;font-weight:700}
+.convkeys{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.convkeys button{font:inherit;font-size:.95rem;font-weight:700;padding:9px 0;border:1px solid var(--line);border-radius:10px;background:#f5f1ec;color:inherit;cursor:pointer;touch-action:manipulation}
+#cvOps button{background:#1d6fa5;color:#fff;border-color:#1d6fa5}
+#cvOps button[data-c]{background:#7a6f66;border-color:#7a6f66}
+.conv .cvrate{display:flex;align-items:center;gap:8px;margin-top:4px}
+.conv .cvrate span{flex:1;font-weight:400;margin:0;color:var(--muted)}
+.conv .cvrate input{flex:0 0 6.5em;width:6.5em;font-size:1rem;padding:6px 8px;border-width:1px;border-color:var(--line)}
+[data-theme="dark"] .conv input{background:#2c2c2c;border-color:#ffab91}
+[data-theme="dark"] .conv .cvrate input{border-color:#555}
+[data-theme="dark"] .conv .cvrate span,[data-theme="dark"] .conv .eq{color:#a8a095}
+[data-theme="dark"] #cvQuick button{background:#2c2c2c;border-color:#444}
 </style>
 </head>
 <body>
@@ -226,6 +247,9 @@ details.day>summary,html.m details.day>summary{padding-right:38px}
       <li>阿蘇火口目前禁止進入，行程已改看火山博物館，出發前再查 <a href="https://www.data.jma.go.jp/vois/data/report/activity_info/503.html" target="_blank" rel="noopener">氣象廳阿蘇山公告</a>。</li>
       <li>熊本城 2026 年地震後部分區域仍有管制，入園前先查官網。</li>
     </ul>
+  </details>
+  <details class="fold big-fold" id="f-prep"><summary>🎒 出發前準備 <span class="prepn" id="prepN"></span></summary>
+    <div id="prepBody"></div>
   </details>
   <div class="tools">
     <button id="openAll">全部展開</button>
@@ -345,10 +369,19 @@ details.day>summary,html.m details.day>summary{padding-right:38px}
   <summary>💴 日幣目前匯率</summary>
   <div class="rate" id="rateMain">讀取中…</div>
   <div id="rateSub"></div>
+  <div class="conv">
+    <label><span>🇯🇵 日元</span><input id="cvJ" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+    <span class="eq">⇅</span>
+    <label><span>🇹🇼 新台幣</span><input id="cvT" type="text" inputmode="decimal" autocomplete="off" placeholder="0"></label>
+    <div class="convsum" id="cvSum" aria-live="polite"></div>
+    <div class="convkeys" id="cvOps"><button data-o="+" aria-label="加">＋</button><button data-o="-" aria-label="減">－</button><button data-o="×" aria-label="乘">×</button><button data-o="÷" aria-label="除">÷</button><button data-c="1">清除</button></div>
+    <div class="convkeys" id="cvQuick"><button data-v="500">500</button><button data-v="1000">1,000</button><button data-v="3000">3,000</button><button data-v="5000">5,000</button><button data-v="10000">1 萬</button></div>
+    <label class="cvrate"><span>計算用匯率（可以改成你換錢的匯率）</span><input id="cvR" type="text" inputmode="decimal" autocomplete="off" placeholder="0.2"></label>
+  </div>
   <p class="note" id="rateNote"></p>
   <div class="tools"><button id="rateReload">🔄 重新讀取</button><button id="rateApply" disabled>套用到費用計算</button></div>
 </details>
-<footer>v1.2.3｜📅 行程最後修改：2026年12月24日</footer>
+<footer>v1.2.4｜📅 行程最後修改：2026年12月24日</footer>
 </main>
 <nav class="jump" aria-label="快速捲動">
   <button data-to="0" class="j-top"><i>▲</i>頂端</button><button data-to="0.5" class="j-mid"><i>●</i>中間</button><button data-to="1" class="j-end"><i>▼</i>底部</button>
@@ -481,6 +514,35 @@ wrap.innerHTML=DAYS.map((d,di)=>{
   const rows=legs.map(l=>`<tr><td>${l[0]} ➔ ${l[1]}<br><small>${l[2]}・${l[4]}</small></td><td class="n">${kmText(l[3])}</td></tr>`).join('');
   const total=legs.reduce((s,l)=>s+l[3],0).toFixed(1);
   return `<details class="day" id="day${di+1}"><summary>📅 ${d.t}</summary><div class="day-body"><div class="warn">⚠️ ${d.pre}</div><a class="routebtn" href="${routeUrl(route)}" target="_blank" rel="noopener">🗺️ 用 Google 地圖看今天整條路線（${route.length} 個點）</a>${items}<div class="dist"><b>📏 點到點距離，全天約 ${total} 公里</b><table>${rows}</table></div></div></details>`}).join('');
+// 出發前準備：[代號, 項目, 說明, 連結]，代號用來記住打勾，不要改
+const PREP=[
+ ['現在～2 月',[
+  ['lic','駕照日文譯本','帶身分證、駕照正本到監理所辦，100 元，約 1 小時。會開車的人都要辦，國際駕照在日本不能用'],
+  ['pass','檢查護照和駕照有沒有過期',''],
+  ['hotel','訂住宿','熊本 3/11、3/12 兩晚；博多 3/13～3/15 三晚'],
+  ['car','訂租車 3/12～3/13','選熊本站新幹線口的店，開到 20:00。加買免責補償，順便問有沒有 ETC 卡可以租'],
+  ['ins','買旅遊險、網卡或 eSIM',''],
+  ['boat','⭐ 搶高千穗划船','台灣時間 2/27（六）08:00 開放，訂 3/13 的 10:30 左右','https://takachiho-kanko.info/boat/detail.php']]],
+ ['出發前一週',[
+  ['vjw','填 Visit Japan Web','每人一份，拿到入境 QR Code 先截圖。免費，不要點到收費的假網站','https://www.vjw.digital.go.jp/'],
+  ['menta','訂元祖博多明太重','3/13 晚上，用 EPARK 訂','https://epark.jp/shopinfo/jsp629490/'],
+  ['dz','買太宰府・柳川觀光電子票','3,620 日元，買了 30 天內有效','https://www.nishitetsu.jp/train/qrkippu/'],
+  ['jr','查 JR 3/13 改點後的新時刻','3/13 熊本回博多那班'],
+  ['road','查阿蘇火口、高千穗路況和天氣',''],
+  ['bus','確認 3/11 清晨去桃園機場的車','06:00 前要在 T1 完成報到']]],
+ ['行李',[
+  ['b1','護照、駕照正本、日文譯本','放隨身包'],
+  ['b2','信用卡、日元現金','停車場、神社和小店常常只收現金'],
+  ['b3','手機、充電線、行動電源','行動電源最多 2 顆，只能隨身帶，機上不能用。出發前再看虎航公告'],
+  ['b4','外套、雨具、好走的鞋','阿蘇山上比較冷，天安河原要走階梯'],
+  ['b5','常備藥、暈車藥','阿蘇和高千穗山路多'],
+  ['b6','保冷袋','買明太子回台灣用'],
+  ['b7','行李秤重','託運每人 20 公斤，回程要留伴手禮的空間']]]
+];
+const prepCount=()=>{const a=document.querySelectorAll('#prepBody input'),n=[...a].filter(x=>x.checked).length;document.getElementById('prepN').textContent=n+'／'+a.length};
+document.getElementById('prepBody').innerHTML=PREP.map(([g,list])=>`<h3>${g}</h3>`+list.map(x=>{const k='prep-'+x[0],on=!!saved[k];
+  return `<div class="item${on?' done':''}"><input type="checkbox" data-k="${k}"${on?' checked':''} aria-label="${x[1]}"><span class="txt"><b>${x[1]}</b>${x[2]?`<small>${x[2]}</small>`:''}${x[3]?`<a class="map" href="${x[3]}" target="_blank" rel="noopener">🔗 官網</a>`:''}</span></div>`}).join('')).join('');
+prepCount();
 // 顏色標記：時間、景點店家、車站機場等位置（只處理文字，不動連結和按鈕）
 (function(){
   const SPOT='寶滿宮 竈門神社|竈門神社|太宰府天滿宮|天滿宮|松月乘船場|柳川藩主立花邸 御花|御花|若松屋|高千穗峽|真名井瀑布|高千穗神社|天岩戶神社 西本宮|天岩戶神社|天安河原|千穂の家|とりかわ家 春吉|大浦天主堂|哥拉巴園|荷蘭坂|熊本城天守閣|熊本城|特別見學通路|櫻之馬場 城彩苑|城彩苑|水前寺成趣園|水前寺|熊本熊廣場 KUMAMON SQUARE|熊本熊廣場|上通・下通拱廊|上通|大觀峰|草千里食堂|草千里|阿蘇火山博物館|火山博物館|白川水源|熊本市現代美術館|現代美術館|鶴屋百貨|新市街|博多運河城 Canal City|博多運河城|元祖博多明太重|平和公園|長崎原爆資料館|原爆資料館|眼鏡橋・中島川石橋群|眼鏡橋|長崎新地中華街|新地中華街|中華街|出島|稻佐山展望台|稻佐山|PALM BEACH THE GARDENS|PALM BEACH|天使之翼|椰子樹鞦韆|櫻井二見浦|二見浦夫婦岩|糸島二見浦|二見浦|夫婦岩|海上白鳥居|餃子のテムジン 大名本店|能古島海島公園|海島公園|大濠公園|山頂餐廳|免稅店';
@@ -504,11 +566,12 @@ wrap.innerHTML=DAYS.map((d,di)=>{
       if(f){f.append(t.slice(i));n.replaceWith(f)}
     });
   });
-  mark('.buybody li,.buybody p,.info li,details.day summary,.day-body .warn,.item .txt,.leg,.dist td',re);
+  mark('#prepBody .txt,.buybody li,.buybody p,.info li,details.day summary,.day-body .warn,.item .txt,.leg,.dist td',re);
   mark('header h1,#f-cost>summary',reDate);
 })();
 const onCheck=e=>{const c=e.target;if(c.type!=='checkbox')return;c.closest('.item').classList.toggle('done',c.checked);if(c.checked)saved[c.dataset.k]=1;else delete saved[c.dataset.k];save()};
 wrap.addEventListener('change',onCheck);
+document.getElementById('prepBody').addEventListener('change',e=>{onCheck(e);prepCount()});
 const folds=()=>document.querySelectorAll('main details');
 document.getElementById('openAll').onclick=()=>folds().forEach(x=>x.open=true);
 document.getElementById('closeAll').onclick=()=>folds().forEach(x=>x.open=false);
@@ -520,7 +583,7 @@ document.getElementById('closeAll').onclick=()=>folds().forEach(x=>x.open=false)
     d.addEventListener('toggle',()=>{st[d.id]=d.open?1:0;try{localStorage.setItem('ff21-folds',JSON.stringify(st))}catch(e){}});
   });
 })();
-document.getElementById('resetChecks').onclick=()=>{saved={};save();document.querySelectorAll('.item input[type=checkbox]').forEach(c=>{c.checked=false;c.closest('.item').classList.remove('done')})};
+document.getElementById('resetChecks').onclick=()=>{saved={};save();document.querySelectorAll('.item input[type=checkbox]').forEach(c=>{c.checked=false;c.closest('.item').classList.remove('done')});prepCount()};
 
 (function(){
   const root=document.documentElement;
@@ -664,6 +727,36 @@ document.querySelectorAll('.jump button').forEach(b=>b.onclick=()=>{
 (function(){
   const el=id=>document.getElementById(id);
   let rate=0;
+  // 換算：兩格互相換算，可以輸入算式（例 1200+350×2）
+  const J=el('cvJ'),T=el('cvT'),R=el('cvR');let src=J,ownRate=false;
+  const calcExpr=t=>{
+    const k=t.replace(/[,，\s]/g,'').replace(/[０-９．]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[xX*＊]/g,'×').replace(/[/／]/g,'÷').replace(/＋/g,'+').replace(/[－−]/g,'-').replace(/[+\-×÷]+$/,'');
+    if(!k)return null;
+    if(!/^-?(\d+\.?\d*|\.\d+)([+\-×÷](\d+\.?\d*|\.\d+))*$/.test(k))return NaN;
+    const p=k.match(/^-?[\d.]+|[+\-×÷]|[\d.]+/g);let sum=0,cur=+p[0];
+    for(let i=1;i<p.length;i+=2){const n=+p[i+1];if(p[i]==='×')cur*=n;else if(p[i]==='÷')cur/=n;else{sum+=cur;cur=p[i]==='-'?-n:n}}
+    return sum+cur;
+  };
+  const money=(n,yen)=>yen||Math.abs(n)>=100?Math.round(n).toLocaleString('zh-TW'):(Math.round(n*10)/10).toLocaleString('zh-TW');
+  function conv(){
+    const n=calcExpr(src.value),q=calcExpr(R.value),out=src===J?T:J,sum=el('cvSum');
+    if(n===null){out.value='';sum.textContent='';return}
+    if(!isFinite(n)){out.value='';sum.textContent='⚠️ 算式看不懂，請檢查一下';return}
+    if(!(q>0)){out.value='';sum.textContent='⚠️ 請先填匯率';return}
+    const res=src===J?n*q:n/q;out.value=money(res,src===T);
+    sum.textContent=(src===J?money(n,true)+' 日元 ≈ NT$'+money(res):'NT$'+money(n)+' ≈ '+money(res,true)+' 日元');
+  }
+  [J,T].forEach(i=>{i.addEventListener('input',()=>{src=i;conv()});i.addEventListener('focus',()=>{if(src!==i){src=i;i.select()}})});
+  R.addEventListener('input',()=>{ownRate=R.value.trim()!=='';if(!ownRate&&rate)R.placeholder=rate.toFixed(4);conv()});
+  document.querySelectorAll('.convkeys button').forEach(b=>{
+    b.addEventListener('pointerdown',e=>e.preventDefault());
+    b.onclick=()=>{
+      if(b.dataset.c){J.value=T.value='';src=J}
+      else if(b.dataset.v){src=J;J.value=(/[+\-×÷]$/.test(J.value)?J.value:'')+b.dataset.v}
+      else if(src.value)src.value=src.value.replace(/[+\-×÷]$/,'')+b.dataset.o;
+      conv();
+    };
+  });
   const get=async u=>{const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);try{const r=await fetch(u,{cache:'no-store',signal:c.signal});if(!r.ok)throw 0;return await r.json()}finally{clearTimeout(t)}};
   const day=d=>new Date(d).toLocaleDateString('zh-TW',{year:'numeric',month:'numeric',day:'numeric'});
   function show(x,old){
@@ -672,6 +765,8 @@ document.querySelectorAll('.jump button').forEach(b=>b.onclick=()=>{
     el('rateSub').textContent='1,000 日元 ≈ NT$'+(rate*1000).toFixed(1)+'　｜　NT$1,000 ≈ '+Math.round(1000/rate).toLocaleString('zh-TW')+' 日元';
     el('rateNote').innerHTML=(old?'⚠️ 目前連不上，這是上次讀到的匯率。':'')+'匯率日期：'+day(x.date)+'，每天更新一次。這是市場中間價，銀行換現鈔和刷卡會略貴。來源：<a href="'+x.link+'" target="_blank" rel="noopener">'+x.src+'</a>';
     el('rateApply').disabled=false;
+    if(!ownRate)R.value=rate.toFixed(4);
+    conv();
   }
   async function load(){
     el('rateReload').disabled=true;
