@@ -42,6 +42,7 @@ html{font-size:calc(16px * var(--font-scale,1))}
 @media(max-height:500px){.side{flex-direction:row;align-items:flex-end}.topbar{max-height:calc(100vh - 20px);overflow-y:auto}}
 @media(max-height:500px) and (max-width:1000px){body{padding-right:calc(96px + env(safe-area-inset-right))}}
 .topbar .pill{width:100%;min-height:42px;display:flex;align-items:center;justify-content:center;flex:none;box-shadow:0 2px 6px rgba(0,0,0,.18);writing-mode:vertical-rl;text-orientation:upright;white-space:nowrap;line-height:1;word-spacing:-.7em;border:1px solid #d8cfc3;background:#fff;border-radius:14px;padding:6px 0;font-size:15px;cursor:pointer;color:inherit}
+html{font-size:calc(16px * var(--font-scale,1))}
 html.m .wrapm{max-width:100%}
 html.m{font-size:calc(17.5px * var(--font-scale,1))}
 html.m details.day>summary{padding:16px 14px;font-size:1.05rem;line-height:1.45}
@@ -49,6 +50,7 @@ html.m .item{flex-wrap:wrap}
 [data-theme="dark"] body{background:#121212;color:#e0e0e0}
 [data-theme="dark"] details.day,[data-theme="dark"] .dist,[data-theme="dark"] .info{background:#1e1e1e;color:#e0e0e0;border-color:#444}
 [data-theme="dark"] .warn{background:#3a2f25;color:#ffd7b5}
+.topbar .pill:not(.txt){writing-mode:horizontal-tb;word-spacing:0;padding:2px 0 0;height:42px;font-size:30px;font-weight:700}
 [data-theme="dark"] .topbar .pill,[data-theme="dark"] .tools button{background:#2c2c2c;color:#e0e0e0;border-color:#444}
 [data-theme="dark"] .item{border-color:#444}
 [data-theme="dark"] .dist td{border-color:#444}
@@ -256,12 +258,12 @@ details.day>summary,html.m details.day>summary{padding-right:38px}
 #f-spend{margin:12px 0}
 #f-spend>small,#f-spend .spnote{display:block;color:var(--muted);line-height:1.6;margin:8px 0}
 .sptotal{text-align:center;margin:10px 0;line-height:1.5}
-.sptotal b{display:block;font-size:1.9rem;color:#8f0f46}
+.sptotal b{display:block;font-size:min(1.9rem,11vw);color:#8f0f46}
 .sptotal span{color:var(--muted);font-size:.92rem}
-.sprow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px dashed var(--line);line-height:1.45}
+.sprow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 0;border-top:1px dashed var(--line);line-height:1.45}
 .sprow .spd{flex:none;width:3.1em;color:var(--muted);font-size:.88rem}
-.sprow .spn{flex:1;min-width:0;overflow-wrap:anywhere}
-.sprow .spa{flex:none;text-align:right;font-weight:700;white-space:nowrap}
+.sprow .spn{flex:1 1 5em;min-width:0;overflow-wrap:anywhere}
+.sprow .spa{flex:none;margin-left:auto;text-align:right;font-weight:700;white-space:nowrap}
 .sprow .spa small{display:block;font-weight:400;color:var(--muted)}
 .sprow button{flex:none;font:inherit;min-width:40px;min-height:40px;border:1px solid var(--line);border-radius:10px;background:#f5f1ec;color:inherit;cursor:pointer}
 .spform{border-top:1px solid var(--line);margin-top:6px;padding-top:12px}
@@ -497,15 +499,14 @@ details.day>summary,html.m details.day>summary{padding-right:38px}
   <p class="note" id="rateNote"></p>
   <div class="tools"><button id="rateReload">🔄 重新讀取</button><button id="rateApply" disabled>套用到費用計算</button></div>
 </details>
-<footer>v1.3.5｜📅 最後修改：<span style="white-space:nowrap">2026年12月25日 21:35</span></footer>
+<footer>v1.3.6｜📅 最後修改：<span style="white-space:nowrap">2026年12月25日 22:11</span></footer>
 </main>
 <div id="jpCard" role="dialog" aria-modal="true" aria-label="日文卡"><p lang="ja"></p><small></small><button type="button">關閉</button></div>
 <div class="side">
 <div class="topbar">
-  <button class="pill" id="fontDown" aria-label="縮小字體">A-</button>
-  <button class="pill" id="fontUp" aria-label="放大字體">A+</button>
-  <button class="pill" id="modeBtn">📱 手機版</button>
-  <button class="pill" id="themeBtn">🌙 深色</button>
+  <button class="pill" id="fontDown" aria-label="縮小字體" title="縮小字體">小</button>
+  <button class="pill" id="fontUp" aria-label="放大字體" title="放大字體">大</button>
+  <button class="pill" id="themeBtn" aria-label="切換成深色" title="切換成深色">🌙</button>
   <button class="pill" id="reloadBtn" aria-label="重新整理" title="重新整理">🔄</button>
 </div>
 <nav class="jump" aria-label="快速捲動">
@@ -840,11 +841,10 @@ document.getElementById('resetChecks').onclick=()=>{saved={};save();document.que
   applyScale();
   document.getElementById('fontUp').onclick=()=>{scale=Math.min(1.4,+(scale+0.1).toFixed(1));applyScale()};
   document.getElementById('fontDown').onclick=()=>{scale=Math.max(0.8,+(scale-0.1).toFixed(1));applyScale()};
-  const mb=document.getElementById('modeBtn');
-  let mobile;try{const p=localStorage.getItem('ff21-mode');mobile=p?p==='m':matchMedia('(max-width: 700px)').matches}catch(e){mobile=matchMedia('(max-width: 700px)').matches}
-  const applyMode=()=>{root.classList.toggle('m',mobile);mb.textContent=mobile?'💻 電腦版':'📱 手機版'};
-  applyMode();
-  mb.onclick=()=>{mobile=!mobile;applyMode();try{localStorage.setItem('ff21-mode',mobile?'m':'d')}catch(e){}};
+  // 手機、電腦版面：依畫面寬度自動切換
+  const mq=matchMedia('(max-width: 700px)'),applyMode=()=>root.classList.toggle('m',mq.matches);
+  applyMode();if(mq.addEventListener)mq.addEventListener('change',applyMode);else mq.addListener(applyMode);
+  try{localStorage.removeItem('ff21-mode')}catch(e){}
   // 強制重新整理：跳過快取向網站抓最新版，再重新載入（勾選和設定會保留）
   const rb=document.getElementById('reloadBtn');
   rb.onclick=async()=>{
@@ -857,8 +857,8 @@ document.getElementById('resetChecks').onclick=()=>{saved={};save();document.que
         if(!res.ok)throw 0;
         await res.text();
       }catch(e){
-        rb.textContent='⚠️ 連不上，請再試';
-        setTimeout(()=>{rb.disabled=false;rb.textContent='🔄'},2500);
+        rb.classList.add('txt');rb.textContent='⚠️ 連不上，請再試';
+        setTimeout(()=>{rb.disabled=false;rb.classList.remove('txt');rb.textContent='🔄'},2500);
         return;
       }finally{clearTimeout(t)}
     }
@@ -866,7 +866,7 @@ document.getElementById('resetChecks').onclick=()=>{saved={};save();document.que
   };
   const tb=document.getElementById('themeBtn');
   let dark=false;try{dark=localStorage.getItem('ff21-theme')==='dark'}catch(e){}
-  const applyTheme=()=>{root.dataset.theme=dark?'dark':'light';tb.textContent=dark?'☀️ 淺色':'🌙 深色'};
+  const applyTheme=()=>{root.dataset.theme=dark?'dark':'light';tb.textContent=dark?'☀️':'🌙';tb.title=dark?'切換成淺色':'切換成深色';tb.setAttribute('aria-label',tb.title)};
   applyTheme();
   tb.onclick=()=>{dark=!dark;applyTheme();try{localStorage.setItem('ff21-theme',dark?'dark':'light')}catch(e){}};
 })();
