@@ -271,6 +271,8 @@ details.day>summary,html.m details.day>summary{padding-right:38px}
 .spkeys button,#spUndo{font:inherit;font-size:.95rem;font-weight:700;min-height:42px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:#f5f1ec;color:inherit;cursor:pointer;touch-action:manipulation}
 .spkeys button[aria-pressed="true"]{background:#8f0f46;color:#fff;border-color:#8f0f46}
 #spMsg{min-height:1.6em}
+#spIO{margin:4px 0 0}
+#spIO button{flex:1 1 8em;padding:8px 4px}
 #spCat{gap:6px}
 #spCat button{flex:1 0 3em;padding:8px 0;white-space:nowrap}
 [data-theme="dark"] .sptotal b{color:#ff9ec2}
@@ -388,7 +390,10 @@ details.day>summary,html.m details.day>summary{padding-right:38px}
       <button type="submit" class="bigbtn">＋ 加入</button>
     </form>
     <div class="spnote" id="spMsg" role="status"></div>
-    <small>日元會用加入當下的匯率換成新台幣。只存在這支手機的這個網站，別人打開網頁看不到；清除瀏覽器資料會不見。機票是 1 人的金額。</small>
+    <small>日元會用加入當下的匯率換成新台幣。只存在這支手機的這個網站，別人打開網頁看不到；清除瀏覽器資料會不見，記得存成文字檔備份。機票是 1 人的金額。</small>
+    <div class="spkeys" id="spIO"><button type="button" id="spOut">📄 存成文字檔</button><button type="button" id="spIn">📥 匯入文字檔</button></div>
+    <input type="file" id="spFile" accept=".txt,text/plain" hidden>
+    <small>匯入會跟現有的紀錄合併，同一筆不會重複。換手機時，把文字檔傳過去再匯入就好。</small>
   </details>
   <section id="costBox">
 <details class="fold big-fold" id="f-cost"><summary>💰 費用計算：自駕 vs 公共交通（3/11～3/16）</summary>
@@ -492,7 +497,7 @@ details.day>summary,html.m details.day>summary{padding-right:38px}
   <p class="note" id="rateNote"></p>
   <div class="tools"><button id="rateReload">🔄 重新讀取</button><button id="rateApply" disabled>套用到費用計算</button></div>
 </details>
-<footer>v1.3.4｜📅 最後修改：<span style="white-space:nowrap">2026年12月25日 21:15</span></footer>
+<footer>v1.3.5｜📅 最後修改：<span style="white-space:nowrap">2026年12月25日 21:35</span></footer>
 </main>
 <div id="jpCard" role="dialog" aria-modal="true" aria-label="日文卡"><p lang="ja"></p><small></small><button type="button">關閉</button></div>
 <div class="side">
@@ -989,6 +994,37 @@ const EATS=[
   el('spList').onclick=e=>{const b=e.target.closest('[data-del]');if(!b)return;const a=read(),i=a.findIndex(x=>x.id===b.dataset.del);if(i<0){draw();return}
     const x=a[i];a.splice(i,1);if(!write(a)){say('⚠️ 這個瀏覽器不能儲存');return}draw();
     say('已刪除 '+x.n,()=>{const c=read();if(!c.some(y=>y.id===x.id)){c.splice(Math.min(i,c.length),0,x);write(c)}draw();say('✅ 已復原 '+x.n)})};
+  // 匯出、匯入：一行一筆，用「｜」分開，最後一欄的編號用來避免重複
+  const num=t=>{t=(t||'').replace(/NT\$|日元|元|[,，\s]/g,'');return /^(\d+\.?\d*|\.\d+)$/.test(t)?+t:NaN},two=n=>String(Math.round(n*100)/100),clean=t=>String(t).replace(/｜/g,'|').replace(/[\r\n]+/g,' ');
+  el('spOut').onclick=()=>{
+    const a=read(),n=new Date(),p=x=>String(x).padStart(2,'0'),day=n.getFullYear()+'-'+p(n.getMonth()+1)+'-'+p(n.getDate()),sum=FIX.concat(a).reduce((s,x)=>s+ +x.t,0);
+    const l=['福岡熊本 目前花費','匯出時間：'+day+' '+p(n.getHours())+':'+p(n.getMinutes()),'合計：'+nt(sum),'','日期｜項目｜日元｜新台幣｜編號（請不要改）',...FIX.map(x=>[x.d,x.n,'',x.t,'固定'].join('｜')),...a.map(x=>[clean(x.d),clean(x.n),x.j?two(+x.j):'',two(+x.t),x.id].join('｜'))];
+    const u=URL.createObjectURL(new Blob(['\ufeff'+l.join('\r\n')+'\r\n'],{type:'text/plain;charset=utf-8'})),d=document.createElement('a');
+    d.href=u;d.download='目前花費_'+day+'.txt';document.body.append(d);d.click();d.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);
+    say('✅ 已存成 目前花費_'+day+'.txt，共 '+(a.length+FIX.length)+' 筆（含機票）');
+  };
+  el('spIn').onclick=()=>el('spFile').click();
+  el('spFile').onchange=async e=>{
+    const f=e.target.files[0];e.target.value='';if(!f)return;
+    if(f.size>1e6){say('⚠️ 檔案太大，這不是花費的文字檔');return}
+    let txt;try{const b=await f.arrayBuffer();try{txt=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch(x){txt=new TextDecoder('big5').decode(b)}}catch(x){say('⚠️ 檔案讀不到，請再選一次');return}
+    const old=read(),a=old.slice(),seen={},q=rate();let add=0,upd=0,same=0,bad=0;
+    txt.split(/\r?\n/).forEach(z=>{
+      const c=z.split('｜').map(x=>x.trim());if(c.length<4||c[0]==='日期'||c[4]==='固定')return;
+      const j=num(c[2]);let t=num(c[3]);if(isNaN(t)&&j>0)t=j*q;
+      if(!(t>=0&&t<1e9)||(c[2]&&!(j>0&&j<1e9))){bad++;return}
+      const x={d:c[0].slice(0,10)||'－',n:c[1].slice(0,40)||'其他',t};if(j>0)x.j=j;
+      // 沒有編號的行用內容當編號，重複匯入也不會多出來
+      const h=[x.d,x.n,x.j||'',x.t].join('_');x.id=/^[\w-]{4,40}$/.test(c[4]||'')?c[4]:'t'+(seen[h]=(seen[h]||0)+1)+'_'+h;
+      const i=a.findIndex(y=>y.id===x.id);
+      if(i<0){a.push(x);add++}
+      else if(a[i].d===x.d&&clean(a[i].n)===x.n&&Math.abs((+a[i].j||0)-(x.j||0))<.01&&Math.abs(a[i].t-x.t)<.01)same++;
+      else{a[i]=x;upd++}
+    });
+    if(!add&&!upd){say(same?'這 '+same+' 筆都已經有了，沒有變動'+(bad?'；'+bad+' 行看不懂':''):bad?'⚠️ 有 '+bad+' 行金額看不懂，沒有匯入':'⚠️ 檔案裡沒有找到花費紀錄');return}
+    if(!write(a)){say('⚠️ 這個瀏覽器不能儲存');return}
+    draw();say('✅ 匯入 '+add+' 筆'+(upd?'，更新 '+upd+' 筆':'')+(same?'，'+same+' 筆已經有了':'')+(bad?'；⚠️ '+bad+' 行看不懂，沒有匯入':''),()=>{write(old);draw();say('✅ 已復原成匯入前')});
+  };
   addEventListener('storage',e=>{if(e.key===K||e.key===null)draw()});
   draw();
 })();
