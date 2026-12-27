@@ -9,12 +9,12 @@
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#171110);--ink:light-dark(#1b1311,#f6efec);--dim:light-dark(#6a5c58,#b5a5a0);--line:light-dark(#e2d8d5,#40322f);--band:light-dark(#d1281a,#5a130c);--paper:light-dark(#fff,#2a201e);--pick:light-dark(#fdeceA,#43231e);--red:light-dark(#d1281a,#ff8a7a)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:calc(16px*var(--fs,1))/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
 .band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
 .in{max-width:1160px;margin:0 auto}
 .num{font-family:"Barlow Semi Condensed","Noto Sans TC",sans-serif;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.05}
 h1,h2,p{margin:0}
-button,input{font:inherit;color:inherit}
+button,input{font:inherit;color:inherit}input[type=text]{font-size:max(16px,1em)}
 button{min-height:44px;padding:0 16px;border:1.5px solid currentColor;border-radius:6px;background:none;font-weight:500;cursor:pointer}
 button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 button.ic{width:44px;padding:0;border:0;color:var(--dim);display:grid;place-items:center;flex:none}
@@ -30,21 +30,26 @@ input[type=text]{height:44px;padding:0 12px;border:1.5px solid var(--dim);border
 <style>
 #top{background:var(--band);color:#fff}
 #top .in{display:grid;gap:28px}
-#top h1{font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:700}
-#sum{margin-top:8px;font-size:17px}
+#top h1{font-size:calc(clamp(32px,6vw,48px)*var(--fs,1));line-height:1.05;font-weight:700}
+#sum{margin-top:8px;font-size:calc(17px*var(--fs,1))}
 #share{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 16px}
 #share div{min-width:max-content;border-radius:6px;padding:12px 14px 14px;color:#1b1311}
-#share b{display:block;font-size:16px;font-weight:700;overflow-wrap:anywhere}
-#share .num{font-size:clamp(30px,8vw,40px)}
+#share b{display:block;font-size:calc(16px*var(--fs,1));font-weight:700;overflow-wrap:anywhere}
+#share .num{font-size:calc(clamp(30px,8vw,40px)*var(--fs,1))}
 #share .rest{background:none;color:#fff;box-shadow:inset 0 0 0 2px #fff}
 .acts{display:flex;flex-wrap:wrap;gap:8px}
 @media(min-width:900px){#top .in{grid-template-columns:5fr 6fr;gap:56px;align-items:start}}
+.tt{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px 12px}
+.tl{display:flex;gap:8px}
+.tl button{width:44px;height:44px;padding:0;display:grid;place-items:center;font-size:calc(18px*var(--fs,1));font-weight:700}
+.tl .on svg{animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .cam{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.cam button{flex:1 1 140px;min-height:56px;background:#fff;color:#1b1311;border-color:#fff;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px}
+.cam button{flex:1 1 140px;min-width:max-content;padding:0 10px;min-height:56px;background:#fff;color:#1b1311;border-color:#fff;font-weight:700;font-size:calc(17px*var(--fs,1));display:flex;align-items:center;justify-content:center;gap:10px}
 </style>
 <header id="top" class="band"><div class="in">
 <div>
-<h1>收據分帳</h1>
+<div class="tt"><h1>收據分帳</h1><div class="tl"><button type="button" id="fdown" title="縮小字體" aria-label="縮小字體">小</button><button type="button" id="fup" title="放大字體" aria-label="放大字體">大</button><button type="button" id="reload" title="強制重新整理" aria-label="強制重新整理"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg></button></div></div>
 <p id="sum"></p>
 <div class="cam">
 <button type="button" id="shoot"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>拍收據</button>
@@ -59,24 +64,24 @@ input[type=text]{height:44px;padding:0 12px;border:1.5px solid var(--dim);border
 <style>
 #slip{color:var(--ink);background:var(--paper);position:relative;padding:18px 8px 10px 18px;margin-bottom:12px}
 #slip::after{content:"";position:absolute;left:0;right:0;top:100%;height:8px;background:conic-gradient(from -45deg at 50% 100%,var(--paper) 90deg,#0000 0) 50% 0/16px 8px repeat-x}
-#slip h2{font-size:20px;line-height:1.3}
+#slip h2{font-size:calc(20px*var(--fs,1));line-height:1.3}
 .hd{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-right:10px}
 #list{margin:8px 0;border-top:2px dashed var(--line)}
 .row{display:flex;align-items:center;border-bottom:1px solid var(--line)}
 .row label{flex:1;display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 0 6px 4px;cursor:pointer}
 .row input{width:22px;height:22px;margin:0;flex:none;accent-color:#d1281a}
 .row span.t{flex:1;line-height:1.35;overflow-wrap:anywhere}
-.row small,.it small{display:block;font-size:13px;color:var(--dim)}
-.row .num{font-size:20px}
+.row small,.it small{display:block;font-size:calc(13px*var(--fs,1));color:var(--dim)}
+.row .num{font-size:calc(20px*var(--fs,1))}
 .row.on{background:var(--pick)}
 #none{padding:18px 0}
 #bar{position:sticky;bottom:0;background:var(--paper);border-top:2px solid var(--ink);margin:12px -8px -10px -18px;padding:10px 18px 12px}
-#bar .big{font-size:30px}
+#bar .big{font-size:calc(30px*var(--fs,1))}
 #bar .r{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
 #bar .r button.who{background:var(--c);color:#1b1311;border-color:#0000;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #bar form{display:flex;gap:8px;margin-top:8px}
 #bar form button{flex:none}
-.er{color:var(--red);font-size:14px}
+.er{color:var(--red);font-size:calc(14px*var(--fs,1))}
 </style>
 <section id="slip" aria-label="未分配品項">
 <div class="hd"><h2 id="lt">未分配品項</h2><button type="button" id="all" hidden>全選</button></div>
@@ -96,15 +101,15 @@ input[type=text]{height:44px;padding:0 12px;border:1.5px solid var(--dim);border
 
 <style>
 #people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px;align-items:start}
-.card h2{font-size:22px;line-height:1.25;overflow-wrap:anywhere}
+.card h2{font-size:calc(22px*var(--fs,1));line-height:1.25;overflow-wrap:anywhere}
 .card header{background:var(--c);color:#1b1311;padding:12px 4px 12px 16px;display:flex;align-items:center;gap:8px;border-radius:6px 6px 0 0}
 .card header>div{flex:1}
-.card header .num{font-size:30px}
+.card header .num{font-size:calc(30px*var(--fs,1))}
 .card header .ic{color:#1b1311}
 .it{display:flex;align-items:center;border-bottom:1px solid var(--line);padding-left:16px;min-height:48px}
 .it>span:first-child{flex:1;line-height:1.35;padding:6px 8px 6px 0;overflow-wrap:anywhere}
-.it .num{font-size:18px}
-#foot{padding-top:0;color:var(--dim);font-size:15px}
+.it .num{font-size:calc(18px*var(--fs,1))}
+#foot{padding-top:0;color:var(--dim);font-size:calc(15px*var(--fs,1))}
 #foot .in{border-top:1px solid var(--line);padding-top:20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
 </style>
 <main class="band"><div class="in" id="people"></div></main>
@@ -113,18 +118,18 @@ input[type=text]{height:44px;padding:0 12px;border:1.5px solid var(--dim);border
 <style>
 dialog{border:0;border-radius:10px;padding:22px;width:min(420px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}
 dialog::backdrop{background:#000a}
-dialog h2{font-size:20px;margin-bottom:14px}
+dialog h2{font-size:calc(20px*var(--fs,1));margin-bottom:14px}
 dialog label{display:block;font-weight:500;margin:12px 0 4px}
 dialog .acts{margin-top:18px;justify-content:flex-end}
 dialog .del{color:var(--red);margin-right:auto}
-dialog textarea{width:100%;height:190px;font-size:15px;line-height:1.6;background:var(--bg);color:var(--ink);border:1.5px solid var(--dim);border-radius:6px;padding:10px}
+dialog textarea{width:100%;height:190px;font-size:calc(15px*var(--fs,1));line-height:1.6;background:var(--bg);color:var(--ink);border:1.5px solid var(--dim);border-radius:6px;padding:10px}
 #toast{position:fixed;z-index:9;top:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);background:#1b1311;color:#fff;border-radius:8px;padding:4px 6px 4px 16px;display:flex;align-items:center;gap:10px;min-height:52px;box-shadow:0 0 0 1px #fff3}
 #toast button{border:0;color:#ffd93b;font-weight:700}
 #ds{width:min(640px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;margin:0 auto;border-radius:0;padding:0}
 #ds[open]{display:flex;flex-direction:column}
 #ds .h{padding:16px 16px 12px}
 #ds .h h2{margin:0}
-#ds .h p{color:var(--dim);font-size:15px;margin-top:2px}
+#ds .h p{color:var(--dim);font-size:calc(15px*var(--fs,1));margin-top:2px}
 #ds .m{flex:1;overflow:auto;padding:0 16px 16px}
 #ds .f{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
 #ds .f .go{flex:1 1 150px}
@@ -140,10 +145,10 @@ dialog textarea{width:100%;height:190px;font-size:15px;line-height:1.6;backgroun
 .chk .r{display:flex;gap:8px;align-items:center;margin-top:8px}
 .chk .r input[type=checkbox]{width:24px;height:24px;margin:0;flex:none;accent-color:#d1281a}
 .chk .r .p{width:96px;flex:none;text-align:right;font-weight:700}
-.chk small{display:block;font-size:14px;color:var(--dim);margin-top:6px}
+.chk small{display:block;font-size:calc(14px*var(--fs,1));color:var(--dim);margin-top:6px}
 .chk small.bad{color:var(--red);font-weight:700}
 .chk.bad .p{border-color:var(--red)}
-#msg{padding:12px 14px;border-radius:6px;background:var(--pick);font-size:15px;margin-bottom:4px}
+#msg{padding:12px 14px;border-radius:6px;background:var(--pick);font-size:calc(15px*var(--fs,1));margin-bottom:4px}
 </style>
 <dialog id="ds" aria-labelledby="dst">
 <div class="h"><h2 id="dst">框出收據</h2><p id="dsp"></p></div>
@@ -169,7 +174,7 @@ dialog textarea{width:100%;height:190px;font-size:15px;line-height:1.6;backgroun
 
 <script>
 {
-const VERSION="1.0.1";
+const VERSION="1.0.2";
 const KEY="receipt-split";
 const CDN="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js";
 // 商品編號 → 品名。改過的品名會自動記住，下次遇到同一個編號就直接帶入。
@@ -205,7 +210,7 @@ function change(fn,msg,canUndo=true){
 }
 function say(msg,undo){
   $("tmsg").textContent=msg;back=undo||null;$("undo").hidden=!undo;$("toast").hidden=false;
-  clearTimeout(timer);timer=setTimeout(()=>$("toast").hidden=true,9000);
+  clearTimeout(timer);timer=setTimeout(()=>$("toast").hidden=true,undo?7000:2500);
 }
 addEventListener("storage",e=>{if(e.key===KEY){load();render()}});
 
@@ -695,6 +700,31 @@ function accept(){
   }),"已加入 "+a.length+" 項");
   next();
 }
+
+/* ---------- 字體大小與強制重新整理 ---------- */
+let scale=1;
+try{scale=Math.min(1.4,Math.max(.8,parseFloat(localStorage.getItem(KEY+"-scale"))||1))}catch{}
+const resize=d=>{
+  const n=Math.min(1.4,Math.max(.8,Math.round((scale+d)*10)/10));
+  if(d&&n===scale)say(d>0?"已經是最大字體":"已經是最小字體");
+  scale=n;document.documentElement.style.setProperty("--fs",scale);
+  if(d)try{localStorage.setItem(KEY+"-scale",scale)}catch{}
+};
+resize(0);
+$("fup").onclick=()=>resize(.1);
+$("fdown").onclick=()=>resize(-.1);
+// 略過快取，先向網站抓到最新版再重新載入；品項和人名存在瀏覽器裡，不受影響
+$("reload").onclick=async()=>{
+  const b=$("reload");if(b.classList.contains("on"))return;
+  b.classList.add("on");
+  if(location.protocol.startsWith("http")){
+    const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);
+    try{const r=await fetch(location.href.split("#")[0],{cache:"reload",signal:c.signal});if(!r.ok)throw 0;await r.text()}
+    catch{b.classList.remove("on");say("連不上網站，請確認網路後再試");return}
+    finally{clearTimeout(t)}
+  }
+  location.reload();
+};
 
 $("ver").textContent=VERSION;
 load();render();
