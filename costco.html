@@ -169,7 +169,7 @@ dialog textarea{width:100%;height:190px;font-size:15px;line-height:1.6;backgroun
 
 <script>
 {
-const VERSION="1.0.0";
+const VERSION="1.0.1";
 const KEY="receipt-split";
 const CDN="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js";
 // 商品編號 → 品名。改過的品名會自動記住，下次遇到同一個編號就直接帶入。
@@ -312,8 +312,8 @@ $("copy").onclick=async()=>{
 };
 
 /* ---------- 收據文字 → 品項 ---------- */
-const CJK=/[\u3400-\u9fff]/,SKIP=/小計|會員|統編|統一編號|電話|發票|載具|隨機碼|店號|機號|收銀|交易|序號|日期|時間|稅額|應稅|免稅|找零|現金|信用卡|悠遊|點數|累計|品名|單價|數量|BOB|SALE|(市|縣).*(區|鄉|鎮)|[路街].*號/i;
-const TOTAL=/[總合應].{0,3}[計額付收]|TOTAL/i,OFF=/C[O0]UP[O0]N|回饋|折扣|折價|折讓|優惠|促銷/i;
+const CJK=/[\u3400-\u9fff]/,SKIP=/小計|[會命合]員|統編|統一編號|電話|發票|載具|隨機碼|店號|機號|收銀|交易|序號|日期|時間|稅額|應稅|免稅|找零|現金|信用卡|悠遊|點數|累計|品名|單價|數量|B[O0]B|商品小|SALE|(市|縣).*(區|鄉|鎮)|[路街].*號/i;
+const TOTAL=/[總合應].{0,3}[計額付收]|TOTAL/i,OFF=/C.{0,2}[UD][UDP]|[UDP]P[O0]N|.P[O0]N$|回饋|折扣|折價|折讓|優惠|促銷/i;
 function join(ws){let o="";for(const w of ws){const a=o.slice(-1),b=w[0];o+=(o&&!CJK.test(a)&&!CJK.test(b)?" ":"")+w}return o}
 function number(s){
   let t=s.normalize("NFKC").replace(/^[^\w$-]+|[^\w-]+$/g,"").replace(/(TX|T)$/i,"");
@@ -323,65 +323,153 @@ function number(s){
 }
 const tidy=s=>s.replace(/[|「」『』〈〉《》\[\]{}“”"'`~^_=<>\\]/g,"").replace(/^[\s\-.,:;*#/、。，：；·]+|[\s\-.,:;*#/、。，：；·]+$/g,"").replace(/\s+/g," ");
 const weight=s=>[...s].reduce((n,c)=>n+(CJK.test(c)?2:/[A-Za-z]/.test(c)?1:0),0);
-function parse(lines){
+const CODE=/^\W*\d{4,7}\W*$/,JUNK=/^[一二三丁卜工匚主了人、。，·\-_|~.,:;'"`=—\[\]()]{1,3}$/;
+// 桌面紋理常在收據左右兩側被讀成「一二三」，和文字離得遠的就去掉
+function trim(l){
+  const w=[...l.w];
+  while(w.length>2&&JUNK.test(w[0].s)&&w[1].x0-w[0].x1>.03)w.shift();
+  while(w.length>2&&JUNK.test(w[0].s)&&JUNK.test(w[1].s))w.shift();
+  while(w.length>2&&JUNK.test(w.at(-1).s)&&w.at(-1).x0-w.at(-2).x1>.03)w.pop();
+  return{...l,w};
+}
+// 商品編號和金額都排成直欄：編號左邊、稅別「T」右邊的東西是桌面雜訊
+function columns(lines){
+  const q=(a,p)=>[...a].sort((x,y)=>x-y)[Math.floor(a.length*p)],k=lines.flatMap(l=>l.w.filter(w=>CODE.test(w.s)&&w.x0<.45).map(w=>w.x0));
+  if(k.length<4)return lines;
+  const m=q(k,.5),code=k.filter(x=>Math.abs(x-m)<.08),end=lines.flatMap(l=>l.w.filter(w=>number(w.s)?.v>9&&w.x0>m+.35).map(w=>w.x1));
+  const L=q(code,.15)-.03,R=end.length>3?q(end,.85)+.03:1;
+  return lines.map(l=>({...l,w:l.w.filter(w=>(w.x1>L||/[UDP][PO0][O0N]/i.test(w.s))&&w.x0<R)})).filter(l=>l.w.length);
+}
+function parse(raw){
+  const lines=columns(raw.map(trim));
   const xs=lines.flatMap(l=>l.w.map(w=>[w.x0,w.x1])),lo=xs.map(x=>x[0]).sort((a,b)=>a-b),hi=xs.map(x=>x[1]).sort((a,b)=>a-b);
   const L=lo[Math.floor(lo.length*.05)]||0,R=hi[Math.floor(hi.length*.95)]||1,at=x=>(x-L)/(R-L||1);
-  let rows=[],name=null,off=null,sum=null;
-  for(const l of lines){
-    const text=join(l.w.map(w=>w.s)),nums=[];
-    l.w.forEach((w,i)=>{const x=at((w.x0+w.x1)/2),n=x>.45&&number(w.s);if(n&&n.v)nums.push({...n,i,x})});
-    if(TOTAL.test(text)&&!/小計/.test(text)){if(nums.length&&rows.length&&sum===null)sum=nums.at(-1).v;name=null;continue}
+  let rows=[],name=null,off=null,sum=null,wait4=false;
+  const push=(l,o)=>{rows.push({y0:l.y0,y1:l.y1,a0:l.y0,a1:l.y1,v:[],k:"",x:0,neg:0,ref:"",n:"",c:0,q:1,...o})};
+  // 有品名卻等不到金額：保留下來，之後重讀或請使用者補，不能默默丟掉
+  const orphan=()=>{if(name&&rows.some(r=>r.k)&&weight(name.t)>=4)push({y0:name.y0,y1:name.y1*2-name.y0},{n:name.t,c:name.c,a0:name.y1,a1:name.y1*2-name.y0});name=null};
+  for(const[li,l]of lines.entries()){
+    const text=join(l.w.map(w=>w.s)),nums=[],at0=l.w.findIndex(w=>CODE.test(w.s)),coded=at0>=0&&at0<4&&at(l.w[at0].x0)<.4&&weight(join(l.w.slice(0,at0).map(w=>w.s)))<=4,first=l.w[coded?at0:0].s;
+    l.w.forEach((w,i)=>{const x=at((w.x0+w.x1)/2),n=x>.45&&number(w.s);if(n&&n.v)nums.push({...n,i,x,x0:w.x0})});
+    if(TOTAL.test(text)&&!/小計/.test(text)&&!coded){
+      const v=nums.at(-1)?.v,had=rows.reduce((a,r)=>a+(r.neg?-1:1)*(r.v.at(-1)||0),0);
+      if(v&&rows.length&&v>=had*.8&&sum===null){orphan();sum=v}
+      wait4=!v&&rows.length>0;name=null;continue;
+    }
     if(sum!==null)continue;
-    if(/會員|開始\s*BOB|SALE|品名|交易明細/.test(text)&&rows.length<4&&lines.indexOf(l)<lines.length*.4){rows=[];name=null;continue}
+    // 「總計」和它的金額被拆成兩行
+    if(wait4){wait4=false;if(nums.length&&l.w.length<=2){sum=nums.at(-1).v;continue}}
+    if(/[會命合]員|開始\s*BOB|SALE|品名|交易明細/.test(text)&&rows.length<4&&!rows.some(r=>r.k)&&li<lines.length*.4){rows=[];name=off=null;continue}
     // 「***COUPON」是下一筆折扣的標題，若和上一列的金額黏在一起，金額仍屬於上一項
-    const head=/C[O0]UP/i.test(text)&&nums.some(n=>n.v>9)&&!nums.some(n=>n.neg);
-    if(!head&&OFF.test(text)||/^#\s*\d{5,}/.test(text))off={k:(text.match(/#\s*(\d{4,})/)||[])[1]||off?.k||""};
-    const big=nums.filter(n=>n.v>9);let use=big.length?big:nums;
+    const head=/C[O0]UP|P[O0]N/i.test(text)&&nums.some(n=>n.v>9)&&!nums.some(n=>n.neg);
+    if(!head&&!coded&&OFF.test(text)||/^#\s*\d{5,}/.test(text)){if(!off)orphan();off={k:(text.match(/#\s*(\d{4,})/)||[])[1]||off?.k||""}}
+    const pro=coded||rows.some(r=>r.k),big=nums.filter(n=>n.v>9);let use=big.length||pro||off?big:nums.filter(n=>n.x>.82);
     // 品名裡的「600G」「330ML」不是金額：有中文品名時，數字要靠右才算
-    if(use.length&&use.at(-1).x<.68&&(text.match(/[\u3400-\u9fff]/g)||[]).length>=2&&!off)use=[];
+    if(use.length&&!coded&&use.at(-1).x<.68&&(text.match(/[\u3400-\u9fff]/g)||[]).length>=2&&!off)use=[];
     if(!use.length){
-      if(off||SKIP.test(text))continue;
-      const t=tidy(text);if(weight(t)>=3)name={t,c:l.c,y0:l.y0,y1:l.y1};
+      if(coded&&!off&&!SKIP.test(text)){push(l,{k:first.replace(/\D/g,""),n:name?.t||"",c:name?.c||0,...(name?{y0:name.y0}:{})});name=null;continue}
+      // 一行一項的格式：金額欄有東西但認不出數字，也要留下來
+      const tail=l.w.at(-1);
+      if(!pro&&rows.length&&!off&&!SKIP.test(text)&&!OFF.test(text)&&at((tail.x0+tail.x1)/2)>.78&&l.w.length>2){
+        const t=tidy(join(l.w.filter(w=>at(w.x0)<.6).map(w=>w.s)));
+        if(weight(t)>=4){push(l,{n:t,c:l.c,x:tail.x0});name=null;continue}
+      }
+      if(OFF.test(text)||SKIP.test(text)||(off&&/\d{5,}/.test(text)))continue;
+      const t=tidy(text);if(weight(t)<3)continue;
+      off=null;orphan();name={t,c:l.c,y0:l.y0,y1:l.y1};
       continue;
     }
-    if(SKIP.test(text)&&!off){name=null;continue}
-    const left=l.w.slice(0,use[0].i).map(w=>w.s),code=(left[0]||"").replace(/\D/g,"");
+    if(SKIP.test(text)&&!off&&!coded){name=null;continue}
+    const left=l.w.slice(coded?at0:0,use[0].i).map(w=>w.s);
     const drop=(w,i)=>!/\w/.test(w)||/^\W*[\dIl\]\[|J]{0,3}\s*[xX×*]\W*$/.test(w)||(i===0&&/^\W*\d{3,8}\W*$/.test(w))||(i===left.length-1&&/^\W*\d{0,3}\W*$/.test(w));
     const words=left.filter((w,i)=>CJK.test(w)||!drop(w,i));
     const inline=tidy(join(words)),own=(inline.match(/[\u3400-\u9fff]/g)||[]).length>=2||/[A-Za-z]{4}/.test(inline);
-    const row={y0:l.y0,y1:l.y1,v:use.slice(-2).map(n=>n.v),k:/^\W*\d{4,8}\W*$/.test(left[0]||"")?code:"",neg:!!off||use.at(-1).neg,ref:off?.k||"",n:"",c:0};
+    // 好市多的折扣列開頭是 3 位數編號，商品則是 4 碼以上
+    const cut3=/^\W*\d{3}\W*$/.test(first)&&!name&&rows.at(-1)?.k;
+    // 好市多同一列會印兩次價格，可以互相核對；其他格式只取最右邊的金額
+    const read=pro?use.slice(-2):use.slice(-1),row={v:read.length>1&&String(read[1].v).slice(0,-1)===String(read[0].v)?[read[0].v,read[0].v]:read.map(n=>n.v),tx:!pro,x:read[0].x0,k:coded?first.replace(/\D/g,""):"",neg:use.at(-1).neg?2:!coded&&(off||cut3)?1:0,ref:off?.k||""};
     const q=left.map(w=>w.match(/^(\d{1,2})[xX×*]$/)).find(Boolean);row.q=q?+q[1]:1;
-    if(own&&!(name&&name.c>l.c)){row.n=inline;row.c=l.c}else if(name){row.n=name.t;row.c=name.c;row.y0=Math.min(name.y0,row.y0)}
-    rows.push(row);name=null;off=head?{k:""}:null;
+    if(own&&!(name&&name.c>l.c)){row.n=inline;row.c=l.c}else if(name){row.n=name.t;row.c=name.c;row.y0=Math.min(name.y0,l.y0)}
+    push(l,row);name=null;off=head?{k:""}:null;
   }
-  return{rows,sum};
+  if(sum===null)orphan();
+  return{rows,sum,L,R,line:median(lines.slice(1).map((l,i)=>(l.y0+l.y1-lines[i].y0-lines[i].y1)/2).filter(d=>d>.002))||.02};
 }
-// 兩次不同尺寸的辨識互相比對：同一列的金額用投票決定，品名取信心較高的
-function merge(a,b){
-  const rows=a.rows.map(r=>({...r,v:[...r.v],b:r.y1}));
-  const h=[...a.rows,...b.rows].map(r=>r.y1-r.y0).sort((x,y)=>x-y),gap=(h[Math.floor(h.length*.25)]||30)*.6;
-  for(const r of b.rows){
-    const m=rows.filter(x=>Math.abs(x.y1-r.y1)<gap).sort((x,y)=>Math.abs(x.y1-r.y1)-Math.abs(y.y1-r.y1))[0];
-    if(!m){rows.push({...r,v:[...r.v]});continue}
-    m.v.push(...r.v);m.neg=m.neg||r.neg;m.ref=m.ref||r.ref;m.y0=Math.min(m.y0,r.y0);
+const mid=r=>(r.a0+r.a1)/2,median=a=>[...a].sort((x,y)=>x-y)[a.length>>1];
+const coded=rows=>rows.filter(r=>r.k).length>=Math.max(3,rows.length*.4);
+// 同一列在多次辨識裡的讀數放在一起，最後用投票決定
+function combine(all){
+  const list=[...all].sort((a,b)=>b.rows.length-a.rows.length),rows=list[0].rows.map(r=>({...r,v:[...r.v],neg:r.neg||(r.v.length?-1:0)})),step=median(all.map(p=>p.line))*(coded(list[0].rows)?2:1),gap=step*.42;
+  for(const p of list.slice(1))for(const r of p.rows){
+    const m=rows.map(x=>[Math.abs(mid(x)-mid(r)),x]).filter(x=>x[0]<gap).sort((x,y)=>x[0]-y[0])[0]?.[1];
+    if(!m){rows.push({...r,v:[...r.v],neg:r.neg||(r.v.length?-1:0)});continue}
+    if(!m.v.length&&r.v.length){m.a0=r.a0;m.a1=r.a1}
+    if(r.v.length){m.v.push(...r.v);m.neg+=r.neg||-1}m.ref=m.ref||r.ref;m.tx=m.tx||r.tx;m.y0=Math.min(m.y0,r.y0);m.y1=Math.max(m.y1,r.y1);m.q=Math.max(m.q,r.q);
     if(!m.k||(m.k!==r.k&&!known(m.k)&&known(r.k)))m.k=r.k||m.k;
     if(r.n&&(!m.n||r.c>m.c)){m.n=r.n;m.c=r.c}
   }
-  rows.sort((x,y)=>x.y1-y.y1);
-  const out=[];
-  for(const r of rows){
-    const t=new Map();r.v.forEach(v=>t.set(v,(t.get(v)||0)+1));
-    const o=[...t].sort((x,y)=>y[1]-x[1]||y[0]-x[0]);let[p,c]=o[0],sure=c>=2&&c>r.v.length/2;
-    if(r.q>1&&o.some(([v])=>t.has(v*r.q))){p=Math.max(...o.filter(([v])=>t.has(v*r.q)).map(([v])=>v*r.q));sure=true}
-    if(r.neg){
+  rows.sort((x,y)=>mid(x)-mid(y));
+  const sums=all.map(p=>p.sum).filter(Boolean);
+  return{rows:clean(rows,step),step,sums,L:median(all.map(p=>p.L)),R:median(all.map(p=>p.R))};
+}
+// 好市多格式（每項有商品編號、佔兩行）的列距很固定，用它剔除重複或雜訊造成的假列
+function clean(rows,step){
+  if(!coded(rows)){
+    rows.sort((x,y)=>mid(x)-mid(y));
+    return rows.filter((r,i)=>r.v.length||!rows.some(x=>x!==r&&x.v.length&&Math.abs(mid(x)-mid(r))<step*.6));
+  }
+  const worth=r=>(r.k?4:0)+Math.min(6,r.v.length)+(r.neg>0?1:0);
+  rows.forEach(r=>r.v=r.v.filter(v=>v>9));
+  rows.sort((x,y)=>mid(x)-mid(y));
+  for(let i=1;i<rows.length;){
+    let a=rows[i-1],b=rows[i];
+    if(mid(b)-mid(a)>=step*.6){i++;continue}
+    if(worth(b)>worth(a))[a,b]=[b,a];
+    if(a.neg>0===b.neg>0||!a.v.length)a.v.push(...b.v);
+    if(!a.n&&b.n){a.n=b.n;a.c=b.c}
+    rows.splice(rows.indexOf(b),1);i=Math.max(1,i-1);
+  }
+  const first=rows.findIndex(r=>r.k),keep=rows.filter((r,i)=>i>=first||(vote(r).p!==null&&vote(r).p<20000&&mid(rows[first])-mid(r)<step*1.3));
+  // 沒有金額的列，前後要真的空出一項的距離才算漏讀
+  return keep.filter((r,i)=>{
+    if(r.v.length)return true;
+    const p=keep.slice(0,i).findLast(x=>x.v.length),n=keep.slice(i+1).find(x=>x.v.length);
+    return p&&n?mid(n)-mid(p)>step*1.7:!!r.k||weight(r.n)>=8;
+  });
+}
+function vote(r){
+  if(!r.v.length)return{p:null,sure:false};
+  const t=new Map();r.v.forEach(v=>t.set(v,(t.get(v)||0)+1));
+  if(r.tx)for(const v of[...t.keys()])for(const d of[1,7])if(v>9&&t.has(v*10+d)){t.set(v,t.get(v)+t.get(v*10+d));t.delete(v*10+d)}
+  // 票數相同：89／289／2289 這種取中間的，其餘取位數較完整的
+  const all=[...t.keys()].map(String),core=v=>+(all.some(x=>x!==String(v)&&x.endsWith(v))&&all.some(x=>x!==String(v)&&String(v).endsWith(x)));
+  const o=[...t].sort((x,y)=>y[1]-x[1]||core(y[0])-core(x[0])||y[0]-x[0]),[p,c]=o[0];
+  if(r.q>1&&o.some(([v])=>t.has(v*r.q)))return{p:Math.max(...o.filter(([v])=>t.has(v*r.q)).map(([v])=>v*r.q)),sure:true};
+  return{p,sure:c>=2&&c>r.v.length/2};
+}
+function finish(c){
+  const out=[],sums=[...c.sums],two=coded(c.rows),last=c.rows.findLastIndex(r=>r.k);
+  for(const[x,r]of c.rows.entries()){
+    const{p,sure}=vote(r),had=out.reduce((a,i)=>a+(i.p||0),0);
+    // 「小計／總計」的字沒認出來時，靠「沒有商品編號、金額又接近前面總和」判斷
+    if(two&&x>last&&!r.k&&r.neg<=0&&p!==null&&out.length>2&&p>=had*.8){sums.push(p);continue}
+    if(r.neg>0&&p!==null){
       const i=out.findLast(x=>r.ref&&x.k===r.ref)||out.at(-1);
-      if(i&&p<i.p){i.s=i.s?i.s+"、"+p:"原價 "+i.p+"，已扣 "+p;i.p-=p;i.sure=i.sure&&sure;i.y1=Math.max(i.y1,r.y1)}
+      if(i&&i.p!==null&&p<i.p){i.s=i.s?i.s+"、"+p:"原價 "+i.p+"，已扣 "+p;i.p-=p;i.cut=(i.cut||0)+p;i.sure=i.sure&&sure;i.y1=Math.max(i.y1,r.y1)}
       else out.push({n:r.n||"折扣",p:-p,s:"",k:"",sure:false,y0:r.y0,y1:r.y1});
       continue;
     }
-    out.push({n:known(r.k)||r.n,p,s:"",k:r.k,sure,hit:!!known(r.k),y0:r.y0,y1:r.y1});
+    if(r.neg>0)continue;
+    out.push({n:known(r.k)||r.n,p,s:"",k:r.k,sure,y0:r.y0,y1:r.y1,alt:[...new Set(r.v)]});
   }
-  return{items:out,sum:a.sum!==null&&b.sum!==null&&a.sum!==b.sum?([a.sum,b.sum].find(v=>v===total(out))??a.sum):a.sum??b.sum};
+  const all=out.reduce((a,i)=>a+(i.p||0),0),t=new Map();sums.forEach(v=>t.set(v,(t.get(v)||0)+1));
+  // 只差一項就和收據總計相符時，改用那一項的另一個讀數
+  for(const[v,c]of t){
+    if(c<2||sums.includes(all))continue;
+    const fix=out.flatMap(i=>(i.alt||[]).map(a=>[i,a-(i.cut||0)])).filter(([i,a])=>a>0&&all-(i.p||0)+a===v);
+    if(fix.length===1){const[i,a]=fix[0];i.p=a;i.sure=true;return{items:out,sum:v}}
+  }
+  return{items:out,sum:sums.includes(all)?all:[...t].sort((a,b)=>b[1]-a[1])[0]?.[0]??null};
 }
 const known=k=>k?String(S.book[k]||BOOK[k]||""):"";
 
@@ -392,21 +480,33 @@ async function open(file){
   let im;
   try{im=await createImageBitmap(file,{imageOrientation:"from-image"})}
   catch{im=await new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(file);i.onload=()=>{ok(i);setTimeout(()=>URL.revokeObjectURL(u),5000)};i.onerror=()=>{URL.revokeObjectURL(u);no(Error("image"))};i.src=u})}
-  const k=Math.min(1,4200/Math.max(im.width,im.height)),c=canvas(im.width*k,im.height*k),g=c.getContext("2d");
+  const k=Math.min(1,Math.sqrt(16e6/(im.width*im.height))),c=canvas(im.width*k,im.height*k),g=c.getContext("2d");
   g.imageSmoothingQuality="high";g.drawImage(im,0,0,c.width,c.height);im.close?.();return c;
 }
 function rotate(c){const o=canvas(c.height,c.width),g=o.getContext("2d");g.translate(o.width,0);g.rotate(Math.PI/2);g.drawImage(c,0,0);return o}
-// 找出照片裡最亮的一大塊（紙張）當作預設框選範圍
+// 找出文字密集的範圍當作預設框選。只看筆畫的明暗變化，不看紙張亮度，桌面是白色或光線不均都不會切掉收據
 function paper(c){
-  const k=160/Math.max(c.width,c.height),w=Math.max(8,Math.round(c.width*k)),h=Math.max(8,Math.round(c.height*k)),t=canvas(w,h),g=t.getContext("2d");
-  g.imageSmoothingQuality="high";g.drawImage(c,0,0,w,h);const d=g.getImageData(0,0,w,h).data,l=[],hist=Array(256).fill(0);
-  for(let i=0;i<w*h;i++){const v=Math.round(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11);l.push(v);hist[v]++}
-  let all=l.reduce((a,b)=>a+b,0),nb=0,sb=0,best=-1,cut=0;
-  for(let v=0;v<256;v++){nb+=hist[v];sb+=v*hist[v];const nf=w*h-nb;if(!nb||!nf)continue;const q=nb*nf*((sb/nb-(all-sb)/nf)**2);if(q>best){best=q;cut=v}}
-  const col=Array(w).fill(0),row=Array(h).fill(0);l.forEach((v,i)=>{if(v>cut){col[i%w]++;row[Math.floor(i/w)]++}});
-  const span=a=>{const m=Math.max(...a)*.45;let s=0,e=a.length-1;while(s<e&&a[s]<m)s++;while(e>s&&a[e]<m)e--;return[s/a.length,(e+1)/a.length]};
-  const[x0,x1]=span(col),[y0,y1]=span(row),p=.02,area=(x1-x0)*(y1-y0);
-  return area<.12?[0,0,1,1]:[Math.max(0,x0-p),Math.max(0,y0-p),Math.min(1,x1+p),Math.min(1,y1+p)];
+  const t=prep(c,[0,0,1,1],c.width>c.height?1000:760),w=t.width,h=t.height,d=t.getContext("2d").getImageData(0,0,w,h).data,B=10,bw=Math.ceil(w/B),bh=Math.ceil(h/B);
+  let m=new Float32Array(bw*bh);
+  for(let y=0;y<h;y++)for(let x=2;x<w;x++)if(Math.abs(d[(y*w+x)*4]-d[(y*w+x-2)*4])>45)m[(y/B|0)*bw+(x/B|0)]++;
+  const on=new Uint8Array(bw*bh);m.forEach((v,i)=>{if(v>=B*B*.12)on[i]=1});
+  // 把同一行的字、相鄰的行連成一塊
+  const rx=Math.ceil(bw*.13),ry=Math.ceil(bh*.02)+1,wide=new Uint8Array(bw*bh),grow=new Uint8Array(bw*bh);
+  for(let y=0;y<bh;y++)for(let x=0;x<bw;x++)if(on[y*bw+x])for(let z=Math.max(0,x-rx);z<=Math.min(bw-1,x+rx);z++)wide[y*bw+z]=1;
+  for(let y=0;y<bh;y++)for(let x=0;x<bw;x++)if(wide[y*bw+x])for(let z=Math.max(0,y-ry);z<=Math.min(bh-1,y+ry);z++)grow[z*bw+x]=1;
+  const seen=new Uint8Array(bw*bh),parts=[];
+  for(let i=0;i<grow.length;i++){
+    if(!grow[i]||seen[i])continue;
+    const s=[i],p={n:0,x0:bw,x1:0,y0:bh,y1:0};seen[i]=1;
+    while(s.length){const j=s.pop(),x=j%bw,y=j/bw|0;if(on[j]){p.n++;p.x0=Math.min(p.x0,x);p.x1=Math.max(p.x1,x);p.y0=Math.min(p.y0,y);p.y1=Math.max(p.y1,y)}
+      for(const q of[x?j-1:-1,x<bw-1?j+1:-1,j-bw,j+bw])if(q>=0&&q<grow.length&&grow[q]&&!seen[q]){seen[q]=1;s.push(q)}}
+    if(p.n)parts.push(p);
+  }
+  parts.sort((a,b)=>b.n-a.n);const a=parts[0];
+  if(!a||a.n<20)return[0,0,1,1];
+  for(const p of parts.slice(1))if(p.n>a.n*.04&&p.x1>a.x0&&p.x0<a.x1){a.x0=Math.min(a.x0,p.x0);a.x1=Math.max(a.x1,p.x1);a.y0=Math.min(a.y0,p.y0);a.y1=Math.max(a.y1,p.y1)}
+  const px=(a.x1-a.x0)*.05+1,py=2;
+  return[Math.max(0,(a.x0-px)/bw),Math.max(0,(a.y0-py)/bh),Math.min(1,(a.x1+1+px)/bw),Math.min(1,(a.y1+1+py)/bh)];
 }
 // 轉灰階、淡化彩色筆跡、拉平陰影
 function prep(c,b,width){
@@ -445,28 +545,55 @@ function clip(c,b){const o=canvas((b[2]-b[0])*c.width,(b[3]-b[1])*c.height);o.ge
 /* ---------- 辨識 ---------- */
 const script=u=>new Promise((ok,no)=>{const s=el("script",{src:u,onload:ok,onerror:()=>{s.remove();no(Error("network"))}});document.head.append(s)});
 function progress(t,v){$("bt").textContent=t;if(v===undefined)$("bp").removeAttribute("value");else $("bp").value=v}
-let phase=0;
+let phase=0,phases=2;
 async function engine(){
   if(!window.Tesseract)await script(CDN);
   if(worker)return worker;
   // 下載失敗或 45 秒沒有任何進展就放棄，不要一直卡在載入畫面
   let fail,idle;const beat=()=>{clearTimeout(idle);idle=setTimeout(()=>fail(Error("network")),45000)};
   const broken=new Promise((_,no)=>fail=no);broken.catch(()=>{});beat();
-  const making=Tesseract.createWorker("chi_tra",1,{errorHandler:e=>fail(Error("network "+e)),logger:m=>{if(!worker)beat();if(m.status==="recognizing text")progress("正在讀取品項和金額…",(phase+m.progress)/2)}});
+  const making=Tesseract.createWorker("chi_tra",1,{errorHandler:e=>fail(Error("network "+e)),logger:m=>{if(!worker)beat();if(m.status==="recognizing text"&&phases)progress("正在讀取品項和金額…",Math.min(1,(phase+m.progress)/phases))}});
   making.catch(()=>{});
   let w;try{w=await Promise.race([making,broken])}catch(e){making.then(x=>x.terminate(),()=>{});throw e}finally{clearTimeout(idle)}
   await w.setParameters({tessedit_pageseg_mode:"6"});
   return worker=w;
 }
 function drop(){const w=worker;worker=null;try{w?.terminate()}catch{}}
+const grab=(r,im,y=0,k=1)=>(r.data.blocks||[]).flatMap(x=>x.paragraphs).flatMap(x=>x.lines).map(l=>({c:l.confidence,y0:y+l.bbox.y0/im.height*k,y1:y+l.bbox.y1/im.height*k,w:l.words.filter(x=>x.text.trim()).map(x=>({s:x.text.trim(),x0:x.bbox.x0/im.width,x1:x.bbox.x1/im.width}))})).filter(l=>l.w.length).sort((x,y)=>x.y0-y.y0);
 async function read(c){
-  const w=await engine(),out=[];
-  for(const[i,width]of[1040,830].entries()){
-    phase=i;const im=prep(c,[0,0,1,1],width),r=await w.recognize(im,{},{blocks:true,text:false});
-    const lines=(r.data.blocks||[]).flatMap(x=>x.paragraphs).flatMap(x=>x.lines).map(l=>({c:l.confidence,y0:l.bbox.y0/im.height,y1:l.bbox.y1/im.height,w:l.words.filter(x=>x.text.trim()).map(x=>({s:x.text.trim(),x0:x.bbox.x0/im.width,x1:x.bbox.x1/im.width}))})).filter(l=>l.w.length).sort((x,y)=>x.y0-y.y0);
-    out.push(parse(lines));
+  const w=await engine(),all=[],see=im=>w.recognize(im,{},{blocks:true,text:false});
+  const pass=async width=>{const im=prep(c,[0,0,1,1],width);all.push(parse(grab(await see(im),im)));phase++};
+  phase=0;phases=3;await pass(1040);await pass(830);
+  let got=combine(all),res=finish(got);
+  const doubt=()=>!res.items.length||res.items.some(i=>!i.sure)||all.some(p=>p.rows.length!==got.rows.length)||(res.sum&&res.sum!==total(res.items));
+  if(doubt()){await pass(1320);got=combine(all);res=finish(got)}
+  if(doubt()){
+    progress("再看一次不清楚的地方…");phases=0;
+    let base=got.rows;const step=got.step,extra=[];
+    // 兩列距離太遠，中間可能漏了品項：放大那一段重讀
+    for(let i=1;i<base.length;i++){
+      const y0=mid(base[i-1])+step*.2,y1=mid(base[i])+step*.2;
+      if(y1-y0<step*1.6||extra.length>7)continue;
+      const im=prep(c,[0,y0,1,Math.min(1,y1)],1500);
+      extra.push({...parse(grab(await see(im),im,y0,Math.min(1,y1)-y0)),sum:null});
+    }
+    for(const p of extra)for(const r of p.rows)if(!base.some(x=>Math.abs(mid(x)-mid(r))<step*.42))base.push({...r,v:[...r.v],neg:r.neg||(r.v.length?-1:0)});
+    base=clean(base,step);
+    // 金額沒讀到或讀數不一致的列：只取右半邊，放大後當成一行數字重讀
+    const weak=base.filter(r=>!vote(r).sure).slice(0,24);
+    if(weak.length){
+      await w.setParameters({tessedit_pageseg_mode:"7",tessedit_char_whitelist:"0123456789,-TX"});
+      const xs=base.map(r=>r.x).filter(Boolean).sort((a,b)=>a-b),X=Math.max(0,(xs[Math.floor(xs.length*.15)]??got.L+(got.R-got.L)*.5)-.025);
+      for(const r of weak)for(const[a,b,width]of[[X,1,900],[X,1,620]]){
+        const h=r.a1-r.a0,y0=Math.max(0,r.a0-h*.12),y1=Math.min(1,r.a1+h*.12),im=prep(c,[a,y0,b,y1],width);
+        const v=grab(await see(im),im).flatMap(l=>l.w).map(x=>number(x.s.replace(/X/g,"").replace(/^(\d{2,5}?)\1(-?T?)$/,"$1$2"))).filter(n=>n&&n.v>9);
+        r.v.push(...v.slice(r.k||base.some(x=>x.k)?-2:-1).map(n=>n.v));
+      }
+      await w.setParameters({tessedit_pageseg_mode:"6",tessedit_char_whitelist:""});
+    }
+    res=finish({...got,rows:base});
   }
-  return out[1].rows.length>out[0].rows.length?merge(out[1],out[0]):merge(out[0],out[1]);
+  return res;
 }
 
 /* ---------- 拍照流程：框選 → 辨識 → 核對 ---------- */
@@ -543,9 +670,9 @@ function review(res){
   found=res.items.map((i,x)=>{
     const pad=.004,y0=Math.max(0,i.y0-pad),y1=Math.min(1,i.y1+pad),W=Math.min(900,sw),k=W/sw,c=canvas(W,(y1-y0)*sh*k),g=c.getContext("2d");
     g.imageSmoothingQuality="high";g.drawImage(cut,0,y0*sh,sw,(y1-y0)*sh,0,0,c.width,c.height);
-    const on=el("input",{type:"checkbox",checked:x>=dup,id:"rc"+x}),n=el("input",{type:"text",value:i.n||"品項 "+(x+1),id:"rn"+x,maxLength:60,autocomplete:"off"}),p=el("input",{type:"text",value:String(i.p),id:"rp"+x,className:"p",inputMode:"text",autocomplete:"off"});
+    const on=el("input",{type:"checkbox",checked:x>=dup,id:"rc"+x}),n=el("input",{type:"text",value:i.n||"品項 "+(x+1),id:"rn"+x,maxLength:60,autocomplete:"off"}),p=el("input",{type:"text",value:i.p===null?"":String(i.p),id:"rp"+x,className:"p",inputMode:"text",autocomplete:"off"});
     on.setAttribute("aria-label","加入這一項");n.setAttribute("aria-label","品名");p.setAttribute("aria-label","金額");
-    const note=x<dup?["可能和前一張照片重複，先不加入",1]:!i.sure?["金額不太確定，請對照上面的原圖",1]:i.s?[i.s,0]:null,small=note?el("small",{className:note[1]?"bad":""},note[0]):null;
+    const note=x<dup?["可能和前一張照片重複，先不加入",1]:i.p===null?["沒讀到金額，請照上面的原圖補上",1]:!i.sure?["金額不太確定，請對照上面的原圖",1]:i.s?[i.s,0]:null,small=note?el("small",{className:note[1]?"bad":""},note[0]):null;
     const d=el("div",{className:"chk"+(note?.[1]?" bad":"")},el("img",{src:c.toDataURL("image/jpeg",.8),alt:"收據原圖第 "+(x+1)+" 項"}),el("div",{className:"r"},on,n,p),...(small?[small]:[]));
     const f={i,on,n,p,d,small};
     on.onchange=tally;p.oninput=()=>{d.classList.remove("bad");tally()};return f});
@@ -555,7 +682,7 @@ function review(res){
 function tally(){
   const a=found.filter(f=>f.on.checked),t=a.reduce((x,f)=>x+(toPrice(f.p.value)||0),0),s=found.sum,old=total(S.items),bad=found.filter(f=>f.d.classList.contains("bad")&&f.on.checked).length;
   $("msg").textContent=!found.length?"沒有讀到品項。請重新框選，讓收據填滿黃框，或換一張更清楚的照片。"
-    :"讀到 "+found.length+" 項，勾選的合計 "+money(t)+"。"+(s?s===t?"和收據總計相符。":old&&s===t+old?"加上先前的品項共 "+money(s)+"，和收據總計相符。":"收據總計是 "+money(s)+(old?"，加上先前的品項共 "+money(t+old)+"，差 ":"，差 ")+money(Math.abs(s-t-old))+"，請檢查。":"照片裡沒有讀到總計，請自己核對一次。")+(bad?"有 "+bad+" 項金額請特別確認。":"");
+    :"讀到 "+found.length+" 項，勾選的合計 "+money(t)+"。"+(s?s===t?"和收據總計相符。":old&&s===t+old?"加上先前的品項共 "+money(s)+"，和收據總計相符。":"收據總計是 "+money(s)+(old?"，加上先前的品項共 "+money(t+old)+"，差 ":"，差 ")+money(Math.abs(s-t-old))+"，請檢查。":"照片裡沒有讀到總計，請自己核對一次。")+(bad?"有 "+bad+" 項標紅字，請對照原圖確認。":"");
   $("sgo").textContent=found.length?"加入 "+a.length+" 項":"跳過這張";
 }
 function accept(){
