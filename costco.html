@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>收據分帳</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@600;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#171110);--ink:light-dark(#1b1311,#f6efec);--dim:light-dark(#6a5c58,#b5a5a0);--line:light-dark(#e2d8d5,#40322f);--band:light-dark(#d1281a,#5a130c);--paper:light-dark(#fff,#2a201e);--pick:light-dark(#fdeceA,#43231e);--red:light-dark(#d1281a,#ff8a7a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,52px) max(5vw,16px)}
+.in{max-width:1160px;margin:0 auto}
+.num{font-family:"Barlow Semi Condensed","Noto Sans TC",sans-serif;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.05}
+h1,h2,p{margin:0}
+button,input{font:inherit;color:inherit}
+button{min-height:44px;padding:0 16px;border:1.5px solid currentColor;border-radius:6px;background:none;font-weight:500;cursor:pointer}
+button.go{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.ic{width:44px;padding:0;border:0;color:var(--dim);display:grid;place-items:center;flex:none}
+input[type=text]{height:44px;padding:0 12px;border:1.5px solid var(--dim);border-radius:6px;background:var(--bg);width:100%}
+:focus-visible{outline:3px solid #2f8cff;outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#top{background:var(--band);color:#fff}
+#top .in{display:grid;gap:28px}
+#top h1{font-size:clamp(32px,6vw,48px);line-height:1.05;font-weight:700}
+#sum{margin-top:8px;font-size:17px}
+#share{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0 16px}
+#share div{min-width:max-content;border-radius:6px;padding:12px 14px 14px;color:#1b1311}
+#share b{display:block;font-size:16px;font-weight:700;overflow-wrap:anywhere}
+#share .num{font-size:clamp(30px,8vw,40px)}
+#share .rest{background:none;color:#fff;box-shadow:inset 0 0 0 2px #fff}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+@media(min-width:900px){#top .in{grid-template-columns:5fr 6fr;gap:56px;align-items:start}}
+.cam{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
+.cam button{flex:1 1 140px;min-height:56px;background:#fff;color:#1b1311;border-color:#fff;font-weight:700;font-size:17px;display:flex;align-items:center;justify-content:center;gap:10px}
+</style>
+<header id="top" class="band"><div class="in">
+<div>
+<h1>收據分帳</h1>
+<p id="sum"></p>
+<div class="cam">
+<button type="button" id="shoot"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z"/><circle cx="12" cy="13" r="3.6"/></svg>拍收據</button>
+<button type="button" id="album"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18v14H3zM3 16l5-5 4 4 3-3 6 6"/><circle cx="16" cy="9" r="1.4"/></svg>選擇照片</button>
+</div>
+<input type="file" id="fcam" accept="image/*" capture="environment" hidden>
+<input type="file" id="fpic" accept="image/*" multiple hidden>
+<div id="share"></div>
+<div class="acts" id="acts" hidden><button type="button" id="copy">複製結果</button><button type="button" id="redo">全部重新分配</button></div>
+</div>
+
+<style>
+#slip{color:var(--ink);background:var(--paper);position:relative;padding:18px 8px 10px 18px;margin-bottom:12px}
+#slip::after{content:"";position:absolute;left:0;right:0;top:100%;height:8px;background:conic-gradient(from -45deg at 50% 100%,var(--paper) 90deg,#0000 0) 50% 0/16px 8px repeat-x}
+#slip h2{font-size:20px;line-height:1.3}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-right:10px}
+#list{margin:8px 0;border-top:2px dashed var(--line)}
+.row{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.row label{flex:1;display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 0 6px 4px;cursor:pointer}
+.row input{width:22px;height:22px;margin:0;flex:none;accent-color:#d1281a}
+.row span.t{flex:1;line-height:1.35;overflow-wrap:anywhere}
+.row small,.it small{display:block;font-size:13px;color:var(--dim)}
+.row .num{font-size:20px}
+.row.on{background:var(--pick)}
+#none{padding:18px 0}
+#bar{position:sticky;bottom:0;background:var(--paper);border-top:2px solid var(--ink);margin:12px -8px -10px -18px;padding:10px 18px 12px}
+#bar .big{font-size:30px}
+#bar .r{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
+#bar .r button.who{background:var(--c);color:#1b1311;border-color:#0000;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#bar form{display:flex;gap:8px;margin-top:8px}
+#bar form button{flex:none}
+.er{color:var(--red);font-size:14px}
+</style>
+<section id="slip" aria-label="未分配品項">
+<div class="hd"><h2 id="lt">未分配品項</h2><button type="button" id="all" hidden>全選</button></div>
+<div id="list"></div>
+<p id="none"></p>
+<button type="button" id="new">手動加入品項</button>
+<div id="bar" hidden>
+<div class="hd" style="padding:0"><span id="cnt" aria-live="polite">勾選品項，再選是誰的</span><span class="num big" id="tot"></span></div>
+<div id="pick" hidden>
+<div class="r" id="who"></div>
+<form id="add"><label class="sr" for="name">新的人名</label><input type="text" id="name" placeholder="輸入新的人名" autocomplete="off" maxlength="12" aria-describedby="e1"><button class="go">存入</button></form>
+<div class="er" id="e1" aria-live="polite"></div>
+</div>
+</div>
+</section>
+</div></header>
+
+<style>
+#people{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px;align-items:start}
+.card h2{font-size:22px;line-height:1.25;overflow-wrap:anywhere}
+.card header{background:var(--c);color:#1b1311;padding:12px 4px 12px 16px;display:flex;align-items:center;gap:8px;border-radius:6px 6px 0 0}
+.card header>div{flex:1}
+.card header .num{font-size:30px}
+.card header .ic{color:#1b1311}
+.it{display:flex;align-items:center;border-bottom:1px solid var(--line);padding-left:16px;min-height:48px}
+.it>span:first-child{flex:1;line-height:1.35;padding:6px 8px 6px 0;overflow-wrap:anywhere}
+.it .num{font-size:18px}
+#foot{padding-top:0;color:var(--dim);font-size:15px}
+#foot .in{border-top:1px solid var(--line);padding-top:20px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between}
+</style>
+<main class="band"><div class="in" id="people"></div></main>
+<footer class="band" id="foot"><div class="in"><span>紀錄只存在這個瀏覽器。照片不會上傳，辨識都在你的裝置上完成。<br>版本 <span id="ver"></span></span><button type="button" id="wipe" hidden>清空品項，換一張收據</button></div></footer>
+
+<style>
+dialog{border:0;border-radius:10px;padding:22px;width:min(420px,calc(100vw - 32px));background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:20px;margin-bottom:14px}
+dialog label{display:block;font-weight:500;margin:12px 0 4px}
+dialog .acts{margin-top:18px;justify-content:flex-end}
+dialog .del{color:var(--red);margin-right:auto}
+dialog textarea{width:100%;height:190px;font-size:15px;line-height:1.6;background:var(--bg);color:var(--ink);border:1.5px solid var(--dim);border-radius:6px;padding:10px}
+#toast{position:fixed;z-index:9;top:12px;left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 24px);background:#1b1311;color:#fff;border-radius:8px;padding:4px 6px 4px 16px;display:flex;align-items:center;gap:10px;min-height:52px;box-shadow:0 0 0 1px #fff3}
+#toast button{border:0;color:#ffd93b;font-weight:700}
+#ds{width:min(640px,100vw);max-width:100vw;height:100dvh;max-height:100dvh;margin:0 auto;border-radius:0;padding:0}
+#ds[open]{display:flex;flex-direction:column}
+#ds .h{padding:16px 16px 12px}
+#ds .h h2{margin:0}
+#ds .h p{color:var(--dim);font-size:15px;margin-top:2px}
+#ds .m{flex:1;overflow:auto;padding:0 16px 16px}
+#ds .f{padding:12px 16px;border-top:1px solid var(--line);display:flex;gap:8px;flex-wrap:wrap}
+#ds .f .go{flex:1 1 150px}
+#crop{display:grid;place-items:center;height:100%;background:#1b1311;overflow:hidden}
+#stage{position:relative;touch-action:none;user-select:none;cursor:crosshair}
+#stage canvas{display:block;width:100%;height:100%}
+#box{position:absolute;border:3px solid #ffd93b;box-shadow:0 0 0 9999px #000a;pointer-events:none}
+#box::before{content:"";position:absolute;inset:-9px;background:linear-gradient(#ffd93b,#ffd93b) 0 0/26px 8px,linear-gradient(#ffd93b,#ffd93b) 0 0/8px 26px,linear-gradient(#ffd93b,#ffd93b) 100% 0/26px 8px,linear-gradient(#ffd93b,#ffd93b) 100% 0/8px 26px,linear-gradient(#ffd93b,#ffd93b) 0 100%/26px 8px,linear-gradient(#ffd93b,#ffd93b) 0 100%/8px 26px,linear-gradient(#ffd93b,#ffd93b) 100% 100%/26px 8px,linear-gradient(#ffd93b,#ffd93b) 100% 100%/8px 26px;background-repeat:no-repeat}
+#busy{display:grid;align-content:center;gap:14px;height:100%;text-align:center}
+#busy progress{width:100%;height:14px;accent-color:#d1281a}
+.chk{padding:14px 0;border-bottom:1px solid var(--line)}
+.chk img{display:block;width:100%;border-radius:4px;background:#fff}
+.chk .r{display:flex;gap:8px;align-items:center;margin-top:8px}
+.chk .r input[type=checkbox]{width:24px;height:24px;margin:0;flex:none;accent-color:#d1281a}
+.chk .r .p{width:96px;flex:none;text-align:right;font-weight:700}
+.chk small{display:block;font-size:14px;color:var(--dim);margin-top:6px}
+.chk small.bad{color:var(--red);font-weight:700}
+.chk.bad .p{border-color:var(--red)}
+#msg{padding:12px 14px;border-radius:6px;background:var(--pick);font-size:15px;margin-bottom:4px}
+</style>
+<dialog id="ds" aria-labelledby="dst">
+<div class="h"><h2 id="dst">框出收據</h2><p id="dsp"></p></div>
+<div class="m" id="mcrop" style="padding:0"><div id="crop"><div id="stage"><canvas id="cv"></canvas><div id="box"></div></div></div></div>
+<div class="m" id="mbusy" hidden><div id="busy"><p id="bt" aria-live="polite"></p><progress id="bp" max="1" aria-label="辨識進度"></progress></div></div>
+<div class="m" id="mlist" hidden><div id="msg"></div><div id="found"></div></div>
+<div class="f"><button type="button" id="sx">取消</button><button type="button" id="rot">旋轉</button><button type="button" id="again" hidden>重新框選</button><button type="button" class="go" id="sgo">開始辨識</button></div>
+</dialog>
+<dialog id="di" aria-labelledby="dit"><form id="fi"><h2 id="dit">加入品項</h2>
+<label for="inm">品名</label><input type="text" id="inm" autocomplete="off" maxlength="60">
+<label for="ipr">金額（折扣可輸入負數）</label><input type="text" id="ipr" inputmode="text" autocomplete="off" aria-describedby="e2">
+<div class="er" id="e2" aria-live="polite"></div>
+<div class="acts"><button type="button" class="del" id="idel">刪除</button><button type="button" data-x>取消</button><button class="go">儲存</button></div></form></dialog>
+<dialog id="dp" aria-labelledby="dpt"><form id="fp"><h2 id="dpt">修改人名</h2>
+<label for="pnm">人名</label><input type="text" id="pnm" autocomplete="off" maxlength="12" aria-describedby="e3">
+<div class="er" id="e3" aria-live="polite"></div>
+<div class="acts"><button type="button" class="del" id="pdel">移除此人</button><button type="button" data-x>取消</button><button class="go">儲存</button></div></form></dialog>
+<dialog id="dw" aria-labelledby="dwt"><h2 id="dwt">清空所有品項？</h2><p>目前的品項和分帳結果都會刪除，人名會保留。</p>
+<div class="acts"><button type="button" data-x>取消</button><button type="button" class="go" id="wok">清空</button></div></dialog>
+<dialog id="dc" aria-labelledby="dct"><h2 id="dct">分帳結果</h2><label class="sr" for="ctx">分帳結果文字</label><textarea id="ctx" readonly></textarea>
+<div class="acts"><button type="button" class="go" data-x>關閉</button></div></dialog>
+<div aria-live="polite"><div id="toast" hidden><span id="tmsg"></span><button type="button" id="undo">復原</button></div></div>
+
+<script>
+{
+const VERSION="1.0.0";
+const KEY="receipt-split";
+const CDN="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js";
+// 商品編號 → 品名。改過的品名會自動記住，下次遇到同一個編號就直接帶入。
+const BOOK={155720:"茶之魔手山楂烏龍",159778:"百事生可樂 330ML",100543:"喜年來蔬菜薄餅",237556:"DORITOS 星級小吃",52558:"KS 全脂牛乳 1瓶",97178:"勁辣唐辛子洋芋片",78623:"北海鱈魚香絲 600G",146102:"石安水煮蛋 20PK",7777001:"KS 養殖大生蝦仁",127125:"過濾花灑套組",915777:"SKITTLES 彩虹糖"};
+
+const $=i=>document.getElementById(i);
+const INK=["#ffd93b","#8fdcff","#ff9ec7","#b9f27c","#d0bcff","#ffb56b"];
+const PEN='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M4 20l1-5L16 4l4 4L9 19z"/></svg>';
+const EX='<svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+const money=v=>(v<0?"-$":"$")+Math.abs(Math.round(v)).toLocaleString("en-US");
+const total=a=>a.reduce((x,i)=>x+i.p,0);
+const el=(t,p,...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e};
+const icon=(svg,label,id,fn)=>{const b=el("button",{type:"button",className:"ic",id,onclick:fn});b.innerHTML=svg;b.setAttribute("aria-label",label);return b};
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const uid=k=>k+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const toPrice=v=>{const t=String(v).normalize("NFKC").replace(/[\s,$]/g,"").replace(/^[−–]/,"-"),p=Math.round(Number(t));return t&&Number.isFinite(p)&&p?p:null};
+
+/* ---------- 資料與儲存 ---------- */
+let S={items:[],people:[],book:{}},editing="",person="",timer=0,back=null,saved=true;
+const sel=new Set();
+function load(){
+  let d;try{d=JSON.parse(localStorage.getItem(KEY)||"{}")}catch{d={}}
+  const list=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==="object"&&x.id):[];
+  const people=list(d.people).map(p=>({id:String(p.id),n:String(p.n??""),c:Math.abs(Math.trunc(Number(p.c)||0))}));
+  const ok=new Set(people.map(p=>p.id));
+  S={people,items:list(d.items).map(i=>({id:String(i.id),n:String(i.n??""),p:Math.round(Number(i.p))||0,s:String(i.s??""),w:ok.has(i.w)?i.w:"",k:String(i.k??"")})),book:d.book&&typeof d.book==="object"?d.book:{}};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saved=true}catch{saved=false}}
+function change(fn,msg,canUndo=true){
+  const old=JSON.stringify({items:S.items,people:S.people});
+  fn();save();render();
+  say(saved?msg:msg+"（這個瀏覽器無法儲存，關掉後會消失）",canUndo?()=>change(()=>Object.assign(S,JSON.parse(old)),"已復原",false):null);
+}
+function say(msg,undo){
+  $("tmsg").textContent=msg;back=undo||null;$("undo").hidden=!undo;$("toast").hidden=false;
+  clearTimeout(timer);timer=setTimeout(()=>$("toast").hidden=true,9000);
+}
+addEventListener("storage",e=>{if(e.key===KEY){load();render()}});
+
+/* ---------- 分帳畫面 ---------- */
+const free=()=>S.items.filter(i=>!i.w);
+function bar(){
+  const f=free(),on=f.filter(i=>sel.has(i.id));
+  $("bar").hidden=!f.length;$("all").hidden=!f.length;
+  $("all").textContent=on.length&&on.length===f.length?"清除勾選":"全選";
+  $("cnt").textContent=on.length?"已勾 "+on.length+" 項":"勾選品項，再選是誰的";
+  $("tot").textContent=on.length?money(total(on)):"";
+  $("pick").hidden=!on.length;
+}
+const label=i=>[i.n,...(i.s?[el("small",{},i.s)]:[])];
+function render(){
+  const foc=document.activeElement?.id,I=S.items,f=free();
+  for(const id of[...sel])if(!f.some(i=>i.id===id))sel.delete(id);
+  $("sum").textContent=I.length?"共 "+I.length+" 項，合計 "+money(total(I)):"拍下收據，選好每項是誰的，就能算出每人要付多少。";
+  $("lt").textContent=f.length?"未分配 "+f.length+" 項":"未分配品項";
+  $("none").hidden=f.length>0;
+  $("none").textContent=I.length?"全部分配完了。按品項旁的 × 可以移回這裡重分。":"還沒有品項。按「拍收據」或「選擇照片」，會自動讀出品項和金額。";
+  $("wipe").hidden=!I.length;$("list").hidden=!f.length;
+  $("list").replaceChildren(...f.map(i=>{
+    const c=el("input",{type:"checkbox",id:"k-"+i.id,checked:sel.has(i.id)});
+    const r=el("div",{className:"row"+(c.checked?" on":"")},
+      el("label",{},c,el("span",{className:"t"},...label(i)),el("span",{className:"num"},money(i.p))),
+      icon(PEN,"編輯 "+i.n,"n-"+i.id,()=>openItem(i.id)));
+    c.onchange=()=>{c.checked?sel.add(i.id):sel.delete(i.id);r.classList.toggle("on",c.checked);bar()};
+    return r}));
+  $("who").replaceChildren(...S.people.map(p=>{const b=el("button",{type:"button",className:"who",id:"w-"+p.id,onclick:()=>give(p.id,p.n)},p.n);b.style.setProperty("--c",INK[p.c%INK.length]);return b}));
+  const own=S.people.map(p=>({...p,c:INK[p.c%INK.length],a:I.filter(i=>i.w===p.id)})).filter(p=>p.a.length);
+  const block=(n,s,c)=>{const d=el("div",{className:c?"":"rest"},el("b",{},n),el("span",{className:"num"},money(s)));d.style.flex=Math.max(s,1)+" 1 auto";if(c)d.style.background=c;return d};
+  $("share").replaceChildren(...own.map(p=>block(p.n,total(p.a),p.c)),...(f.length&&own.length?[block("未分配",total(f))]:[]));
+  $("share").hidden=$("acts").hidden=!own.length;
+  $("people").parentElement.hidden=!own.length;
+  $("people").replaceChildren(...own.map(p=>{
+    const c=el("section",{className:"card"},
+      el("header",{},el("div",{},el("h2",{},p.n),el("span",{},p.a.length+" 項")),el("span",{className:"num"},money(total(p.a))),icon(PEN,"修改 "+p.n,"e-"+p.id,()=>openPerson(p.id))),
+      ...p.a.map(i=>el("div",{className:"it"},el("span",{},...label(i)),el("span",{className:"num"},money(i.p)),
+        icon(EX,"把 "+i.n+" 移回未分配","x-"+i.id,()=>change(()=>{i=S.items.find(x=>x.id===i.id);if(i)i.w=""},i.n+" 已移回未分配")))));
+    c.style.setProperty("--c",p.c);return c}));
+  bar();
+  if(foc&&document.activeElement?.id!==foc)$(foc)?.focus({preventScroll:true});
+}
+function give(pid,name,before){
+  const a=free().filter(i=>sel.has(i.id));
+  if(a.length)change(()=>{before?.();a.forEach(i=>i.w=pid)},"已把 "+a.length+" 項存入 "+name);
+}
+$("add").onsubmit=e=>{
+  e.preventDefault();
+  const n=$("name").value.trim(),same=S.people.find(p=>p.n===n);
+  if(!n){$("e1").textContent="請輸入人名";$("name").focus();return}
+  $("name").value="";$("name").blur();
+  if(same)return give(same.id,n);
+  const used=new Set(S.people.map(p=>p.c)),id=uid("p");let c=0;while(used.has(c))c++;
+  give(id,n,()=>S.people.push({id,n,c}));
+};
+$("name").oninput=()=>$("e1").textContent="";
+$("all").onclick=()=>{const f=free(),every=f.every(i=>sel.has(i.id));sel.clear();if(!every)f.forEach(i=>sel.add(i.id));render()};
+$("redo").onclick=()=>change(()=>S.items.forEach(i=>i.w=""),"全部品項已移回未分配");
+$("undo").onclick=()=>{const b=back;$("toast").hidden=true;b?.()};
+
+function openItem(id){
+  const i=S.items.find(x=>x.id===id);editing=i?id:"";
+  $("dit").textContent=i?"編輯品項":"加入品項";$("idel").hidden=!i;
+  $("inm").value=i?.n??"";$("ipr").value=i?String(i.p):"";$("e2").textContent="";
+  $("di").showModal();
+}
+$("new").onclick=()=>openItem("");
+$("fi").onsubmit=e=>{
+  e.preventDefault();
+  const p=toPrice($("ipr").value),n=$("inm").value.trim()||"其他品項",i=S.items.find(x=>x.id===editing);
+  if(p===null){$("e2").textContent="請輸入金額，例如 199";$("ipr").focus();return}
+  if(i)change(()=>{if(i.k)S.book[i.k]=n;if(p!==i.p)i.s="";i.n=n;i.p=p},"已更新 "+n);
+  else{const id=uid("i");sel.add(id);change(()=>S.items.push({id,n,p,s:"",w:"",k:""}),"已加入 "+n)}
+  $("di").close();
+};
+$("ipr").oninput=()=>$("e2").textContent="";
+$("idel").onclick=()=>{const i=S.items.find(x=>x.id===editing);if(i)change(()=>S.items=S.items.filter(x=>x!==i),"已刪除 "+i.n);$("di").close()};
+function openPerson(id){const p=S.people.find(x=>x.id===id);if(!p)return;person=id;$("pnm").value=p.n;$("e3").textContent="";$("dp").showModal()}
+$("fp").onsubmit=e=>{
+  e.preventDefault();
+  const n=$("pnm").value.trim(),p=S.people.find(x=>x.id===person);
+  if(!n){$("e3").textContent="請輸入人名";return}
+  if(S.people.some(x=>x.n===n&&x.id!==person)){$("e3").textContent="已經有這個人名了";return}
+  if(p&&p.n!==n)change(()=>p.n=n,"人名已改成 "+n);
+  $("dp").close();
+};
+$("pnm").oninput=()=>$("e3").textContent="";
+$("pdel").onclick=()=>{const p=S.people.find(x=>x.id===person);if(p)change(()=>{S.items.forEach(i=>{if(i.w===p.id)i.w=""});S.people=S.people.filter(x=>x!==p)},"已移除 "+p.n+"，品項移回未分配");$("dp").close()};
+$("wipe").onclick=()=>$("dw").showModal();
+$("wok").onclick=()=>{change(()=>S.items=[],"已清空，可以拍下一張收據");$("dw").close();scrollTo(0,0)};
+document.querySelectorAll("[data-x]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
+
+const names=a=>{const m=new Map();a.forEach(i=>m.set(i.n,(m.get(i.n)||0)+1));return[...m].map(([n,q])=>q>1?n+" ×"+q:n).join("、")};
+$("copy").onclick=async()=>{
+  const L=["分帳結果"],f=free();
+  for(const p of S.people){const a=S.items.filter(i=>i.w===p.id);if(a.length)L.push(p.n+"："+money(total(a))+"（"+names(a)+"）")}
+  if(f.length)L.push("未分配："+money(total(f))+"（"+names(f)+"）");
+  L.push("合計："+money(total(S.items)));
+  const t=L.join("\n");
+  try{await navigator.clipboard.writeText(t);say("已複製，可以直接貼到 LINE")}
+  catch{$("ctx").value=t;$("dc").showModal();$("ctx").select()}
+};
+
+/* ---------- 收據文字 → 品項 ---------- */
+const CJK=/[\u3400-\u9fff]/,SKIP=/小計|會員|統編|統一編號|電話|發票|載具|隨機碼|店號|機號|收銀|交易|序號|日期|時間|稅額|應稅|免稅|找零|現金|信用卡|悠遊|點數|累計|品名|單價|數量|BOB|SALE|(市|縣).*(區|鄉|鎮)|[路街].*號/i;
+const TOTAL=/[總合應].{0,3}[計額付收]|TOTAL/i,OFF=/C[O0]UP[O0]N|回饋|折扣|折價|折讓|優惠|促銷/i;
+function join(ws){let o="";for(const w of ws){const a=o.slice(-1),b=w[0];o+=(o&&!CJK.test(a)&&!CJK.test(b)?" ":"")+w}return o}
+function number(s){
+  let t=s.normalize("NFKC").replace(/^[^\w$-]+|[^\w-]+$/g,"").replace(/(TX|T)$/i,"");
+  if(/\d/.test(t)&&/^[\dOoIl]+$/.test(t))t=t.replace(/[Oo]/g,"0").replace(/[Il]/g,"1");
+  const m=t.match(/^(-?)\$?(\d{1,3}(?:,\d{3})+|\d{1,6})(-?)$/);
+  return m?{v:+m[2].replace(/,/g,""),neg:!!(m[1]||m[3])}:null;
+}
+const tidy=s=>s.replace(/[|「」『』〈〉《》\[\]{}“”"'`~^_=<>\\]/g,"").replace(/^[\s\-.,:;*#/、。，：；·]+|[\s\-.,:;*#/、。，：；·]+$/g,"").replace(/\s+/g," ");
+const weight=s=>[...s].reduce((n,c)=>n+(CJK.test(c)?2:/[A-Za-z]/.test(c)?1:0),0);
+function parse(lines){
+  const xs=lines.flatMap(l=>l.w.map(w=>[w.x0,w.x1])),lo=xs.map(x=>x[0]).sort((a,b)=>a-b),hi=xs.map(x=>x[1]).sort((a,b)=>a-b);
+  const L=lo[Math.floor(lo.length*.05)]||0,R=hi[Math.floor(hi.length*.95)]||1,at=x=>(x-L)/(R-L||1);
+  let rows=[],name=null,off=null,sum=null;
+  for(const l of lines){
+    const text=join(l.w.map(w=>w.s)),nums=[];
+    l.w.forEach((w,i)=>{const x=at((w.x0+w.x1)/2),n=x>.45&&number(w.s);if(n&&n.v)nums.push({...n,i,x})});
+    if(TOTAL.test(text)&&!/小計/.test(text)){if(nums.length&&rows.length&&sum===null)sum=nums.at(-1).v;name=null;continue}
+    if(sum!==null)continue;
+    if(/會員|開始\s*BOB|SALE|品名|交易明細/.test(text)&&rows.length<4&&lines.indexOf(l)<lines.length*.4){rows=[];name=null;continue}
+    // 「***COUPON」是下一筆折扣的標題，若和上一列的金額黏在一起，金額仍屬於上一項
+    const head=/C[O0]UP/i.test(text)&&nums.some(n=>n.v>9)&&!nums.some(n=>n.neg);
+    if(!head&&OFF.test(text)||/^#\s*\d{5,}/.test(text))off={k:(text.match(/#\s*(\d{4,})/)||[])[1]||off?.k||""};
+    const big=nums.filter(n=>n.v>9);let use=big.length?big:nums;
+    // 品名裡的「600G」「330ML」不是金額：有中文品名時，數字要靠右才算
+    if(use.length&&use.at(-1).x<.68&&(text.match(/[\u3400-\u9fff]/g)||[]).length>=2&&!off)use=[];
+    if(!use.length){
+      if(off||SKIP.test(text))continue;
+      const t=tidy(text);if(weight(t)>=3)name={t,c:l.c,y0:l.y0,y1:l.y1};
+      continue;
+    }
+    if(SKIP.test(text)&&!off){name=null;continue}
+    const left=l.w.slice(0,use[0].i).map(w=>w.s),code=(left[0]||"").replace(/\D/g,"");
+    const drop=(w,i)=>!/\w/.test(w)||/^\W*[\dIl\]\[|J]{0,3}\s*[xX×*]\W*$/.test(w)||(i===0&&/^\W*\d{3,8}\W*$/.test(w))||(i===left.length-1&&/^\W*\d{0,3}\W*$/.test(w));
+    const words=left.filter((w,i)=>CJK.test(w)||!drop(w,i));
+    const inline=tidy(join(words)),own=(inline.match(/[\u3400-\u9fff]/g)||[]).length>=2||/[A-Za-z]{4}/.test(inline);
+    const row={y0:l.y0,y1:l.y1,v:use.slice(-2).map(n=>n.v),k:/^\W*\d{4,8}\W*$/.test(left[0]||"")?code:"",neg:!!off||use.at(-1).neg,ref:off?.k||"",n:"",c:0};
+    const q=left.map(w=>w.match(/^(\d{1,2})[xX×*]$/)).find(Boolean);row.q=q?+q[1]:1;
+    if(own&&!(name&&name.c>l.c)){row.n=inline;row.c=l.c}else if(name){row.n=name.t;row.c=name.c;row.y0=Math.min(name.y0,row.y0)}
+    rows.push(row);name=null;off=head?{k:""}:null;
+  }
+  return{rows,sum};
+}
+// 兩次不同尺寸的辨識互相比對：同一列的金額用投票決定，品名取信心較高的
+function merge(a,b){
+  const rows=a.rows.map(r=>({...r,v:[...r.v],b:r.y1}));
+  const h=[...a.rows,...b.rows].map(r=>r.y1-r.y0).sort((x,y)=>x-y),gap=(h[Math.floor(h.length*.25)]||30)*.6;
+  for(const r of b.rows){
+    const m=rows.filter(x=>Math.abs(x.y1-r.y1)<gap).sort((x,y)=>Math.abs(x.y1-r.y1)-Math.abs(y.y1-r.y1))[0];
+    if(!m){rows.push({...r,v:[...r.v]});continue}
+    m.v.push(...r.v);m.neg=m.neg||r.neg;m.ref=m.ref||r.ref;m.y0=Math.min(m.y0,r.y0);
+    if(!m.k||(m.k!==r.k&&!known(m.k)&&known(r.k)))m.k=r.k||m.k;
+    if(r.n&&(!m.n||r.c>m.c)){m.n=r.n;m.c=r.c}
+  }
+  rows.sort((x,y)=>x.y1-y.y1);
+  const out=[];
+  for(const r of rows){
+    const t=new Map();r.v.forEach(v=>t.set(v,(t.get(v)||0)+1));
+    const o=[...t].sort((x,y)=>y[1]-x[1]||y[0]-x[0]);let[p,c]=o[0],sure=c>=2&&c>r.v.length/2;
+    if(r.q>1&&o.some(([v])=>t.has(v*r.q))){p=Math.max(...o.filter(([v])=>t.has(v*r.q)).map(([v])=>v*r.q));sure=true}
+    if(r.neg){
+      const i=out.findLast(x=>r.ref&&x.k===r.ref)||out.at(-1);
+      if(i&&p<i.p){i.s=i.s?i.s+"、"+p:"原價 "+i.p+"，已扣 "+p;i.p-=p;i.sure=i.sure&&sure;i.y1=Math.max(i.y1,r.y1)}
+      else out.push({n:r.n||"折扣",p:-p,s:"",k:"",sure:false,y0:r.y0,y1:r.y1});
+      continue;
+    }
+    out.push({n:known(r.k)||r.n,p,s:"",k:r.k,sure,hit:!!known(r.k),y0:r.y0,y1:r.y1});
+  }
+  return{items:out,sum:a.sum!==null&&b.sum!==null&&a.sum!==b.sum?([a.sum,b.sum].find(v=>v===total(out))??a.sum):a.sum??b.sum};
+}
+const known=k=>k?String(S.book[k]||BOOK[k]||""):"";
+
+/* ---------- 影像處理 ---------- */
+let queue=[],count=0,nth=0,src=null,rect=[0,0,1,1],worker=null,stop=null,found=[],cut=null;
+const canvas=(w,h)=>Object.assign(document.createElement("canvas"),{width:Math.max(1,Math.round(w)),height:Math.max(1,Math.round(h))});
+async function open(file){
+  let im;
+  try{im=await createImageBitmap(file,{imageOrientation:"from-image"})}
+  catch{im=await new Promise((ok,no)=>{const i=new Image(),u=URL.createObjectURL(file);i.onload=()=>{ok(i);setTimeout(()=>URL.revokeObjectURL(u),5000)};i.onerror=()=>{URL.revokeObjectURL(u);no(Error("image"))};i.src=u})}
+  const k=Math.min(1,4200/Math.max(im.width,im.height)),c=canvas(im.width*k,im.height*k),g=c.getContext("2d");
+  g.imageSmoothingQuality="high";g.drawImage(im,0,0,c.width,c.height);im.close?.();return c;
+}
+function rotate(c){const o=canvas(c.height,c.width),g=o.getContext("2d");g.translate(o.width,0);g.rotate(Math.PI/2);g.drawImage(c,0,0);return o}
+// 找出照片裡最亮的一大塊（紙張）當作預設框選範圍
+function paper(c){
+  const k=160/Math.max(c.width,c.height),w=Math.max(8,Math.round(c.width*k)),h=Math.max(8,Math.round(c.height*k)),t=canvas(w,h),g=t.getContext("2d");
+  g.imageSmoothingQuality="high";g.drawImage(c,0,0,w,h);const d=g.getImageData(0,0,w,h).data,l=[],hist=Array(256).fill(0);
+  for(let i=0;i<w*h;i++){const v=Math.round(d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11);l.push(v);hist[v]++}
+  let all=l.reduce((a,b)=>a+b,0),nb=0,sb=0,best=-1,cut=0;
+  for(let v=0;v<256;v++){nb+=hist[v];sb+=v*hist[v];const nf=w*h-nb;if(!nb||!nf)continue;const q=nb*nf*((sb/nb-(all-sb)/nf)**2);if(q>best){best=q;cut=v}}
+  const col=Array(w).fill(0),row=Array(h).fill(0);l.forEach((v,i)=>{if(v>cut){col[i%w]++;row[Math.floor(i/w)]++}});
+  const span=a=>{const m=Math.max(...a)*.45;let s=0,e=a.length-1;while(s<e&&a[s]<m)s++;while(e>s&&a[e]<m)e--;return[s/a.length,(e+1)/a.length]};
+  const[x0,x1]=span(col),[y0,y1]=span(row),p=.02,area=(x1-x0)*(y1-y0);
+  return area<.12?[0,0,1,1]:[Math.max(0,x0-p),Math.max(0,y0-p),Math.min(1,x1+p),Math.min(1,y1+p)];
+}
+// 轉灰階、淡化彩色筆跡、拉平陰影
+function prep(c,b,width){
+  const sx=b[0]*c.width,sy=b[1]*c.height,sw=(b[2]-b[0])*c.width,sh=(b[3]-b[1])*c.height;
+  const k=Math.min(width/sw,2.5,Math.sqrt(9e6/(sw*sh))),o=canvas(sw*k,sh*k),g=o.getContext("2d",{willReadFrequently:true}),w=o.width,h=o.height;
+  g.imageSmoothingQuality="high";g.drawImage(c,sx,sy,sw,sh,0,0,w,h);
+  const im=g.getImageData(0,0,w,h),d=im.data,Y=new Uint8Array(w*h),B=16,bw=Math.ceil(w/B)+1,bh=Math.ceil(h/B)+1;let m=new Float32Array(bw*bh);
+  for(let i=0,j=0;i<Y.length;i++,j+=4){
+    const r=d[j],e=d[j+1],u=d[j+2],mx=r>e?(r>u?r:u):(e>u?e:u),mn=r<e?(r<u?r:u):(e<u?e:u),v=r*.3+e*.59+u*.11,s=Math.min(1,Math.max(0,(mx-mn-40)/50));
+    Y[i]=v+(mx-v)*s;const q=((i/w|0)/B|0)*bw+((i%w)/B|0);if(Y[i]>m[q])m[q]=Y[i];
+  }
+  const pass=(f,r)=>{const n=new Float32Array(m.length);for(let y=0;y<bh;y++)for(let x=0;x<bw;x++){let a=0,s=0,c=0;for(let v=-r;v<=r;v++)for(let z=-r;z<=r;z++){const X=x+z,Z=y+v;if(X<0||Z<0||X>=bw||Z>=bh)continue;const t=m[Z*bw+X];if(!t)continue;a=Math.max(a,t);s+=t;c++}n[y*bw+x]=f?a:c?s/c:0}m=n};
+  pass(1,1);pass(0,2);pass(0,1);
+  const top=[...m].sort((a,b)=>b-a)[Math.floor(m.length*.2)]||255,min=top*.5;
+  for(let y=0;y<h;y++){const v=y/B-.5,y0=Math.max(0,Math.floor(v)),y1=Math.min(bh-1,y0+1),fy=Math.max(0,v-y0);
+    for(let x=0;x<w;x++){const z=x/B-.5,x0=Math.max(0,Math.floor(z)),x1=Math.min(bw-1,x0+1),fx=Math.max(0,z-x0);
+      const g1=(m[y0*bw+x0]*(1-fx)+m[y0*bw+x1]*fx)*(1-fy)+(m[y1*bw+x0]*(1-fx)+m[y1*bw+x1]*fx)*fy,i=y*w+x,q=Math.min(255,Y[i]*255/Math.max(min,g1));
+      d[i*4]=d[i*4+1]=d[i*4+2]=q;d[i*4+3]=255}}
+  g.putImageData(im,0,0);return o;
+}
+
+// 估計文字行的傾斜角度並轉正
+function straighten(c){
+  const t=prep(c,[0,0,1,1],420),w=t.width,h=t.height,d=t.getContext("2d").getImageData(0,0,w,h).data,pts=[];
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(d[(y*w+x)*4]<165)pts.push(x-w/2,y);
+  const score=a=>{const k=Math.tan(a*Math.PI/180),b=new Float32Array(h+w);for(let i=0;i<pts.length;i+=2)b[Math.round(pts[i+1]-pts[i]*k+w/2)]++;let s=0;for(let i=1;i<b.length;i++)s+=(b[i]-b[i-1])**2;return s};
+  let best=0,top=score(0);
+  for(let a=-9;a<=9;a+=.5){const s=score(a);if(s>top){top=s;best=a}}
+  for(let a=best-.4,e=best+.41;a<e;a+=.1){const s=score(a);if(s>top){top=s;best=a}}
+  if(Math.abs(best)<.25)return c;
+  const o=canvas(c.width,c.height),g=o.getContext("2d");g.fillStyle="#888";g.fillRect(0,0,o.width,o.height);
+  g.imageSmoothingQuality="high";g.translate(o.width/2,o.height/2);g.rotate(-best*Math.PI/180);g.drawImage(c,-o.width/2,-o.height/2);return o;
+}
+function clip(c,b){const o=canvas((b[2]-b[0])*c.width,(b[3]-b[1])*c.height);o.getContext("2d").drawImage(c,-b[0]*c.width,-b[1]*c.height);return o}
+
+/* ---------- 辨識 ---------- */
+const script=u=>new Promise((ok,no)=>{const s=el("script",{src:u,onload:ok,onerror:()=>{s.remove();no(Error("network"))}});document.head.append(s)});
+function progress(t,v){$("bt").textContent=t;if(v===undefined)$("bp").removeAttribute("value");else $("bp").value=v}
+let phase=0;
+async function engine(){
+  if(!window.Tesseract)await script(CDN);
+  if(worker)return worker;
+  // 下載失敗或 45 秒沒有任何進展就放棄，不要一直卡在載入畫面
+  let fail,idle;const beat=()=>{clearTimeout(idle);idle=setTimeout(()=>fail(Error("network")),45000)};
+  const broken=new Promise((_,no)=>fail=no);broken.catch(()=>{});beat();
+  const making=Tesseract.createWorker("chi_tra",1,{errorHandler:e=>fail(Error("network "+e)),logger:m=>{if(!worker)beat();if(m.status==="recognizing text")progress("正在讀取品項和金額…",(phase+m.progress)/2)}});
+  making.catch(()=>{});
+  let w;try{w=await Promise.race([making,broken])}catch(e){making.then(x=>x.terminate(),()=>{});throw e}finally{clearTimeout(idle)}
+  await w.setParameters({tessedit_pageseg_mode:"6"});
+  return worker=w;
+}
+function drop(){const w=worker;worker=null;try{w?.terminate()}catch{}}
+async function read(c){
+  const w=await engine(),out=[];
+  for(const[i,width]of[1040,830].entries()){
+    phase=i;const im=prep(c,[0,0,1,1],width),r=await w.recognize(im,{},{blocks:true,text:false});
+    const lines=(r.data.blocks||[]).flatMap(x=>x.paragraphs).flatMap(x=>x.lines).map(l=>({c:l.confidence,y0:l.bbox.y0/im.height,y1:l.bbox.y1/im.height,w:l.words.filter(x=>x.text.trim()).map(x=>({s:x.text.trim(),x0:x.bbox.x0/im.width,x1:x.bbox.x1/im.width}))})).filter(l=>l.w.length).sort((x,y)=>x.y0-y.y0);
+    out.push(parse(lines));
+  }
+  return out[1].rows.length>out[0].rows.length?merge(out[1],out[0]):merge(out[0],out[1]);
+}
+
+/* ---------- 拍照流程：框選 → 辨識 → 核對 ---------- */
+function step(n){
+  for(const x of["crop","busy","list"])$("m"+x).hidden=x!==n;
+  $("rot").hidden=n!=="crop";$("again").hidden=n!=="list";$("sgo").hidden=n==="busy";
+  const no=count>1?"（第 "+nth+" 張，共 "+count+" 張）":"";
+  $("dst").textContent={crop:"框出收據",busy:"辨識中",list:"核對辨識結果"}[n]+no;
+  $("dsp").textContent={crop:"拖曳黃框的邊或角，框住品項和金額。",busy:"照片留在你的裝置上，不會上傳。",list:"上面是收據原圖，和下面的文字對一下，有錯直接改。"}[n];
+  if(n==="crop")$("sgo").textContent="開始辨識";
+}
+function fit(){
+  if(!src||$("mcrop").hidden)return;
+  const m=$("mcrop"),k=Math.min((m.clientWidth-36)/src.width,(m.clientHeight-36)/src.height),s=$("stage");
+  s.style.width=src.width*k+"px";s.style.height=src.height*k+"px";
+}
+function box(){const b=$("box").style;b.left=rect[0]*100+"%";b.top=rect[1]*100+"%";b.width=(rect[2]-rect[0])*100+"%";b.height=(rect[3]-rect[1])*100+"%"}
+function show(){
+  const v=$("cv"),k=Math.min(1,1600/Math.max(src.width,src.height));v.width=src.width*k;v.height=src.height*k;
+  const g=v.getContext("2d");g.imageSmoothingQuality="high";g.drawImage(src,0,0,v.width,v.height);step("crop");fit();box();
+}
+new ResizeObserver(fit).observe($("mcrop"));
+async function next(){
+  const f=queue.shift();
+  if(!f){src=cut=null;found=[];$("found").replaceChildren();if($("ds").open)$("ds").close();drop();return}
+  nth++;
+  try{src=await open(f)}catch{say("這張照片打不開，請改用 JPG 或 PNG");return next()}
+  rect=paper(src);if(!$("ds").open)$("ds").showModal();show();
+}
+function take(input){input.onchange=()=>{const a=[...input.files];input.value="";if(!a.length)return;queue=a;count=a.length;nth=0;next()}}
+take($("fcam"));take($("fpic"));
+$("shoot").onclick=()=>$("fcam").click();
+$("album").onclick=()=>$("fpic").click();
+{
+  let d=null;const s=$("stage");
+  s.onpointerdown=e=>{
+    const r=s.getBoundingClientRect(),x=(e.clientX-r.left)/r.width,y=(e.clientY-r.top)/r.height,tx=34/r.width,ty=34/r.height,near=(v,i,t)=>Math.abs(v-rect[i])<t;
+    const inx=x>rect[0]-tx&&x<rect[2]+tx,iny=y>rect[1]-ty&&y<rect[3]+ty,on=[iny&&near(x,0,tx)&&Math.abs(x-rect[0])<=Math.abs(x-rect[2]),inx&&near(y,1,ty)&&Math.abs(y-rect[1])<=Math.abs(y-rect[3]),iny&&near(x,2,tx)&&Math.abs(x-rect[2])<Math.abs(x-rect[0]),inx&&near(y,3,ty)&&Math.abs(y-rect[3])<Math.abs(y-rect[1])];
+    d={x,y,r:[...rect],on:on.some(Boolean)?on:inx&&iny?null:[0,0,0,0]};s.setPointerCapture(e.pointerId);e.preventDefault();
+  };
+  s.onpointermove=e=>{
+    if(!d)return;const r=s.getBoundingClientRect(),dx=(e.clientX-r.left)/r.width-d.x,dy=(e.clientY-r.top)/r.height-d.y,o=d.r;
+    if(d.on){const m=.06;rect=[d.on[0]?Math.min(Math.max(0,o[0]+dx),o[2]-m):o[0],d.on[1]?Math.min(Math.max(0,o[1]+dy),o[3]-m):o[1],d.on[2]?Math.max(Math.min(1,o[2]+dx),o[0]+m):o[2],d.on[3]?Math.max(Math.min(1,o[3]+dy),o[1]+m):o[3]]}
+    else{const X=Math.min(Math.max(dx,-o[0]),1-o[2]),Y=Math.min(Math.max(dy,-o[1]),1-o[3]);rect=[o[0]+X,o[1]+Y,o[2]+X,o[3]+Y]}
+    box();
+  };
+  s.onpointerup=s.onpointercancel=()=>d=null;
+}
+$("rot").onclick=()=>{src=rotate(src);rect=paper(src);show()};
+$("again").onclick=show;
+const cancel=()=>{if(stop){stop();return}queue=[];next()};
+$("sx").onclick=cancel;
+$("ds").oncancel=e=>{e.preventDefault();cancel()};
+$("sgo").onclick=async()=>{
+  if(!$("mlist").hidden)return accept();
+  step("busy");progress(worker?"準備中…":"準備辨識工具，第一次使用要下載約 6 MB…");
+  try{
+    const res=await Promise.race([wait(30).then(()=>read(cut=straighten(clip(src,rect)))),new Promise((_,no)=>stop=()=>no(Error("cancel")))]);
+    stop=null;review(res);
+  }catch(e){
+    stop=null;drop();show();
+    if(e?.message!=="cancel")say(navigator.onLine===false||e?.message==="network"||/fetch|network|load/i.test(String(e?.message||e))?"下載辨識工具失敗，請確認網路後再試":"辨識失敗，請重新框選或換一張照片");
+  }
+};
+// 分段拍長收據時，兩張照片重疊的品項先取消勾選
+function overlap(a){
+  const t=S.items,same=(x,y)=>x.p===y.p&&(x.k&&y.k?x.k===y.k:x.n===y.n);
+  for(let n=Math.min(a.length,t.length);n>1;n--)if(t.slice(-n).every((x,i)=>same(x,a[i])))return n;
+  return 0;
+}
+function review(res){
+  step("list");$("mlist").scrollTop=0;
+  const dup=overlap(res.items),sw=cut.width,sh=cut.height;
+  found=res.items.map((i,x)=>{
+    const pad=.004,y0=Math.max(0,i.y0-pad),y1=Math.min(1,i.y1+pad),W=Math.min(900,sw),k=W/sw,c=canvas(W,(y1-y0)*sh*k),g=c.getContext("2d");
+    g.imageSmoothingQuality="high";g.drawImage(cut,0,y0*sh,sw,(y1-y0)*sh,0,0,c.width,c.height);
+    const on=el("input",{type:"checkbox",checked:x>=dup,id:"rc"+x}),n=el("input",{type:"text",value:i.n||"品項 "+(x+1),id:"rn"+x,maxLength:60,autocomplete:"off"}),p=el("input",{type:"text",value:String(i.p),id:"rp"+x,className:"p",inputMode:"text",autocomplete:"off"});
+    on.setAttribute("aria-label","加入這一項");n.setAttribute("aria-label","品名");p.setAttribute("aria-label","金額");
+    const note=x<dup?["可能和前一張照片重複，先不加入",1]:!i.sure?["金額不太確定，請對照上面的原圖",1]:i.s?[i.s,0]:null,small=note?el("small",{className:note[1]?"bad":""},note[0]):null;
+    const d=el("div",{className:"chk"+(note?.[1]?" bad":"")},el("img",{src:c.toDataURL("image/jpeg",.8),alt:"收據原圖第 "+(x+1)+" 項"}),el("div",{className:"r"},on,n,p),...(small?[small]:[]));
+    const f={i,on,n,p,d,small};
+    on.onchange=tally;p.oninput=()=>{d.classList.remove("bad");tally()};return f});
+  $("found").replaceChildren(...found.map(f=>f.d));
+  found.sum=res.sum;tally();
+}
+function tally(){
+  const a=found.filter(f=>f.on.checked),t=a.reduce((x,f)=>x+(toPrice(f.p.value)||0),0),s=found.sum,old=total(S.items),bad=found.filter(f=>f.d.classList.contains("bad")&&f.on.checked).length;
+  $("msg").textContent=!found.length?"沒有讀到品項。請重新框選，讓收據填滿黃框，或換一張更清楚的照片。"
+    :"讀到 "+found.length+" 項，勾選的合計 "+money(t)+"。"+(s?s===t?"和收據總計相符。":old&&s===t+old?"加上先前的品項共 "+money(s)+"，和收據總計相符。":"收據總計是 "+money(s)+(old?"，加上先前的品項共 "+money(t+old)+"，差 ":"，差 ")+money(Math.abs(s-t-old))+"，請檢查。":"照片裡沒有讀到總計，請自己核對一次。")+(bad?"有 "+bad+" 項金額請特別確認。":"");
+  $("sgo").textContent=found.length?"加入 "+a.length+" 項":"跳過這張";
+}
+function accept(){
+  const a=found.filter(f=>f.on.checked);
+  for(const f of a)if(toPrice(f.p.value)===null){f.d.classList.add("bad");f.p.focus();f.d.scrollIntoView({block:"center"});$("msg").textContent="有一項金額是空的，請填好再加入。";return}
+  if(a.length)change(()=>a.forEach((f,x)=>{
+    const n=f.n.value.trim()||"品項 "+(x+1),p=toPrice(f.p.value),k=f.i.k||"";
+    if(k&&n!==f.i.n)S.book[k]=n;
+    S.items.push({id:uid("i"),n,p,s:p===f.i.p?f.i.s:"",w:"",k});
+  }),"已加入 "+a.length+" 項");
+  next();
+}
+
+$("ver").textContent=VERSION;
+load();render();
+}
+</script>
+</body>
+</html>
