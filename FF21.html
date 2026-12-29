@@ -307,6 +307,20 @@ details.day>summary,html.m details.day>summary{padding-right:38px}
 .foods{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0 8px}
 .foods button{font:inherit;font-size:.95rem;min-height:42px;padding:7px 13px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:inherit;cursor:pointer}
 .foods button[aria-pressed="true"]{background:#c0341d;border-color:#c0341d;color:#fff;font-weight:700}
+/* 搜尋列 */
+#findBar{position:fixed;z-index:60;top:0;left:0;right:0;display:flex;align-items:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) calc(8px + env(safe-area-inset-right)) 8px calc(8px + env(safe-area-inset-left));background:#22302f;box-shadow:0 3px 10px rgba(0,0,0,.3)}
+#findBar[hidden]{display:none}
+#findIn{flex:1 1 0;min-width:0;height:44px;padding:0 12px;border:0;border-radius:10px;background:#fff;color:#111;font:inherit;font-size:max(16px,1rem)}
+#findIn::-webkit-search-cancel-button{display:none}
+#findN{flex:none;min-width:2.6em;text-align:center;color:#fff;font-size:15px;font-weight:700;white-space:nowrap}
+#findBar button{flex:none;width:42px;height:44px;padding:0;border:0;border-radius:10px;background:#46605e;color:#fff;font:inherit;font-size:17px;font-weight:700;cursor:pointer}
+#findBar button:disabled{opacity:.4;cursor:default}
+#findBar #findX{background:#a63d2f}
+@media(min-width:901px){#findBar{left:50%;right:auto;width:620px;transform:translateX(-50%);border-radius:0 0 14px 14px}}
+@media print{#findBar{display:none}}
+::highlight(ff-find){background-color:#ffe45c;color:#111}
+::highlight(ff-now){background-color:#ff8a1f;color:#111}
+.findhit{outline:3px solid #ff8a1f;outline-offset:2px;border-radius:6px}
 #jpCard{position:fixed;inset:0;z-index:100;background:#fff;color:#111;display:none;flex-direction:column;padding:20px;overflow:hidden}
 #jpCard.on{display:flex}
 #jpCard p{flex:1 1 0;min-height:0;margin:0;overflow-y:auto;display:grid;align-content:safe center;font-size:clamp(28px,8.6vw,64px);font-weight:700;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
@@ -530,11 +544,17 @@ details.day>summary,html.m details.day>summary{padding-right:38px}
   <p class="note" id="rateNote"></p>
   <div class="tools"><button id="rateReload">🔄 重新讀取</button><button id="rateApply" disabled>套用到費用計算</button></div>
 </details>
-<footer>v1.3.15｜📅 最後修改：<span style="white-space:nowrap">2026年12月30日 00:45</span></footer>
+<footer>v1.3.16｜📅 最後修改：<span style="white-space:nowrap">2026年12月30日 00:53</span></footer>
 </main>
 <div id="jpCard" role="dialog" aria-modal="true" aria-label="日文卡"><p lang="ja"></p><small></small><button type="button">關閉</button></div>
+<div id="findBar" role="search" hidden>
+  <input id="findIn" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="搜尋，例：停車、溫泉" aria-label="搜尋這個網頁">
+  <span id="findN" aria-live="polite"></span>
+  <button type="button" id="findPrev" aria-label="上一個">▲</button><button type="button" id="findNext" aria-label="下一個">▼</button><button type="button" id="findX" aria-label="關閉搜尋">✕</button>
+</div>
 <div class="side">
 <div class="topbar">
+  <button class="pill" id="findBtn" aria-label="搜尋" title="搜尋" aria-expanded="false" aria-controls="findBar">🔍</button>
   <button class="pill" id="fontDown" aria-label="縮小字體" title="縮小字體">小</button>
   <button class="pill" id="fontUp" aria-label="放大字體" title="放大字體">大</button>
   <button class="pill" id="themeBtn" aria-label="切換成深色" title="切換成深色">🌙</button>
@@ -1092,6 +1112,59 @@ document.addEventListener('click',e=>{
     const d=document.createElement('a');d.download=a.dataset.pic;d.href=c.toDataURL('image/jpeg',.9);document.body.appendChild(d);d.click();d.remove();
   }).catch(()=>say('存不了，請長按圖片儲存'));
 });
+
+// 🔍 搜尋：找網頁上的文字，收合起來的區塊也找得到，跳過去時自動展開
+(function(){
+  const el=id=>document.getElementById(id),bar=el('findBar'),inp=el('findIn'),num=el('findN'),btn=el('findBtn'),root=document.querySelector('main');
+  const HL=typeof Highlight==='function'&&window.CSS&&CSS.highlights;
+  const BLOCK='li,p,td,th,summary,h1,h2,h3,label,small,button,.txt,.time,.photo,.leg,.warn,div,section,footer,details';
+  let hits=[],at=-1,opened=[],timer=0,mark=null;
+  // 一個字一個字對齊：全形半形、大小寫、臺和台都當成一樣，空白不算
+  const norm=c=>{const n=c.normalize('NFKC').toLowerCase();return n.length===1?(n==='臺'?'台':n):c};
+  const find=q=>{
+    const key=[...q].join('').split('').map(norm).join('').replace(/\s/g,'');if(!key)return [];
+    let text='',last=null;const pos=[],w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT|NodeFilter.SHOW_ELEMENT,{acceptNode:n=>n.nodeType===1?(n.matches('script,style,svg,[hidden],select')?NodeFilter.FILTER_REJECT:n.tagName==='BR'?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_SKIP):NodeFilter.FILTER_ACCEPT});
+    for(let n;n=w.nextNode();){
+      if(n.nodeType===1){text+='\n';pos.push(null);continue}
+      const b=n.parentElement.closest(BLOCK);if(b!==last){text+='\n';pos.push(null);last=b}
+      const d=n.data;for(let i=0;i<d.length;i++){if(/\s/.test(d[i]))continue;text+=norm(d[i]);pos.push([n,i])}
+    }
+    const out=[];for(let i=text.indexOf(key);i>=0;i=text.indexOf(key,i+key.length)){const a=pos[i],z=pos[i+key.length-1],g=document.createRange();g.setStart(a[0],a[1]);g.setEnd(z[0],z[1]+1);out.push(g)}
+    return out;
+  };
+  const clear=()=>{if(HL){CSS.highlights.delete('ff-find');CSS.highlights.delete('ff-now')}if(mark){mark.classList.remove('findhit');mark=null}};
+  // 要看到這個結果，需要展開哪些區塊
+  const need=g=>{const o=[],n=g.startContainer.parentElement;for(let d=n.closest('details');d;d=d.parentElement.closest('details')){const s=d.querySelector(':scope>summary');if(!(s&&s.contains(n)))o.push(d)}return o};
+  const show=()=>{
+    const none=!hits.length;el('findPrev').disabled=el('findNext').disabled=none;
+    num.textContent=none?(inp.value.trim()?'找不到':''):(at+1)+'/'+hits.length;
+    clear();if(none)return;
+    const g=hits[at],o=need(g);
+    // 上一個結果自動展開的區塊收回去，自己打開的不動
+    opened=opened.filter(d=>{if(o.includes(d))return true;d.open=false;return false});
+    o.forEach(d=>{if(!d.open){d.open=true;opened.push(d)}});
+    if(HL){CSS.highlights.set('ff-find',new Highlight(...hits));const h=new Highlight(g);h.priority=1;CSS.highlights.set('ff-now',h)}
+    else{mark=g.startContainer.parentElement.closest(BLOCK);if(mark)mark.classList.add('findhit')}
+    const go=()=>{const y=g.getBoundingClientRect().top;scrollTo({top:Math.max(0,scrollY+y-bar.offsetHeight-Math.min(90,innerHeight*.15)),behavior:'auto'})};
+    go();requestAnimationFrame(go);
+  };
+  const run=()=>{clearTimeout(timer);hits=find(inp.value);at=hits.length?0:-1;if(!hits.length){opened.forEach(d=>d.open=false);opened=[]}show()};
+  const move=n=>{
+    // 匯率、花費等內容重畫過，就重新找一次
+    if(hits.some(g=>!g.startContainer.isConnected||g.collapsed)){const k=at;hits=find(inp.value);at=Math.min(k,hits.length-1)}
+    if(!hits.length)return show();
+    at=(at+n+hits.length)%hits.length;show();
+  };
+  const open=()=>{bar.hidden=false;btn.setAttribute('aria-expanded','true');inp.focus({preventScroll:true});inp.select();if(inp.value.trim())run();else show()};
+  const close=()=>{clearTimeout(timer);bar.hidden=true;btn.setAttribute('aria-expanded','false');clear();opened=[];hits=[];at=-1;btn.focus({preventScroll:true})};
+  btn.onclick=()=>bar.hidden?open():close();
+  el('findX').onclick=close;el('findNext').onclick=()=>move(1);el('findPrev').onclick=()=>move(-1);
+  inp.addEventListener('input',e=>{if(e.isComposing)return;clearTimeout(timer);timer=setTimeout(run,250)});
+  inp.addEventListener('compositionend',()=>{clearTimeout(timer);timer=setTimeout(run,250)});
+  inp.addEventListener('keydown',e=>{if(e.isComposing||e.keyCode===229)return;
+    if(e.key==='Enter'){e.preventDefault();if(timer&&!hits.length)run();else move(e.shiftKey?-1:1)}});
+  bar.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.isComposing){e.preventDefault();close()}});
+})();
 
 // 頂端／中間／底部
 document.querySelectorAll('.jump button').forEach(b=>b.onclick=()=>{
