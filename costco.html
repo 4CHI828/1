@@ -63,7 +63,7 @@ mark{background:var(--c);color:#17191c;padding:.08em .42em .1em .36em;margin-lef
 
 #bar{position:sticky;bottom:0;z-index:2;background:var(--paper);margin:14px calc(var(--x)*-1) -16px;padding:10px var(--x) calc(12px + env(safe-area-inset-bottom));border-top:2px solid var(--ink)}
 #bar .hd{justify-content:space-between;flex-wrap:nowrap}
-#cnt{line-height:1.35}
+#cnt{line-height:1.35}#cnt.ask{font-weight:700;font-size:calc(19px*var(--fs,1))}
 #tot{flex:none;font-size:calc(26px*var(--fs,1))}
 #who{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(140px*var(--fs,1))),1fr));gap:8px;margin-top:8px;max-height:38dvh;overflow:auto}
 .who{background:var(--c);color:#17191c;border:0;padding:7px 12px 8px;text-align:left;line-height:1.3}
@@ -72,7 +72,8 @@ mark{background:var(--c);color:#17191c;padding:.08em .42em .1em .36em;margin-lef
 .who .num{font-size:calc(18px*var(--fs,1));font-weight:500}
 .who strong{font-size:1.2em;font-weight:700}.who s{text-decoration:none}
 .who.off{background:var(--pick);color:var(--ink)}.who.off .nm{width:fit-content;max-width:100%;background:var(--c);color:#17191c;padding:0 .4em;margin-bottom:1px}
-#plus{border:0;padding:0;text-decoration:underline;text-underline-offset:.25em}
+.lk{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 20px}
+#plus,#skip{border:0;padding:0;text-decoration:underline;text-underline-offset:.25em}
 #bar form{display:flex;gap:8px;margin-top:8px}#bar form button{flex:none}
 
 #hello h2{font-size:calc(clamp(30px,8.6vw,46px)*var(--fs,1));line-height:1.28;font-weight:700;padding-top:8px;text-wrap:balance}
@@ -185,9 +186,9 @@ dialog textarea{width:100%;height:190px;font-size:calc(15px*var(--fs,1));line-he
 <div id="bar" hidden>
 <div class="hd"><span id="cnt" aria-live="polite"></span><span class="num" id="tot"></span></div>
 <div id="who"></div>
-<button type="button" id="plus" hidden>存給新的人</button>
 <form id="add" hidden><label class="sr" for="name">新的人名</label><input type="text" id="name" placeholder="輸入新的人名" autocomplete="off" maxlength="12" aria-describedby="e1"><button class="go">存入</button></form>
 <div class="er" id="e1" aria-live="polite"></div>
+<div class="lk"><button type="button" id="plus" hidden>存給新的人</button><button type="button" id="skip" hidden>不用，我自己選</button></div>
 </div>
 </section>
 <section id="result" hidden aria-labelledby="rh">
@@ -221,7 +222,7 @@ dialog textarea{width:100%;height:190px;font-size:calc(15px*var(--fs,1));line-he
 
 <script>
 {
-const VERSION="1.0.3";
+const VERSION="1.0.4";
 const KEY="receipt-split";
 const CDN="https://cdn.jsdelivr.net/npm/tesseract.js@7.0.0/dist/tesseract.min.js";
 // 商品編號 → 品名。改過的品名會自動記住，下次遇到同一個編號就直接帶入。
@@ -252,7 +253,7 @@ function load(){
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saved=true}catch{saved=false}}
 function change(fn,msg,canUndo=true){
   const old=JSON.stringify({items:S.items,people:S.people});
-  fn();save();render();
+  rest="";fn();save();render();
   say(saved?msg:msg+"（這個瀏覽器無法儲存，關掉後會消失）",canUndo?()=>change(()=>Object.assign(S,JSON.parse(old)),"已復原",false):null);
 }
 function say(msg,undo){
@@ -264,22 +265,30 @@ addEventListener("storage",e=>{if(e.key===KEY){load();render()}});
 /* ---------- 分帳畫面 ---------- */
 const free=()=>S.items.filter(i=>!i.w);
 let naming=false,busy=false;
+let rest=""; // 剛存完的人；有值時會問剩下的品項要不要全部分給別人
+const takeRest=()=>free().forEach(i=>sel.add(i.id));
 function bar(){
-  const f=free(),on=f.filter(i=>sel.has(i.id)),t=total(on),none=!S.people.length;
+  const f=free(),on=f.filter(i=>sel.has(i.id)),none=!S.people.length;
+  if(on.length||!f.length||!S.people.some(p=>p.id===rest))rest="";
+  const others=S.people.filter(p=>p.id!==rest),act=on.length||rest,t=total(rest?f:on);
   $("bar").hidden=$("all").hidden=!f.length;
   $("all").textContent=on.length&&on.length===f.length?"清除勾選":"全選";
-  $("cnt").textContent=on.length?"已勾 "+on.length+(none?" 項，輸入人名存入":" 項，按人名存入"):none?"先勾選品項，再輸入人名":"先勾選品項，再按人名";
-  $("tot").textContent=on.length?money(t):"";
-  if(!on.length)naming=false;
-  $("add").hidden=!on.length||!(none||naming);
-  $("plus").hidden=none||!on.length||naming;
+  $("cnt").textContent=rest?"剩下 "+f.length+" 項都分給"+(others.length===1?" "+others[0].n+" 嗎？":others.length?"誰？":"另一個人嗎？"):on.length?"已勾 "+on.length+(none?" 項，輸入人名存入":" 項，按人名存入"):none?"先勾選品項，再輸入人名":"先勾選品項，再按人名";
+  $("tot").textContent=act?money(t):"";
+  if(!act)naming=false;
+  $("add").hidden=!act||!(none||naming||rest&&!others.length);
+  $("plus").hidden=none||!act||!$("add").hidden;
+  $("plus").textContent=rest?"剩下的給新的人":"存給新的人";
+  $("name").placeholder=rest?"輸入另一個人的名字":"輸入新的人名";
+  $("skip").hidden=!rest;$("cnt").classList.toggle("ask",!!rest);
   $("who").hidden=none;
   // 勾選時，人名按鈕直接預覽存入後的金額
   for(const p of S.people){
     const b=$("w-"+p.id),now=total(S.items.filter(i=>i.w===p.id));if(!b)continue;
-    b.classList.toggle("off",!on.length);
-    b.lastChild.replaceChildren(...(on.length?[el("s",{},money(now))," → ",el("strong",{},money(now+t))]:[el("strong",{},money(now))]));
-    b.setAttribute("aria-label",on.length?"存入 "+p.n+"，從 "+money(now)+" 變成 "+money(now+t):p.n+"，目前 "+money(now));
+    const go=act&&p.id!==rest;
+    b.classList.toggle("off",!go);
+    b.lastChild.replaceChildren(...(go?[el("s",{},money(now))," → ",el("strong",{},money(now+t))]:[el("strong",{},money(now))]));
+    b.setAttribute("aria-label",go?(rest?"剩下的全部存入 ":"存入 ")+p.n+"，從 "+money(now)+" 變成 "+money(now+t):p.n+"，目前 "+money(now));
   }
 }
 const label=i=>[i.n,...(i.s?[el("small",{},i.s)]:[])];
@@ -302,7 +311,7 @@ function render(){
       icon(PEN,"編輯 "+i.n,"n-"+i.id,()=>openItem(i.id)));
     c.onchange=()=>{c.checked?sel.add(i.id):sel.delete(i.id);r.classList.toggle("on",c.checked);bar()};
     return r}));
-  $("who").replaceChildren(...S.people.map(p=>{const b=el("button",{type:"button",className:"who",id:"w-"+p.id,onclick:()=>give(p.id,p.n)},el("span",{className:"nm"},p.n),el("span",{className:"num"}));b.style.setProperty("--c",INK[p.c%INK.length]);return b}));
+  $("who").replaceChildren(...S.people.map(p=>{const b=el("button",{type:"button",className:"who",id:"w-"+p.id,onclick:()=>{if(rest&&p.id!==rest)takeRest();give(p.id,p.n)}},el("span",{className:"nm"},p.n),el("span",{className:"num"}));b.style.setProperty("--c",INK[p.c%INK.length]);return b}));
   const own=S.people.map(p=>({...p,c:INK[p.c%INK.length],a:I.filter(i=>i.w===p.id)})).filter(p=>p.a.length);
   $("result").hidden=!own.length;
   $("rh").textContent=mode==="done"?"每人要付":"已經分好";
@@ -330,13 +339,16 @@ async function give(pid,name,before,ink){
   }
   const a=free().filter(i=>ids.includes(i.id));naming=false;
   if(a.length)change(()=>{before?.();a.forEach(i=>i.w=pid)},"已把 "+a.length+" 項存入 "+name);else render();
+  if(a.length&&free().length){rest=pid;bar()}
 }
+$("skip").onclick=()=>{rest="";bar();$("all").focus({preventScroll:true})};
 $("plus").onclick=()=>{naming=true;bar();$("name").focus()};
 $("add").onsubmit=e=>{
   e.preventDefault();
   const n=$("name").value.trim(),same=S.people.find(p=>p.n===n);
   if(!n){$("e1").textContent="請輸入人名";$("name").focus();return}
   $("name").value="";$("name").blur();
+  if(rest)takeRest();
   if(same)return give(same.id,n);
   const used=new Set(S.people.map(p=>p.c)),id=uid("p");let c=0;while(used.has(c))c++;
   give(id,n,()=>S.people.push({id,n,c}));
