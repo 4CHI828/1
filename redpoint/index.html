@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>撿紅點計分-奇奇828</title>
+<meta name="description" content="撿紅點計分：手機上直接拍照認牌，算輸贏並記錄。照片不會上傳。">
+<style>
+:root{color-scheme:light;--bg:#7d1020;--deep:#5c0915;--ink:#fff;--soft:#f6cdd0;--red:#c8102e;--black:#17171a;--gold:#ffd34d}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+main,.in{max-width:1080px;margin:auto;padding:20px 16px}
+button,input{font:inherit;color:inherit}
+button,.photo{min-height:44px;cursor:pointer;border:0;border-radius:8px}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible,.photo:focus-within{outline:3px solid #fff;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>self.SOLO="1.0.0"</script>
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#7d1020">
+<script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
+</head>
+<body>
+<main>
+<style>
+h1{font-size:34px;line-height:1.05;font-weight:800;margin:0 0 14px}
+.set{display:flex;flex-wrap:wrap;gap:12px 14px;align-items:end}
+.set label,.f{display:block;font-size:14px;color:var(--soft)}
+.set input,#direct{display:block;width:92px;height:44px;border:0;border-radius:8px;background:#fff;color:var(--black);padding:0 10px;font-size:16px;margin-top:3px}
+#ns{display:flex;gap:6px;margin-top:3px}
+#ns button,.act button{background:var(--deep);color:#fff;padding:0 14px;font-size:16px}
+#ns button[aria-pressed=true]{background:#fff;color:var(--red);font-weight:800}
+.res{background:var(--deep);border-radius:14px;padding:16px;margin:18px 0 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.res b{display:block;font-size:clamp(34px,9vw,52px);line-height:1.1;font-weight:800;font-variant-numeric:tabular-nums}
+.res.win b{color:var(--gold)}
+.res p{margin:4px 0 0;color:var(--soft)}
+.photo{background:#fff;color:var(--red);font-weight:800;font-size:18px;padding:14px 18px;display:flex;align-items:center;gap:10px;position:relative}
+.photo svg{width:28px;height:28px;flex:none}
+.photo input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%;font-size:0}
+.ph{display:flex;flex-wrap:wrap;gap:8px}.ph>*{flex:1 1 130px;justify-content:center;white-space:nowrap}
+.photo.alt{background:var(--red);color:#fff}
+#live{grid-column:1/-1}#live video{display:block;width:100%;max-height:60vh;background:#000;border-radius:10px;object-fit:contain}
+#live div{display:flex;gap:8px;margin-top:8px}#live button{background:#fff;color:var(--red);font-weight:800;padding:0 18px;flex:1}#live #stop{background:var(--red);color:#fff;flex:0 1 auto}
+.photo.busy{opacity:.6;pointer-events:none}
+#msg{margin:0 0 14px;min-height:24px}
+#mdl{margin:10px 0}#mdb{background:var(--deep);padding:0 14px;font-weight:500}#mds{margin:4px 0;color:var(--soft);font-size:14px}#mds:empty{display:none}#mdp[hidden]{display:none!important}#mdp{display:block;width:100%;height:12px;margin-top:8px;accent-color:var(--gold)}
+#scan{background:var(--deep);padding:0 14px;font-weight:500}
+#addl{display:flex;align-items:center;gap:10px;min-height:44px;color:var(--soft);cursor:pointer}#addl input{width:22px;height:22px;accent-color:var(--gold);flex:none}
+#again,#abort{background:var(--deep);padding:0 14px;margin:0 0 16px}
+.suit{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.k{background:#fff;color:var(--red);padding:6px 0 0;display:flex;flex-direction:column;align-items:center;overflow:hidden;line-height:1.1;box-shadow:0 2px 0 var(--deep)}
+.k.bk{color:var(--black)}
+.k strong{font-size:21px;font-weight:800}.k i{font-style:normal;font-size:23px;font-family:"Segoe UI Symbol","Noto Sans Symbols 2",serif}
+.k small{font-size:13px;color:#6b5a5c}
+.k span{width:100%;height:22px;margin-top:5px;font-size:13px;line-height:22px;background:#f3e6e7;color:#221a00}
+.k[aria-pressed=true] span{background:var(--gold);font-weight:800}
+.q{outline:3px dashed var(--gold);outline-offset:2px}
+h2{font-size:20px;line-height:1.3;margin:0 0 8px}
+#mine{display:flex;flex-wrap:wrap;gap:8px;background:var(--deep);border-radius:14px;padding:12px;margin-bottom:18px;min-height:64px;align-items:center;color:var(--soft)}
+#mine button{width:52px;height:70px;background:#fff;color:var(--red);line-height:1.1;padding:0;box-shadow:0 2px 0 #35040b}
+#mine .bk{color:var(--black)}#mine b{display:block;font-size:24px}#mine i{font-style:normal;font-size:24px;font-family:"Segoe UI Symbol","Noto Sans Symbols 2",serif}
+.act{margin-bottom:16px;display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.act #save{background:#fff;color:var(--red);font-weight:800}
+@media(max-width:640px){.suit{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}}
+@media(max-width:460px){.res{grid-template-columns:1fr}.photo{justify-content:center}.set input{width:76px}}
+#cfg{background:var(--deep);border-radius:12px;margin-bottom:12px}
+#cfg summary{min-height:48px;padding:12px 14px;cursor:pointer;font-weight:500}
+#cfg .set{padding:4px 14px 16px}
+.od{background:var(--deep);border-radius:12px;margin-bottom:18px}.od summary{min-height:48px;padding:12px 14px;cursor:pointer;font-weight:500}.od p{margin:0;padding:4px 14px 14px}.od p.bad{color:var(--gold);font-weight:800}
+.o{display:grid;grid-template-columns:minmax(0,1fr) 84px 92px;gap:8px;align-items:center;padding:0 14px 8px;font-variant-numeric:tabular-nums}.o input{width:100%;height:44px;border:0;border-radius:8px;background:#fff;color:var(--black);padding:0 10px;font-size:16px;margin:0}.o[hidden]{display:none}
+#ses{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+#ses button,.top button{background:#fff;color:var(--red);padding:0 14px;font-weight:800}
+.wide{display:block;font-size:14px;color:var(--soft);margin:0 0 14px}
+.wide input,dialog input,dialog select,#mon{display:block;width:100%;height:44px;border:0;border-radius:8px;background:#fff;color:var(--black);padding:0 10px;font:inherit;font-size:16px;margin-top:3px}
+.res{margin-top:12px}
+</style>
+<h1>撿紅點計分</h1>
+<details id="cfg"><summary id="cfgs">設定</summary><div class="set">
+<div class="f">幾個人<div id="ns"></div></div>
+<label for="rate">一分幾元<input id="rate" type="number" inputmode="decimal" min="0" step="any"></label>
+<label for="base">基本分<input id="base" type="number" inputmode="decimal" min="0" step="any"></label>
+<label for="ra">紅 A 幾分<input id="ra" type="number" inputmode="numeric" min="0"></label>
+<label for="sa">黑桃 A<input id="sa" type="number" inputmode="numeric" min="0"></label>
+<label for="ca">梅花 A<input id="ca" type="number" inputmode="numeric" min="0"></label>
+</div></details>
+<div id="ses"><span id="sest"></span><button id="sesb"></button></div>
+<div class="res" id="res"><div><b id="big"></b><p id="sub"></p></div>
+<div class="ph"><button class="photo" id="shoot"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v11H3z" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.6"/></svg><span id="ptxt">拍照</span></button><input id="cam" type="file" accept="image/*" capture="environment" hidden>
+<div class="photo alt" id="pbox"><span>選照片</span><input id="photo" type="file" accept="image/*" multiple aria-label="從相簿或檔案選照片"></div></div>
+<div id="live" hidden><video id="vid" playsinline muted></video><div><button id="snap">拍下並認牌</button><button id="stop">關閉相機</button></div></div></div>
+<button id="scan">即時掃描（試用）</button>
+<div id="mdl"><button id="mdb">下載手機認牌模型（45 MB）</button><input id="mdf" type="file" hidden><progress id="mdp" max="44.3" value="0" hidden aria-label="下載進度"></progress><p id="mds" role="status"></p></div>
+<label id="addl" for="addp"><input id="addp" type="checkbox">牌太多分幾張拍（加到現有的牌）</label>
+<p id="msg" role="status"></p>
+<button id="abort" hidden>取消認牌</button>
+<button id="again" hidden>仔細重認這張（較慢）</button>
+<h2 id="mh">我的牌</h2><div id="mine"></div>
+<div class="act"><label class="f" for="direct">或直接填分數<input id="direct" type="number" inputmode="numeric" min="0"></label><button id="save">記下這局</button><button id="clear">清空</button></div>
+<label class="wide" for="note">備註（跟誰打、在哪裡，每局都會帶上）<input id="note" maxlength="60"></label>
+<details id="od" class="od"><summary>其他人的分數（選填，用來核對）</summary><div class="o" id="o0"><input id="o0n" maxlength="10" placeholder="玩家 2" aria-label="玩家 2 名字"><input id="o0p" type="number" inputmode="numeric" min="0" placeholder="得分" aria-label="玩家 2 得分"><span id="o0m"></span></div><div class="o" id="o1"><input id="o1n" maxlength="10" placeholder="玩家 3" aria-label="玩家 3 名字"><input id="o1p" type="number" inputmode="numeric" min="0" placeholder="得分" aria-label="玩家 3 得分"><span id="o1m"></span></div><div class="o" id="o2"><input id="o2n" maxlength="10" placeholder="玩家 4" aria-label="玩家 4 名字"><input id="o2p" type="number" inputmode="numeric" min="0" placeholder="得分" aria-label="玩家 4 得分"><span id="o2m"></span></div><p id="om" role="status"></p></details>
+<h2>點牌新增或取消</h2><div id="cards"></div>
+</main>
+<section>
+<style>
+section{background:var(--deep)}section h2{font-size:24px;line-height:1.2;margin:0}
+.top{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center}.top div{display:flex;flex-wrap:wrap;gap:8px}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 10px;margin:12px 0}
+.sum b{display:block;font-size:clamp(18px,5.4vw,32px);line-height:1.2;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sum span,.note{color:var(--soft);font-size:14px}
+h3{display:flex;justify-content:space-between;align-items:end;gap:10px;font-size:16px;margin:18px 0 0;padding-bottom:6px;border-bottom:2px solid var(--soft)}h3 span:last-child{white-space:nowrap}
+.r{display:grid;grid-template-columns:52px minmax(0,1fr) auto 44px;gap:8px;align-items:center;border-bottom:1px solid #8f3340;min-height:52px;padding:6px 0;font-variant-numeric:tabular-nums}
+.r span{color:var(--soft);font-size:14px;overflow-wrap:anywhere}.r b{font-size:18px}.w{color:var(--gold)}
+.r em{display:block;font-style:normal;color:#fff}
+.r button,#more{background:transparent;text-decoration:underline;font-size:14px;padding:0}
+#undo{background:#fff;color:var(--red);padding:0 14px;margin-top:10px}
+.stat{background:var(--bg)}#mon{width:auto;margin:0}
+#read{min-height:24px;margin:8px 0 0;color:var(--soft)}#line{display:block;width:100%;height:220px;touch-action:pan-y}#line text{fill:var(--soft);font-size:13px}
+.m{display:grid;grid-template-columns:82px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:40px;font-variant-numeric:tabular-nums}
+.m i{display:block;height:14px;border-radius:0 4px 4px 0;background:var(--soft);min-width:2px}.m i.w{background:var(--gold)}.m small{color:var(--soft);font-size:14px}
+dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding:18px 16px;width:min(720px,calc(100% - 20px));max-height:92dvh;overflow:auto}dialog::backdrop{background:#1d0307cc}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:12px 0}.g label{font-size:14px;color:var(--soft)}.g .l{grid-column:1/-1}
+dialog .act button{font-size:16px}#eok{background:#fff!important;color:var(--red)!important;font-weight:800}
+#scv{position:relative;width:fit-content;max-width:100%;margin:8px auto}#scv video{display:block;max-width:100%;max-height:50dvh;border-radius:10px;background:#000}#scv canvas{position:absolute;inset:0;width:100%;height:100%}
+#scm{margin:4px 0;min-height:48px}#scl{display:flex;flex-wrap:wrap;gap:6px;min-height:48px;margin-bottom:10px}#scl button{background:#fff;color:var(--red);font-weight:800;padding:0 10px;font-size:18px}#scl .bk{color:var(--black)}dialog .act .go{background:#fff;color:var(--red);font-weight:800}
+#em{font-size:22px;font-weight:800;margin:4px 0 14px}
+</style>
+<div class="in">
+<div class="top"><h2>我的輸贏紀錄</h2><div><button id="addold">補記一局</button><button id="csv">匯出</button><button id="bak">備份</button><button id="res0">還原</button><input id="resf" type="file" accept=".json,application/json" hidden></div></div>
+<div class="sum" id="sum"></div>
+<button id="undo" hidden></button><p id="msg2" role="status"></p>
+<div id="hist"></div>
+<p class="note" id="sync"></p>
+</div>
+</section>
+<section class="stat"><div class="in">
+<div class="top"><h2>統計</h2><select id="mon" aria-label="統計期間"></select></div>
+<div class="sum" id="st"></div>
+<div id="cw"><h3><span>累計走勢（元）</span></h3><p id="read"></p><svg id="line" role="img" aria-label="累計輸贏走勢圖"></svg></div>
+<div id="ms"></div>
+<p class="note">輸贏＝（得分－基本分）× 一分幾元。基本分留空就用所有計分牌總分 ÷ 人數。2、3、4 人各記一套基本分和 A 分數。改設定不會影響已經記下的局。</p><p class="note" id="ver"></p><p class="note"><a href="LICENSES.txt" style="color:inherit">授權與原始碼</a></p>
+</div></section>
+<dialog id="scd" aria-labelledby="sct"><h2 id="sct">即時掃描（試用）</h2><p id="scm" role="status"></p>
+<div id="scv"><video id="scvid" playsinline muted></video><canvas id="scc"></canvas></div><div id="scl"></div>
+<div class="act"><button id="scok" class="go">用這些牌</button><button id="scre">重新掃描</button><button id="scx">關閉</button></div></dialog>
+<dialog id="dlg" aria-labelledby="et"><h2 id="et"></h2>
+<div class="g"><label class="l" for="e-at">日期和時間<input id="e-at" type="datetime-local"></label>
+<label for="e-n">人數<select id="e-n"><option value="2">2 人</option><option value="3">3 人</option><option value="4">4 人</option></select></label>
+<label for="e-rate">一分幾元<input id="e-rate" type="number" inputmode="decimal" min="0" step="any"></label>
+<label for="e-base">基本分<input id="e-base" type="number" inputmode="decimal" min="0" step="any"></label>
+<label for="e-pts">得分<input id="e-pts" type="number" inputmode="numeric" min="0"></label>
+<label class="l" for="e-ses">場次<select id="e-ses"></select></label>
+<label class="l" for="e-note">備註<input id="e-note" maxlength="60"></label></div>
+<details id="xd" class="od"><summary>其他人的分數（選填）</summary><div class="o" id="x0"><input id="x0n" maxlength="10" placeholder="玩家 2" aria-label="玩家 2 名字"><input id="x0p" type="number" inputmode="numeric" min="0" placeholder="得分" aria-label="玩家 2 得分"><span id="x0m"></span></div><div class="o" id="x1"><input id="x1n" maxlength="10" placeholder="玩家 3" aria-label="玩家 3 名字"><input id="x1p" type="number" inputmode="numeric" min="0" placeholder="得分" aria-label="玩家 3 得分"><span id="x1m"></span></div><div class="o" id="x2"><input id="x2n" maxlength="10" placeholder="玩家 4" aria-label="玩家 4 名字"><input id="x2p" type="number" inputmode="numeric" min="0" placeholder="得分" aria-label="玩家 4 得分"><span id="x2m"></span></div><p id="xm"></p></details>
+<p id="em"></p><div id="ecards"></div>
+<div class="act"><button id="eok">儲存</button><button id="ecancel">取消</button><button id="edel">刪除這局</button></div></dialog>
+<script>
+{
+// SOLO：獨立網頁版和 App（不靠 Claude）；APP：Android App
+const SOLO=!!self.SOLO,APP=!!self.Native,PICKM=self.MODEL_SHA||''; // PICKM：公開網站不附模型，由使用者自己選檔
+const $=i=>document.getElementById(i),KEY='redpoint-me-v2',SU={H:'♥',D:'♦',S:'♠',C:'♣'},SN={H:'紅心',D:'方塊',S:'黑桃',C:'梅花'},RK=['','A',2,3,4,5,6,7,8,9,10,'J','Q','K'],F=['rate','ra','sa','ca'];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+let S={v:2,set:{n:4,rate:1,base:'',ra:20,sa:30,ca:40,by:{},note:''},own:[],unsure:[],direct:'',E:null,oth:['','','']},D={games:[],sessions:[]},pend=[],gone=null,db=null,busy=false,msg='',touched=false,dirty=false,synced=false,lim=60,ctl=null;
+const all=['H','D'].flatMap(s=>RK.slice(1).map((_,i)=>s+(i+1))).concat('S1','C1');
+const val=(k,c=S.set)=>{const r=+k.slice(1);return k==='S1'?+c.sa:k==='C1'?+c.ca:r===1?+c.ra:r>8?10:r};
+const deck=(c=S.set)=>all.filter(k=>!'SC'.includes(k[0])||val(k,c)>0);
+const auto=c=>deck(c).reduce((a,k)=>a+val(k,c),0)/c.n,baseOf=c=>c.base===''?auto(c):+c.base,pay=(p,c)=>Math.round((p-baseOf(c))*c.rate*100)/100;
+const preset=n=>({base:'',ra:20,sa:n>2?30:0,ca:n>3?40:0,...(S.set.by?.[n]||{})});
+const f=x=>(Math.round(x*100)/100).toLocaleString('zh-TW'),wl=x=>x>0?'贏 '+f(x):x<0?'輸 '+f(-x):'平手 0',cls=x=>x>0?'w':'',total=a=>Math.round(a.reduce((s,r)=>s+r.money,0)*100)/100;
+const calc=()=>{const has=S.direct!==''||S.own.length>0,d=deck(),pts=S.direct!==''?+S.direct:d.reduce((a,k)=>a+(S.own.includes(k)?val(k):0),0);return{d,auto:auto(S.set),base:baseOf(S.set),has,pts,money:pay(pts,S.set)}};
+// 所有人的得分加起來，應等於整副計分牌的總分
+function oths(q,c,mine,has,P,N){
+  const n=c.n-1,sum=Math.round(auto(c)*c.n),g=[...Array(n).keys()],blank=g.filter(i=>P[i]===''),t=g.reduce((a,i)=>a+(+P[i]||0),0)+mine,m=$(q+'m'),nm=i=>N[i]||'玩家 '+(i+2);
+  for(let i=0;i<3;i++){$(q+i).hidden=i>=n;$(q+i+'m').textContent=P[i]===''?'':wl(pay(+P[i],c))}
+  let x=`整副牌共 ${f(sum)} 分。`,bad=false;
+  if(blank.length===n)x+='填了其他人的分數，就能核對有沒有算錯。';
+  else if(!has)x+='先拍照或填你自己的分數，再核對。';
+  else if(t>sum){x+=`目前加起來 ${f(t)} 分，多了 ${f(t-sum)} 分，有人算錯或認錯牌。`;bad=true}
+  else if(blank.length===1)x+=`照這樣算，${nm(blank[0])}應該是 ${f(sum-t)} 分。`;
+  else if(blank.length)x+=`還差 ${f(sum-t)} 分，是沒填的人加起來的分數。`;
+  else if(t===sum)x+='剛好對上，沒有算錯。';
+  else{x+=`目前加起來 ${f(t)} 分，少了 ${f(sum-t)} 分，有人漏算或漏認牌。`;bad=true}
+  m.textContent=x;m.className=bad?'bad':'';
+}
+const packO=(P,N,n)=>P.slice(0,n-1).some(x=>x!=='')?P.slice(0,n-1).map((p,i)=>({name:N[i]||'玩家 '+(i+2),pts:p===''?null:+p})):[];
+const two=x=>String(x).padStart(2,'0'),day=t=>{const d=new Date(t);return`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）`},hm=t=>{const d=new Date(t);return two(d.getHours())+':'+two(d.getMinutes())},ym=t=>{const d=new Date(t);return d.getFullYear()+'/'+two(d.getMonth()+1)},loc=t=>{const d=new Date(t);return`${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}T${hm(t)}`};
+const uid=t=>t+'-'+Math.random().toString(36).slice(2,7),face=k=>SU[k[0]]+'\uFE0E'+RK[k.slice(1)];
+const store=()=>{const j=JSON.stringify({set:S.set,D,pend,dirty});let ok=true;try{localStorage.setItem(KEY,j)}catch{ok=false}if(APP)ok=Native.put(j)||ok;if(SOLO&&!ok)$('sync').textContent='存檔失敗，手機空間可能不足，請先備份。'};
+const draft=()=>{try{sessionStorage.setItem(KEY+'-draft',JSON.stringify({v:2,own:S.own,unsure:S.unsure,direct:S.direct,oth:S.oth}))}catch{}};
+const status=()=>{if(SOLO){$('sync').textContent=APP?'紀錄只存在這支手機的 App 裡。移除 App 或換手機前，請先按「備份」。':'紀錄只存在這個瀏覽器裡。清除瀏覽資料或換手機前，請先按「備份」。';return}$('sync').textContent=pend.length||dirty?(db?'有資料還沒同步到帳號，會自動再試。':'紀錄先存在這台裝置。'):synced?'紀錄已存到你的帳號。':''};
+const active=()=>D.sessions.filter(s=>!s.end).sort((a,b)=>b.start-a.start)[0];
+
+const chain={};
+const push=p=>chain[p]=(chain[p]||Promise.resolve()).then(async()=>{
+  if(!db||!pend.includes(p))return;
+  const[c,i]=p.split('/'),get=()=>D[c].find(x=>x.id===i),o=get();
+  try{await(o?db.doc(p).set(o):db.doc(p).delete());if(get()===o){pend=pend.filter(x=>x!==p);synced=true;store()}}catch{}
+  status();
+});
+const flush=()=>{pend.slice().forEach(push);if(dirty)pushSet()};
+addEventListener('online',flush);document.addEventListener('visibilitychange',()=>{if(!document.hidden){hist();flush()}});
+function put(c,id,o,quiet){D[c]=D[c].filter(x=>x.id!==id);if(o)D[c].push(o);const p=c+'/'+id;if(!SOLO&&!pend.includes(p))pend.push(p);if(quiet)return;store();hist();push(p)}
+
+const grid=(c,own,un,at)=>['H','D','SC'].map(g=>deck(c).filter(k=>g.includes(k[0]))).filter(a=>a.length).map(a=>`<div class="suit">${a.map(k=>{const on=own.includes(k),s=k[0],r=RK[k.slice(1)];return`<button id="${at}${k}" data-${at}="${k}" aria-pressed="${on}" class="k${'SC'.includes(s)?' bk':''}${un.includes(k)?' q':''}" aria-label="${SN[s]} ${r}，${val(k,c)} 分"><strong>${r}</strong><i>${SU[s]}&#xFE0E;</i><small>${val(k,c)}分</small><span>${on?'我的':''}</span></button>`}).join('')}</div>`).join('');
+function draw(){
+  const c=calc();
+  $('ns').innerHTML=[2,3,4].map(n=>`<button id="n${n}" data-n="${n}" aria-pressed="${S.set.n===n}">${n} 人</button>`).join('');
+  $('base').placeholder=f(c.auto);
+  $('cfgs').textContent=`設定：${S.set.n} 人，一分 ${f(S.set.rate)} 元，基本分 ${f(c.base)}`;
+  $('res').className='res'+(c.has&&c.money>0?' win':'');
+  $('big').textContent=c.has?wl(c.money)+' 元':'這局還沒記';
+  $('sub').textContent=c.has?`得分 ${f(c.pts)}，基本分 ${f(c.base)}，${c.pts>=c.base?'多':'少'} ${f(Math.abs(c.pts-c.base))} 分。${c.money<0?'要付 '+f(-c.money)+' 元':c.money>0?'可收 '+f(c.money)+' 元':''}`:`拍下吃到的牌，或在下面點牌。基本分 ${f(c.base)} 分。`;
+  if(!+S.set.rate)$('sub').textContent+=' 「一分幾元」目前是 0，請到設定填。';
+  $('msg').textContent=msg;$('again').hidden=!last||busy;$('ptxt').textContent=busy?'認牌中…':S.own.length?($('addp').checked?'加拍一張':'重新拍照'):'拍照';$('pbox').classList.toggle('busy',busy);$('shoot').disabled=$('snap').disabled=$('scan').disabled=busy;
+  $('cards').innerHTML=grid(S.set,S.own,S.unsure,'k');
+  const my=c.d.filter(k=>S.own.includes(k));
+  $('mh').textContent=my.length?`我的牌：${my.length} 張，${f(my.reduce((a,k)=>a+val(k),0))} 分`:'我的牌';
+  $('mine').innerHTML=my.length?my.map(k=>`<button data-k="${k}" class="${'SC'.includes(k[0])?'bk':''}${S.unsure.includes(k)?' q':''}" aria-label="移除 ${SN[k[0]]} ${RK[k.slice(1)]}"><b>${RK[k.slice(1)]}</b><i>${SU[k[0]]}&#xFE0E;</i></button>`).join(''):'還沒有牌，拍照或在下面點牌就會出現在這裡。';
+  oths('o',S.set,c.pts,c.has,S.oth,S.set.opp||[]);$('save').disabled=!c.has||busy;$('clear').disabled=!c.has||busy;$('abort').hidden=!busy||SOLO;$('abort').textContent=loc0?'不等核對，直接用這些牌':'取消認牌';if(!busy)draft();
+}
+const sesName=s=>`${day(s.start)} ${hm(s.start)} 開始`;
+function hist(){
+  const R=D.games.sort((a,b)=>b.at-a.at),t=day(Date.now()),td=total(R.filter(r=>day(r.at)===t)),tt=total(R),a=active();
+  if(a){const g=R.filter(r=>r.ses===a.id);$('sest').textContent=`這一場 ${hm(a.start)} 開始，${g.length} 局，${wl(total(g))} 元${Date.now()-a.start>18*36e5?`。這場從 ${day(a.start)} 開始，忘了結束嗎？`:''}`;$('sesb').textContent='結束這場'}
+  else{$('sest').textContent='還沒開始一場';$('sesb').textContent='開始一場'}
+  $('undo').hidden=!gone;$('undo').textContent=gone?.label||'';
+  $('sum').innerHTML=[['今天',wl(td)+' 元',td],['累計',wl(tt)+' 元',tt],['局數',`${R.length} 局`,0]].map(([a,b,x])=>`<div><span>${a}</span><b class="${cls(x)}">${b}</b></div>`).join('');
+  const m=new Map();R.forEach(r=>{const k=r.ses||day(r.at);m.set(k,[...(m.get(k)||[]),r])});
+  let seen=0,h='';
+  for(const[k,g]of m){
+    if(seen>=lim)break;seen+=g.length;
+    const inS=!!g[0].ses,s=D.sessions.find(x=>x.id===k),st=s?s.start:Math.min(...g.map(r=>r.at));
+    h+=`<h3><span>${inS?`${sesName({start:st})}的場，${g.length} 局`:day(g[0].at)}</span><span class="${cls(total(g))}">${wl(total(g))} 元</span></h3>`+g.map(r=>`<div class="r"><b>${hm(r.at)}</b><span>${f(r.pts)} 分，基本分 ${f(r.base)}，${+r.n} 人，一分 ${f(r.rate)} 元${r.cards?.length?`<em>${r.cards.filter(k=>all.includes(k)).map(face).join(' ')}</em>`:''}${r.oth?.length?`<br>${r.oth.map(o=>esc(o.name)+' '+(o.pts==null?'未填':f(o.pts)+' 分')).join('，')}`:''}${r.note?`<br>${esc(r.note)}`:''}</span><b class="${cls(r.money)}">${wl(r.money)}</b><button data-ed="${esc(r.id)}" aria-label="修改 ${hm(r.at)} 這局">修改</button></div>`).join('');
+  }
+  $('hist').innerHTML=R.length?h+(seen<R.length?'<button id="more">顯示更早的紀錄</button>':''):'<p>還沒有紀錄。算好後按「記下這局」，日期和時間會自動記下來。</p>';
+  $('csv').disabled=!R.length;status();stats();
+}
+let pts=[];
+function stats(){
+  const R=D.games,ms=[...new Set(R.map(r=>ym(r.at)))].sort().reverse(),cur=$('mon').value||'all';
+  $('mon').innerHTML='<option value="all">全部</option>'+ms.map(m=>`<option>${m}</option>`).join('');$('mon').value=ms.includes(cur)?cur:'all';
+  const g=R.filter(r=>$('mon').value==='all'||ym(r.at)===$('mon').value).sort((a,b)=>a.at-b.at),win=g.filter(r=>r.money>0).length,o=g.map(r=>r.money),rate=a=>a.length?Math.round(a.filter(r=>r.money>0).length/a.length*100)+'%':'–';
+  const mx=Math.max(...o),mn=Math.min(...o),av=g.length?total(g)/g.length:0;
+  $('st').innerHTML=(g.length?[['輸贏',wl(total(g))+' 元',total(g)],['勝率',rate(g),0],['贏的局',`${win} / ${g.length}`,0],['最好的一局',wl(mx),mx],['最差的一局',wl(mn),mn],['平均每局',wl(av),av]]:[['輸贏','–',0],['勝率','–',0],['贏的局','–',0]]).map(([a,b,x])=>`<div><span>${a}</span><b class="${cls(x)}">${b}</b></div>`).join('');
+  let s=0;pts=[{y:0},...g.map(r=>({y:s=Math.round((s+r.money)*100)/100,r}))];line();
+  const M=ms.map(m=>{const a=R.filter(r=>ym(r.at)===m);return{m,a,t:total(a)}}),top=Math.max(1,...M.map(x=>Math.abs(x.t)));
+  $('ms').innerHTML=M.length?'<h3><span>每月輸贏</span></h3>'+M.map(x=>`<div class="m"><span>${x.m}</span><i class="${cls(x.t)}" style="width:${Math.abs(x.t)/top*100}%"></i><span><b class="${cls(x.t)}">${wl(x.t)}</b> <small>${x.a.length} 局，勝率 ${rate(x.a)}</small></span></div>`).join(''):'';
+}
+let geo=null;
+function line(){
+  const el=$('line'),W=el.clientWidth;$('cw').hidden=pts.length<3;geo=null;if(pts.length<3||!W)return;
+  const H=220,lo=Math.min(0,...pts.map(p=>p.y)),hi=Math.max(0,...pts.map(p=>p.y)),sp=hi-lo||1,raw=sp/4,p10=10**Math.floor(Math.log10(raw)),st=[1,2,5,10].map(k=>k*p10).find(k=>k>=raw),a=Math.floor(lo/st)*st,b=Math.ceil(hi/st)*st;
+  const T=[];for(let v=a;v<=b+st/2;v+=st)T.push(v);
+  const L=12+8*Math.max(...T.map(v=>f(v).length)),x=i=>L+(W-L-10)*i/(pts.length-1),y=v=>12+(H-40)*(b-v)/(b-a||1);geo={x,y,L,W};
+  el.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  el.innerHTML=T.map(v=>`<path d="M${L} ${y(v)}H${W-10}" stroke="${Math.abs(v)<1e-9?'#f6cdd0':'#a3404f'}"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end">${f(v)}</text>`).join('')+`<path d="${pts.map((p,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(p.y).toFixed(1)).join('')}" fill="none" stroke="#ffd34d" stroke-width="2" stroke-linejoin="round"/><text x="${L}" y="${H-6}">開始</text><text x="${W-10}" y="${H-6}" text-anchor="end">第 ${pts.length-1} 局</text><path id="cx" stroke="#fff" opacity=".6"/><circle id="cp" r="5" fill="#ffd34d" stroke="#7d1020" stroke-width="2"/>`;
+  hover(pts.length-1);
+}
+function hover(i){
+  if(!geo)return;const p=pts[i],X=geo.x(i);$('cx').setAttribute('d',`M${X} 12V192`);$('cp').setAttribute('cx',X);$('cp').setAttribute('cy',geo.y(p.y));
+  $('read').textContent=p.r?`第 ${i} 局，${day(p.r.at)} ${hm(p.r.at)}：這局${wl(p.r.money)}，累計${wl(p.y)}`:'開始：0';
+}
+for(const n of['pointermove','pointerdown'])$('line').addEventListener(n,e=>{if(geo)hover(Math.max(0,Math.min(pts.length-1,Math.round((e.clientX-$('line').getBoundingClientRect().left-geo.L)/(geo.W-geo.L-10)*(pts.length-1)))))});
+$('mon').addEventListener('change',stats);
+const ro=new ResizeObserver(line);ro.observe($('cw').parentNode);
+
+const fields=()=>[...F,'base','note'].forEach(i=>$(i).value=S.set[i]??'');
+const ofill=()=>{for(let i=0;i<3;i++){$('o'+i+'n').value=S.set.opp?.[i]||'';$('o'+i+'p').value=S.oth[i]}if(S.oth.some(x=>x!==''))$('od').open=true};
+let setT;
+async function pushSet(){if(!db)return;const j=JSON.stringify(S.set);try{await db.doc('settings/main').set(JSON.parse(j));if(JSON.stringify(S.set)===j){dirty=false;synced=true;store()}}catch{}status()}
+function saveSet(){touched=true;dirty=!SOLO;const{n,base,ra,sa,ca}=S.set;S.set.by={...S.set.by,[n]:{base,ra,sa,ca}};store();clearTimeout(setT);setT=setTimeout(pushSet,600)}
+
+function eform(){const E=S.E;$('e-at').value=E.time;$('e-n').value=E.n;$('e-rate').value=E.rate;$('e-base').value=E.base;$('e-pts').value=E.pts;$('e-note').value=E.note||'';E.P??=['','',''];E.N??=[];for(let i=0;i<3;i++){$('x'+i+'n').value=E.N[i]||'';$('x'+i+'p').value=E.P[i]}$('xd').open=E.P.some(x=>x!=='');
+  $('e-ses').innerHTML='<option value="">不屬於任何一場</option>'+D.sessions.slice().sort((a,b)=>b.start-a.start).map(s=>`<option value="${esc(s.id)}">${sesName(s)}</option>`).join('');$('e-ses').value=E.ses||''}
+function edraw(){const E=S.E;$('et').textContent=E.isNew?'補記一局':'修改這局';$('edel').hidden=!!E.isNew;$('e-base').placeholder=f(auto(E));$('em').textContent=E.pts===''?'點牌或填得分':wl(pay(+E.pts,E))+' 元';$('ecards').innerHTML=grid(E,E.cards,[],'ek');$('eok').disabled=E.pts===''||!E.time;oths('x',E,+E.pts,E.pts!=='',E.P,E.N)}
+function openE(E){S.E=E;eform();edraw();if(!$('dlg').open)$('dlg').showModal()}
+function closeE(){S.E=null;if($('dlg').open)$('dlg').close()}
+$('dlg').addEventListener('close',()=>{S.E=null});
+function saveE(){
+  const E=S.E,o=D.games.find(r=>r.id===E.id),at=o&&E.time===loc(o.at)?o.at:new Date(E.time).getTime();if(!at)return;
+  const r={id:E.id||uid(at),at,pts:+E.pts,base:baseOf(E),rate:E.rate,money:pay(+E.pts,E),n:E.n,ra:E.ra,sa:E.sa,ca:E.ca,cards:E.cards,note:E.note||'',ses:E.ses||'',oth:packO(E.P,E.N,E.n)};
+  gone=o?{c:'games',id:o.id,o,label:'復原修改'}:null;closeE();put('games',r.id,r);$('msg2').textContent=(o?'已修改：':'已補記：')+`${day(at)} ${hm(at)}，${wl(r.money)} 元。`;
+}
+async function csv(){
+  const q=x=>{x=String(x??'');if(/^[=+\-@]/.test(x)&&isNaN(x))x="'"+x;return'"'+x.replace(/"/g,'""')+'"'},sn=i=>{const s=D.sessions.find(x=>x.id===i);return s?sesName(s):''};
+  const rows=[['日期','時間','場次','人數','一分幾元','得分','基本分','輸贏金額','牌','其他人','備註'],...D.games.slice().sort((a,b)=>a.at-b.at).map(r=>[loc(r.at).slice(0,10),hm(r.at),sn(r.ses),r.n,r.rate,r.pts,Math.round(r.base*100)/100,r.money,(r.cards||[]).map(k=>SN[k[0]]+RK[k.slice(1)])  .join(' '),(r.oth||[]).map(o=>o.name+' '+(o.pts??'未填')).join('；'),r.note])];
+  if(await saveFile('撿紅點紀錄.csv','\uFEFF'+rows.map(r=>r.map(q).join(',')).join('\r\n'),'text/csv'))$('msg2').textContent=`已匯出 ${rows.length-1} 局，可以用 Excel 打開。`;
+}
+async function saveFile(name,data,type){
+  const m=$('msg2');
+  if(APP){m.textContent='請選擇要存在哪裡。';Native.save(name,data,type);return false}
+  if(SOLO){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),6e4);return true}
+  try{const d=await window.claude?.use?.('downloads');if(!d){m.textContent='這裡不能下載檔案，請用瀏覽器開這頁再試。';return false}await d.save({filename:name,data});return true}
+  catch(e){m.textContent=e?.code==='declined'?'沒有存檔。要存的話再按一次。':e?.code==='rate_limited'?'存檔太頻繁，請稍等再試。':'這裡不能存檔，請用瀏覽器或電腦開這頁再試。';return false}
+}
+self.appSaved=t=>$('msg2').textContent=t;
+async function backup(){const d=loc(Date.now()).slice(0,10);if(await saveFile(`撿紅點備份-${d}.json`,JSON.stringify({app:'redpoint',v:1,at:Date.now(),set:S.set,D}),'application/json'))$('msg2').textContent=`已備份 ${D.games.length} 局。`}
+async function restore(file){
+  const m=$('msg2');let o;
+  try{if(file.size>2e7)throw 0;o=JSON.parse(await file.text());if(o.app!=='redpoint'||!Array.isArray(o.D?.games))throw 0}catch{m.textContent='這不是撿紅點的備份檔。';return}
+  const N=(x,d=0)=>Number.isFinite(+x)?+x:d,T=(x,n=60)=>String(x??'').slice(0,n),id=x=>/^[\w-]{1,60}$/.test(x?.id),have=c=>new Set(D[c].map(x=>x.id)),g=have('games'),s=have('sessions');let k=0;const ps=[];
+  for(const x of o.D.sessions||[])if(id(x)&&!s.has(x.id)&&N(x.start)>0){put('sessions',x.id,{id:x.id,start:N(x.start),end:N(x.end)},true);ps.push('sessions/'+x.id)}
+  for(const x of o.D.games)if(id(x)&&!g.has(x.id)&&N(x.at)>0){k++;put('games',x.id,{id:x.id,at:N(x.at),pts:N(x.pts),base:N(x.base),rate:N(x.rate),money:N(x.money),n:[2,3,4].includes(x.n)?x.n:4,ra:N(x.ra,20),sa:N(x.sa),ca:N(x.ca),cards:(Array.isArray(x.cards)?x.cards:[]).filter(c=>all.includes(c)),note:T(x.note),ses:/^[\w-]{0,60}$/.test(x.ses||'')?x.ses||'':'',oth:(Array.isArray(x.oth)?x.oth:[]).slice(0,3).map(y=>({name:T(y?.name,10),pts:y?.pts==null?null:N(y.pts)}))},true);ps.push('games/'+x.id)}
+  if(!g.size&&o.set&&[2,3,4].includes(o.set.n)){const q=o.set,c=y=>({base:y.base===''||y.base==null?'':N(y.base),ra:N(y.ra,20),sa:N(y.sa),ca:N(y.ca)});Object.assign(S.set,{n:q.n,rate:N(q.rate,1),...c(q),note:T(q.note),opp:(Array.isArray(q.opp)?q.opp:[]).slice(0,3).map(y=>T(y,10)),by:Object.fromEntries([2,3,4].filter(n=>q.by?.[n]).map(n=>[n,c(q.by[n])]))});saveSet();fields();ofill()}
+  store();hist();draw();ps.forEach(push);m.textContent=k?`已還原 ${k} 局。原本就有的紀錄沒有重複加入。`:'備份裡的紀錄這裡都已經有了。';
+}
+async function shrink(file){
+  const u=URL.createObjectURL(file),im=new Image();im.src=u;
+  try{await im.decode()}finally{URL.revokeObjectURL(u)}
+  const s=Math.min(1,1280/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');
+  c.width=im.naturalWidth*s;c.height=im.naturalHeight*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  return new Promise(r=>c.toBlob(r,'image/jpeg',.82));
+}
+const ASK=`The photos show the playing cards one player captured in the Chinese card game Red Dots, possibly overlapping, rotated or upside down. Identify every card whose rank and suit you can read, using corner indices. Report only hearts, diamonds, the ace of spades and the ace of clubs; ignore all other black cards. Look carefully: 6 versus 9, heart versus diamond, J Q K. List each code once in "cards". One deck has no repeats, so if the same card is visible as two separate physical cards (not the two corners of one card), also list its code in "duplicates".
+Codes: H1 to H13 hearts, D1 to D13 diamonds (1=A, 11=J, 12=Q, 13=K), S1 ace of spades, C1 ace of clubs.
+Answer with JSON only: {"cards":["H1"],"unsure":["D6"],"duplicates":[],"unreadable":0}. "cards" is every card you identified, including best guesses; "unsure" lists the codes in "cards" you are not certain about; "unreadable" counts red cards visible but impossible to identify. If there are no playing cards, return empty lists.`;
+let last=null,loc0=null;
+async function readSolo(files,slow){
+  const prev=[S.own,S.unsure,S.direct],before=slow?last.before:$('addp').checked?S.own.slice():[],keep=S.unsure.filter(k=>before.includes(k));
+  busy=true;msg=ses?'正在認牌…':'正在準備手機認牌模型，第一次會比較久…';draw();await new Promise(y=>setTimeout(y,30));
+  try{
+    const images=slow?last.images:await Promise.all(files.slice(0,4).map(shrink));last={images,before};
+    await loadModel();const t0=Date.now(),a=await localRead(images,slow?[640,800,1024,1280]:undefined),got=a.cards.filter(k=>deck().includes(k)),un=a.unsure.filter(k=>got.includes(k));
+    if(!got.length){[S.own,S.unsure,S.direct]=prev;msg='照片裡沒認出計分的牌。把牌攤開、露出角落的數字再拍一次。';return}
+    S.own=[...new Set([...before,...got])];S.unsure=[...new Set([...keep,...un])];S.direct='';$('direct').value='';
+    msg=`認出 ${got.length} 張計分牌${before.length?`，加上之前的共 ${S.own.length} 張`:''}，記錄前請和手上的牌對一下。`+(un.length?`虛線框的 ${un.length} 張不太確定。`:'')+(files.length>4?'一次最多認 4 張照片，其他的請勾選分幾張拍再選一次。':'')+`有錯就點牌修正。（${((Date.now()-t0)/1000).toFixed(1)} 秒）`;
+  }catch(e){console.error(e);[S.own,S.unsure,S.direct]=prev;msg=ses?'這張照片沒讀成功，請再試一次，或直接點牌。':'手機認牌模型沒有載入，請看上面的原因，或直接點牌。'}
+  finally{busy=false;draw()}
+}
+async function read(files,slow){
+  if(SOLO)return readSolo(files,slow);
+  const prev=[S.own,S.unsure,S.direct],t0=Date.now(),add=$('addp').checked,before=slow?last.before:add?S.own.slice():[];
+  const back=()=>{[S.own,S.unsure,S.direct]=prev;$('direct').value=S.direct},my=ctl=new AbortController();let late=false,done=false;loc0=null;
+  const tm=setTimeout(()=>{late=true;my.abort()},60000),stop=new Promise((_,n)=>my.signal.addEventListener('abort',()=>n({code:'stop'})));stop.catch(()=>{});
+  busy=true;msg=slow?'正在仔細重認，會比較久。':'正在看照片…';draw();
+  try{
+    const sample=await window.claude?.use?.('sample');
+    if(!sample||!(await sample.limits()).images){msg='這裡沒辦法讀照片。請用 Claude 帳號開啟這頁，或直接在下面點牌。';return}
+    const images=slow?last.images:await Promise.all(files.slice(0,4).map(shrink));last={images,before};
+    const ok=x=>(Array.isArray(x)?x:[]).filter(k=>all.includes(k)),sec=()=>((Date.now()-t0)/1000).toFixed(1)+' 秒';
+    const parse=a=>[...new Set(ok(a?.cards))].filter(k=>deck().includes(k)),keep=S.unsure.filter(k=>before.includes(k));
+    const show=(got,un)=>{S.own=[...new Set([...before,...got])];S.unsure=[...new Set([...keep,...un.filter(k=>got.includes(k))])];S.direct='';$('direct').value=''};
+    // 只用較準的模型，邊認邊把牌列出來
+    let seen=0;
+    if(!slow&&autoModel())localRead(images).then(a=>{
+      const g=parse(a);if(done||my.signal.aborted||!g.length)return;
+      loc0={g,t:sec()};show(g,ok(a.unsure));msg=`手機先認出 ${g.length} 張（${loc0.t}），Claude 正在核對…`;draw();
+    }).catch(e=>console.error(e));
+    const res=await Promise.race([stop,sample(ASK,{images,signal:my.signal,modelTier:slow?'complex':'default',cache:false,onText:({text})=>{
+      if(my.signal.aborted||loc0)return;
+      const m=/"cards"\s*:\s*\[([^\]]*)/.exec(text||'');if(!m)return;
+      const g=parse({cards:[...m[1].matchAll(/"([HDSC]\d+)"/g)].map(x=>x[1])});
+      if(g.length>seen){seen=g.length;show(g,[]);msg=`已看到 ${seen} 張，還在認…`;draw()}
+    }})]);
+    const a=JSON.parse(/\{[\s\S]*\}/.exec(res.text)[0]),got=parse(a),name=k=>SN[k[0]]+' '+RK[k.slice(1)];
+    done=true;const lo=loc0;
+    if(!got.length&&!lo){back();msg='照片裡沒認出計分的牌。把牌攤開、露出角落的數字再拍一次。';return}
+    if(lo){
+      const only=lo.g.filter(k=>!got.includes(k)),miss=got.filter(k=>!lo.g.includes(k));
+      if(!got.length){msg=`手機認出 ${lo.g.length} 張，但 Claude 沒看到計分牌，請仔細對一下。`;return}
+      show(got,[...ok(a.unsure),...miss]);
+      msg=(only.length||miss.length?`核對後有不同，以 Claude 為準：${[...miss.map(k=>'補上 '+name(k)),...only.map(k=>'拿掉 '+name(k))].join('、')}。請看一下手上的牌。`:'手機和 Claude 結果一致。')+`共 ${S.own.length} 張。`+(ok(a.duplicates).length?`注意：${[...new Set(ok(a.duplicates))].map(name).join('、')} 出現兩張，只算一張。`:'')+`（手機 ${lo.t}，核對 ${sec()}）`;return}
+    show(got,ok(a.unsure));
+    const un=Math.max(0,Math.floor(+a.unreadable||0)),dup=[...new Set(ok(a.duplicates))].filter(k=>got.includes(k));
+    msg=`這張照片認出 ${got.length} 張計分牌${before.length?`，加上之前的共 ${S.own.length} 張`:''}，請和手上的牌對一下。`+(dup.length?`注意：${dup.map(name).join('、')} 出現兩張，可能混到別副牌，只算一張。`:'')+(S.unsure.length?`虛線框的 ${S.unsure.length} 張不太確定。`:'')+(un?`另有 ${un} 張紅牌看不清楚。`:'')+(files.length>4?'一次最多認 4 張照片，其他的請勾選分幾張拍再選一次。':'')+`有錯就點牌修正。（${sec()}）`;
+  }catch(e){done=true;if(loc0){msg=`${my.signal.aborted&&!late?'沒有等核對':'核對沒有完成'}，用的是手機認出的 ${loc0.g.length} 張（${loc0.t}），請自己對一下手上的牌。`;return}
+    back();msg=my.signal.aborted?late?'等了 60 秒還沒認完，已停止。請再試一次，或直接點牌。':'已取消認牌。':e?.code==='rate_limited'?'使用次數暫時到上限，請稍後再試，或直接點牌。':e?.code==='not_granted'?'沒有取得讀照片的允許。可以再試一次，或直接點牌。':'這張照片沒讀成功，請再試一次，或直接點牌。'}
+  finally{clearTimeout(tm);busy=false;loc0=null;draw()}
+}
+let stream=null;
+function stopCam(){stream?.getTracks().forEach(t=>t.stop());stream=null;$('vid').srcObject=null;$('live').hidden=true}
+async function openCam(){
+  if(stream)return;
+  if(matchMedia('(pointer:coarse)').matches||!navigator.mediaDevices?.getUserMedia){$('cam').click();return}
+  msg='正在開相機。如果跳出詢問，請按允許；允許後頁面可能會重新整理，再按一次「拍照」就好。';draw();
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    $('vid').srcObject=stream;$('live').hidden=false;await $('vid').play();msg='把牌攤開，讓角落的數字清楚入鏡，再按「拍下並認牌」。';
+  }catch(e){stopCam();msg=e?.name==='NotFoundError'?'這台裝置找不到相機。請改用手機開這頁拍照，或按「選照片」。':'這裡開不了相機。如果剛按了允許，請再按一次「拍照」；還是不行，就先用手機相機拍好，再按「選照片」。'}
+  draw();
+}
+function snap(){
+  const v=$('vid'),c=document.createElement('canvas');if(!v.videoWidth)return;
+  c.width=v.videoWidth;c.height=v.videoHeight;c.getContext('2d').drawImage(v,0,0);stopCam();
+  c.toBlob(b=>b&&read([b]),'image/jpeg',.93);
+}
+addEventListener('pagehide',stopCam);
+
+// ── 即時掃描：在手機上跑認牌模型，不傳照片出去 ──
+const CL=['10','2','3','4','5','6','7','8','9','A','J','K','Q'].flatMap(r=>['C','D','H','S'].map(u=>u+(RK.indexOf(isNaN(r)?r:+r)))),CTH=.5;
+let ses=null,gpu=false,scan=null,scGot=new Set(),scNo=new Set(),tracks=[];
+const scSay=t=>$('scm').textContent=t;
+// 模型狀態：none 未下載、load 下載中、ready 可用、fail 失敗
+let kept=true,mdBase=0,mdTot=44.3,picked=null;
+function mdl(st,t,v){$('mdb').hidden=st==='load'||st==='ready';$('mdb').textContent=PICKM?'選擇模型檔（只要一次）':st==='fail'?'重新下載':'下載手機認牌模型（45 MB）';$('mdp').hidden=st!=='load';$('mdp').max=mdTot;if(v!=null)$('mdp').value=v;$('mds').textContent=t}
+async function grab(u){
+  if(APP)return new Uint8Array(await(await fetch(u)).arrayBuffer());
+  const box=await self.caches?.open('redpoint-model-1').catch(()=>null),hit=await box?.match(u).catch(()=>null);if(hit){const o=new Uint8Array(await hit.arrayBuffer());mdBase+=o.length/1e6;return o}
+  if(PICKM&&u==='lib/cards.bin'){if(picked)return picked;throw Error('還沒選擇模型檔 RedPoint-model.bin')}
+  const r=await fetch(u);if(!r.ok)throw Error(u);
+  const rd=r.body.getReader(),a=[];let k=0;
+  for(;;){const{done,value}=await rd.read();if(done)break;a.push(value);k+=value.length;{const mb=mdBase+k/1e6,t=`下載中：${Math.min(100,Math.round(mb/mdTot*100))}%（${mb.toFixed(0)} / ${mdTot.toFixed(0)} MB），請不要關掉頁面`;scSay(t);mdl('load',t,mb)}}
+  mdBase+=k/1e6;
+  const o=new Uint8Array(k);let i=0;for(const x of a){o.set(x,i);i+=x.length}
+  if(box)await box.put(u,new Response(o.slice())).catch(()=>{kept=false});else kept=false;return o;
+}
+let mp=null;
+// 核對指紋，避免選錯檔
+async function pickModel(file){
+  try{
+    if(file.size>6e7)throw 0;const a=new Uint8Array(await file.arrayBuffer()),h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',a))].map(x=>x.toString(16).padStart(2,'0')).join('');if(h!==PICKM)throw 0;
+    picked=a;const box=await self.caches?.open('redpoint-model-1').catch(()=>null);if(box)await box.put('lib/cards.bin',new Response(a.slice())).catch(()=>{kept=false});else kept=false;
+  }catch{mdl('fail','這不是正確的模型檔，請選 RedPoint-model.bin。');return}
+  loadModel().catch(e=>console.error(e));
+}
+$('mdf').addEventListener('change',e=>{const x=e.target.files[0];e.target.value='';if(x)pickModel(x)});
+if(PICKM)mdl('none','第一次使用請選擇 RedPoint-model.bin，選好會存在這個瀏覽器裡。沒有模型也可以手動點牌算分。');
+const loadModel=()=>{if(mp)return mp;mdBase=0;mdl('load','準備中…',0);return mp=loadM().then(()=>{
+  try{localStorage.setItem(KEY+'-model','1')}catch{}
+  if(APP)mdl('ready',`手機認牌已就緒，不用網路。${gpu?'使用顯示晶片。':'使用一般運算（顯示晶片：'+gpuWhy+'）。'}`);else mdl('ready',`手機認牌模型已就緒${gpu?'（使用顯示晶片）':''}，${SOLO?'拍照直接在手機上認牌，照片不會傳出去。':'拍照會先由手機認牌。'}${kept?'':'這個瀏覽器不能保存檔案，下次打開可能要重新下載。'}`)
+},e=>{mp=null;mdl('fail','模型沒有載入成功：'+(navigator.onLine===false?'目前沒有網路。':String(e?.message||e).slice(0,400)+'。')+(SOLO?'可以重新載入，或先手動點牌。':'拍照仍可照常用 Claude 認牌。'));throw e})};
+// 依序試：顯示晶片版 → 純運算版。每次都重新載入核心，前一次失敗才不會影響下一次
+let gpuWhy='';
+async function loadM(){
+  if(ses)return;
+  const base=new URL('lib/',document.baseURI).href,errs=[],gpuOn=!!(navigator.gpu&&await navigator.gpu.requestAdapter().catch(()=>null));
+  mdTot=(gpuOn?21.9:14.8)+22.4;const model=await grab('lib/cards.bin'),limit=(q,ms)=>Promise.race([q,new Promise((_,n)=>setTimeout(()=>n(Error('等太久')),ms))]);
+  const run=async(js,name,ep,blob)=>{
+    const wasm=await grab('lib/'+name+'.wasm');scSay('正在準備模型…');mdl('load','正在準備模型…',mdTot);
+    await new Promise((y,n)=>{const e=document.createElement('script');e.src='lib/'+js;e.onload=y;e.onerror=()=>n(Error(js+' 載入失敗'));document.head.append(e)});
+    let mjs=base+name+'.mjs';if(blob)mjs=URL.createObjectURL(new Blob([await(await fetch(mjs)).text()],{type:'text/javascript'}));
+    ort.env.wasm.numThreads=1;ort.env.wasm.wasmBinary=wasm.buffer;ort.env.wasm.wasmPaths={mjs};ort.env.logLevel='error';
+    const q=await limit(ort.InferenceSession.create(model.slice(),{executionProviders:[ep]}),60000);
+    // 真的跑一次才算成功
+    await limit(q.run({images:new ort.Tensor('float32',new Float32Array(3*320*320),[1,3,320,320])}),60000);return q;
+  };
+  const J='ort-wasm-simd-threaded',go=[...(gpuOn?[['ort.webgpu.min.js',J+'.jsep','webgpu',false]]:[]),['ort.wasm.min.js',J,'wasm',APP],['ort.wasm.min.js',J,'wasm',!APP]];
+  for(const a of go){
+    try{ses=await run(...a);gpu=a[2]==='webgpu';gpuWhy=errs[0]||(gpuOn?'':'這裡不支援');return}
+    catch(e){console.warn(a[0],e);errs.push(String(e?.message||e).slice(0,160));mdBase=22.4}
+  }
+  throw Error(errs.join('；'));
+}
+const iou=(a,b)=>{const x=Math.max(0,Math.min(a[2],b[2])-Math.max(a[0],b[0]))*Math.max(0,Math.min(a[3],b[3])-Math.max(a[1],b[1]));return x/((a[2]-a[0])*(a[3]-a[1])+(b[2]-b[0])*(b[3]-b[1])-x+1e-9)};
+const cv=document.createElement('canvas'),cx=cv.getContext('2d',{willReadFrequently:true});
+async function detect(src,w,h,L,lo=.35){
+  const k=L/Math.max(w,h),W=Math.max(32,Math.round(w*k/32)*32),H=Math.max(32,Math.round(h*k/32)*32);cv.width=W;cv.height=H;cx.drawImage(src,0,0,W,H);
+  const d=cx.getImageData(0,0,W,H).data,n=W*H,x=new Float32Array(3*n);for(let i=0,j=0;i<n;i++,j+=4){x[i]=d[j]/255;x[n+i]=d[j+1]/255;x[2*n+i]=d[j+2]/255}
+  const out=await ses.run({images:new ort.Tensor('float32',x,[1,3,H,W])}),t=Object.values(out)[0],a=t.data,N=t.dims[2],B=[];
+  for(let i=0;i<N;i++){let c=-1,p=lo;for(let j=0;j<52;j++){const v=a[(4+j)*N+i];if(v>p){p=v;c=j}}
+    if(c>=0){const q=a[i]/W,y=a[N+i]/H,bw=a[2*N+i]/W/2,bh=a[3*N+i]/H/2;B.push({c:CL[c],p,b:[q-bw,y-bh,q+bw,y+bh]})}}
+  B.sort((m,o)=>o.p-m.p);const K=[];for(const b of B)if(!K.some(o=>iou(o.b,b.b)>.45))K.push(b);
+  // 紅牌的框裡一定要真的有紅色，反光的黑牌會變褐色而被誤認
+  return K.filter(({c,b})=>{
+    if('SC'.includes(c[0]))return true;
+    const x0=Math.max(0,b[0]*W|0),x1=Math.min(W,Math.ceil(b[2]*W)),y0=Math.max(0,b[1]*H|0),y1=Math.min(H,Math.ceil(b[3]*H));let r=0,m=0;
+    for(let y=y0;y<y1;y++)for(let q=x0;q<x1;q++){const i=(y*W+q)*4;m++;if((d[i]-(d[i+1]+d[i+2])/2)/(d[i]+1)>.25)r++}
+    return r/m>.03;
+  });
+}
+// 照片：兩種大小各認一次再合併
+async function localRead(blobs,sizes=[640,1024]){
+  await loadModel();const best={};
+  for(const f of blobs){
+    const im=await createImageBitmap(f),B=[];for(const L of sizes)B.push(...await detect(im,im.width,im.height,L,.15));im.close();
+    const G=[];for(const d of B.sort((a,b)=>b.p-a.p)){const g=G.find(q=>iou(q.b,d.b)>.35);if(g)g.v[d.c]=(g.v[d.c]||0)+d.p;else G.push({b:d.b,v:{[d.c]:d.p}})}
+    for(const g of G){const[c,v]=Object.entries(g.v).sort((a,b)=>b[1]-a[1])[0];best[c]=Math.max(best[c]||0,v)}
+  }
+  return{cards:Object.keys(best).filter(k=>best[k]>=.8),unsure:Object.keys(best).filter(k=>best[k]>=.8&&best[k]<.575*sizes.length)};
+}
+const autoModel=()=>{if(ses)return true;try{if(localStorage.getItem(KEY+'-model'))return true}catch{}const n=navigator.connection;return!(n?.saveData||n?.type==='cellular')};
+// 同一位置連續看到、多數一致才算，避免單一畫面認錯
+function vote(K){
+  for(const t of tracks)t.miss++;
+  for(const d of K){let t=null,m=.25;for(const q of tracks){const v=iou(q.b,d.b);if(v>m){m=v;t=q}}
+    if(!t){t={v:{},n:0};tracks.push(t)}t.b=d.b;t.miss=0;t.n++;t.v[d.c]=(t.v[d.c]||0)+d.p;
+    const[c,s]=Object.entries(t.v).sort((a,b)=>b[1]-a[1])[0],all=Object.values(t.v).reduce((a,b)=>a+b,0);t.c=c;t.ok=t.n>=3&&s/all>=.7&&s/t.n>=CTH;
+    if(t.ok&&deck().includes(c)&&!scNo.has(c))scGot.add(c)}
+  tracks=tracks.filter(t=>t.miss<4);
+}
+function paint(){
+  const c=$('scc'),v=$('scvid');c.width=v.videoWidth;c.height=v.videoHeight;const g=c.getContext('2d'),f0=Math.max(20,c.width/28);g.lineWidth=Math.max(3,c.width/250);g.font=`bold ${f0}px sans-serif`;
+  for(const t of tracks)if(!t.miss){const[x0,y0,x1,y1]=[t.b[0]*c.width,t.b[1]*c.height,t.b[2]*c.width,t.b[3]*c.height];g.strokeStyle=t.ok?'#ffd34d':'#fff';g.strokeRect(x0,y0,x1-x0,y1-y0);if(t.ok){const n=SU[t.c[0]]+RK[t.c.slice(1)];g.fillStyle='#5c0915';g.fillRect(x0,y0-f0*1.2,g.measureText(n).width+8,f0*1.2);g.fillStyle='#fff';g.fillText(n,x0+4,y0-f0*.25)}}
+}
+function slist(){
+  const a=deck().filter(k=>scGot.has(k));$('scl').innerHTML=a.map(k=>`<button data-sc="${k}" class="${'SC'.includes(k[0])?'bk':''}" aria-label="移除 ${SN[k[0]]} ${RK[k.slice(1)]}">${face(k)}</button>`).join('');$('scok').disabled=!a.length;return a;
+}
+function endScan(){const s=scan;scan=null;s?.st?.getTracks().forEach(t=>t.stop());$('scvid').srcObject=null;if($('scd').open)$('scd').close()}
+$('scd').addEventListener('close',endScan);addEventListener('pagehide',endScan);
+async function openScan(){
+  if(scan||busy)return;const me=scan={};scGot=new Set();scNo=new Set();tracks=[];slist();$('scd').showModal();
+  try{
+    if(!navigator.mediaDevices?.getUserMedia)throw{name:'none'};
+    scSay('正在開相機，跳出詢問時請按允許。'+(SOLO?'':'頁面如果重新整理，就再按一次「即時掃描」。'));
+    const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}}});
+    if(scan!==me){st.getTracks().forEach(t=>t.stop());return}
+    me.st=st;const v=$('scvid');v.srcObject=st;await v.play();
+    try{await loadModel()}catch(e){console.error(e);if(scan===me)scSay('辨識模型載入失敗。請檢查網路再試一次，或改用「拍照」。');return}
+    let i=0,ms=0;
+    while(scan===me){
+      const t0=performance.now(),K=await detect(v,v.videoWidth,v.videoHeight,gpu&&i%2?800:640);if(scan!==me)break;
+      vote(K);paint();const a=slist(),d=performance.now()-t0;ms=i?ms*.8+d*.2:d;i++;
+      scSay(`找到 ${a.length} 張，${f(a.reduce((q,k)=>q+val(k),0))} 分。慢慢移動，讓每張牌的角落都入鏡，認錯就點牌移除。（每次 ${Math.round(ms)} 毫秒${gpu?'':'，沒有用到顯示晶片'}）`);
+      await new Promise(y=>setTimeout(y,gpu?30:10));
+    }
+  }catch(e){console.error(e);if(scan===me)scSay(e?.name==='NotFoundError'?'找不到相機。':`這裡開不了相機。剛按過允許的話，請關閉後再按一次。${SOLO?'也可以改用「拍照」。':'在 Claude App 裡不能用，請改用 Chrome 開這頁，或用「拍照」。'}`)}
+}
+
+const reset=()=>{last=null;$('addp').checked=false;S.own=[];S.unsure=[];S.direct='';$('direct').value='';S.oth=['','',''];for(let i=0;i<3;i++)$('o'+i+'p').value=''};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  const t=b.dataset,id=b.id;
+  switch(id){
+    case'shoot':openCam();return;case'scan':openScan();return;case'mdb':if(PICKM&&!picked){caches?.open('redpoint-model-1').then(c=>c.match('lib/cards.bin')).catch(()=>null).then(h=>h?loadModel().catch(()=>{}):$('mdf').click());return}loadModel().catch(e=>console.error(e));return;case'scx':endScan();return;case'scre':scGot=new Set();scNo=new Set();tracks=[];slist();return;
+    case'scok':{const a=slist();endScan();S.own=$('addp').checked?[...new Set([...S.own,...a])]:a;S.unsure=[];S.direct='';$('direct').value='';last=null;msg=`即時掃描找到 ${a.length} 張計分牌。這是試用功能，記錄前請和手上的牌對一下。`;draw();return}
+case'again':read([],true);return;case'abort':ctl?.abort();return;case'snap':snap();return;case'stop':stopCam();msg='';draw();return;
+    case'csv':csv();return;case'bak':backup();return;case'res0':$('resf').click();return;case'more':lim+=60;hist();return;
+    case'eok':saveE();return;case'ecancel':closeE();return;
+    case'edel':{const o=D.games.find(r=>r.id===S.E.id);closeE();gone={c:'games',id:o.id,o,label:'復原刪除'};put('games',o.id,null);$('msg2').textContent='已刪除一局。';return}
+    case'undo':{const g=gone;gone=null;$('msg2').textContent='';put(g.c,g.id,g.o);return}
+    case'addold':{const n=S.set.n;openE({isNew:true,id:'',time:loc(Date.now()),n,rate:S.set.rate,base:S.set.base,ra:S.set.ra,sa:S.set.sa,ca:S.set.ca,pts:'',cards:[],note:S.set.note||'',ses:active()?.id||'',P:['','',''],N:[...(S.set.opp||[])]});return}
+    case'sesb':{const a=active(),now=Date.now();
+      if(!a){gone=null;const i=uid(now);put('sessions',i,{id:i,start:now,end:0});msg='已開始一場，接下來記的局都算在這場。'}
+      else{const g=D.games.filter(r=>r.ses===a.id);if(!g.length){put('sessions',a.id,null);msg='這場沒有記任何一局，已取消。'}
+        else{gone={c:'sessions',id:a.id,o:a,label:'復原結束，繼續這場'};put('sessions',a.id,{...a,end:now});msg=`這場結束：${g.length} 局，贏 ${g.filter(r=>r.money>0).length} 局，總共${wl(total(g))} 元。`}}
+      draw();return}
+  }
+  if(t.ed){const r=D.games.find(x=>x.id===t.ed),p=preset(r.n);openE({id:r.id,time:loc(r.at),n:r.n,rate:r.rate,base:r.base,ra:r.ra??S.set.ra,sa:r.sa??p.sa,ca:r.ca??p.ca,pts:r.pts,cards:[...(r.cards||[])],note:r.note||'',ses:r.ses||'',P:[0,1,2].map(i=>r.oth?.[i]?.pts??''),N:[0,1,2].map(i=>r.oth?.[i]?.name??S.set.opp?.[i]??'')});return}
+  if(t.ek){const E=S.E;E.cards=E.cards.includes(t.ek)?E.cards.filter(k=>k!==t.ek):[...E.cards,t.ek];E.pts=E.cards.length?deck(E).reduce((a,k)=>a+(E.cards.includes(k)?val(k,E):0),0):'';$('e-pts').value=E.pts;edraw();$(id)?.focus({preventScroll:true});return}
+  if(t.sc){scGot.delete(t.sc);scNo.add(t.sc);slist();return}
+  if(t.k&&busy)return;
+  if(t.k){S.direct='';$('direct').value='';S.unsure=S.unsure.filter(k=>k!==t.k);S.own=S.own.includes(t.k)?S.own.filter(k=>k!==t.k):[...S.own,t.k]}
+  else if(t.n){const n=+t.n;if(n===S.set.n)return;saveSet();Object.assign(S.set,{n,...preset(n)});S.oth=S.oth.map((x,i)=>i<n-1?x:'');ofill();fields();saveSet()}
+  else if(id==='clear'){reset();msg=''}
+  else if(id==='save'){const c=calc(),at=Date.now(),i=uid(at),{n,rate,ra,sa,ca,note}=S.set;gone=null;put('games',i,{id:i,at,pts:c.pts,base:c.base,rate,money:c.money,n,ra,sa,ca,cards:S.direct===''?c.d.filter(k=>S.own.includes(k)):[],note:note||'',ses:active()?.id||'',oth:packO(S.oth,S.set.opp||[],n)});msg=`已記下 ${hm(at)}：${wl(c.money)} 元。`;reset()}
+  draw();if(id)$(id)?.focus({preventScroll:true});
+});
+const num=v=>v===''?'':Math.max(0,+v||0);
+document.addEventListener('input',e=>{
+  const i=e.target.id,v=e.target.value;
+  const om=/^([ox])(\d)([np])$/.exec(i);
+  if(om){const[,q,k,w]=om,E=S.E;
+    if(q==='x'){if(!E)return;if(w==='n')E.N[k]=v;else E.P[k]=num(v);edraw()}
+    else{if(w==='n'){const a=[0,1,2].map(j=>S.set.opp?.[j]||'');a[k]=v;S.set.opp=a;saveSet()}else S.oth[k]=num(v);draw()}
+    return}
+  if(i.startsWith('e-')){const E=S.E,k=i.slice(2);if(!E)return;
+    if(k==='at')E.time=v;else if(k==='n'){const had=E.cards.length;E.n=+v;E.P=E.P.map((x,i)=>i<E.n-1?x:'');Object.assign(E,preset(E.n));E.cards=E.cards.filter(c=>deck(E).includes(c));if(had)E.pts=E.cards.length?E.cards.reduce((a,c)=>a+val(c,E),0):'';eform()}
+    else if(k==='note'||k==='ses')E[k]=v;else if(k==='pts'){E.pts=num(v);E.cards=[]}else E[k]=k==='rate'?+num(v):num(v);
+    edraw();return}
+  if(i==='addp'){draw();return}
+  if(F.includes(i)){S.set[i]=+num(v);saveSet()}
+  else if(i==='base'){S.set.base=num(v);saveSet()}
+  else if(i==='note'){S.set.note=v;saveSet();return}
+  else if(i==='direct'){S.direct=v===''?'':String(num(v));S.own=[];S.unsure=[]}
+  else return;
+  draw();
+});
+for(const i of['photo','cam'])$(i).addEventListener('change',e=>{const a=[...e.target.files];e.target.value='';if(a.length&&!busy)read(a)});
+
+$('resf').addEventListener('change',e=>{const x=e.target.files[0];e.target.value='';if(x)restore(x)});
+// App 的返回鍵：先關視窗
+self.appBack=()=>{for(const i of['scd','dlg'])if($(i).open){$(i).close();return true}return false};
+function start(d){
+  try{const o=JSON.parse(localStorage.getItem(KEY)||(APP?Native.get():'')||'null');if(o){Object.assign(S.set,o.set);D.games=o.D?.games||o.R||[];D.sessions=o.D?.sessions||[];dirty=!!o.dirty;pend=(o.pend||[]).map(x=>x.includes('/')?x:'games/'+x)}}catch{}
+  try{const q=JSON.parse(sessionStorage.getItem(KEY+'-draft'));if(q?.v===2){S.own=q.own;S.unsure=q.unsure;S.direct=q.direct;if(Array.isArray(q.oth))S.oth=q.oth}}catch{}
+  if(d&&d.v===2)S={...S,...d,set:{...S.set,...d.set}};
+  fields();ofill();$('direct').value=S.direct;draw();hist();
+  try{if(APP||localStorage.getItem(KEY+'-model'))setTimeout(()=>loadModel().catch(()=>{}),800)}catch{}
+if(S.E)openE(S.E);
+  window.claude?.use?.('db').then(x=>{
+    if(!x)return;db=x;
+    db.doc('settings/main').get().then(s=>{if(dirty){pushSet();return}if(s.exists&&!touched){synced=true;Object.assign(S.set,JSON.parse(JSON.stringify(s.data())));fields();ofill();draw();store()}}).catch(()=>{});
+    for(const c of['games','sessions'])db.collection(c).onSnapshot(s=>{
+      if(s.metadata?.fromCache&&!s.docs.length)return;
+      const mine=i=>pend.includes(c+'/'+i);
+      synced=true;D[c]=[...s.docs.map(q=>({...q.data()})).filter(r=>!mine(r.id)),...D[c].filter(r=>mine(r.id))];store();hist();
+    },()=>{status()});
+    flush();
+  }).catch(()=>{});
+}
+if(SOLO){document.querySelector('#ver').textContent='撿紅點計分-奇奇828　版本 '+self.SOLO;if(APP)setTimeout(()=>{const b=Native.lostPhoto();if(b)read([new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],{type:'image/jpeg'})])},300)}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+hot?.ready?hot.ready(start):start(hot?.data??{});
+}
+</script>
+</body>
+</html>
