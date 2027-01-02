@@ -4,8 +4,13 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FF21 福岡＋熊本 6 天行程</title>
+<meta name="description" content="2027/3/11～3/16 福岡、熊本、阿蘇、別府 6 天行程：每日路線、飯店、緊急聯絡、日文卡和花費。">
+<meta name="theme-color" content="#fbf8f3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E🐻%3C/text%3E%3C/svg%3E">
+<script>try{var r=document.documentElement,z=parseFloat(localStorage.getItem('ff21-scale'));if(localStorage.getItem('ff21-theme')==='dark')r.dataset.theme='dark';if(z)r.style.setProperty('--font-scale',z)}catch(e){}</script>
 <style>
-:root{--bg:#fbf8f3;--card:#fff;--ink:#2b2622;--muted:#7a6f66;--accent:#b5482f;--line:#e8dfd4}
+:root{--bg:#fbf8f3;--card:#fff;--ink:#2b2622;--muted:#6b6159;--accent:#b5482f;--line:#e8dfd4}
+[data-theme="dark"]{--muted:#b8b0a5;--line:#444;color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.75;font-size:calc(17px * var(--font-scale,1))}
 header{padding:20px 16px 12px;text-align:center}
@@ -47,6 +52,11 @@ html.m .wrapm{max-width:100%}
 html.m{font-size:calc(17.5px * var(--font-scale,1))}
 html.m details.day>summary{padding:16px 14px;font-size:1.05rem;line-height:1.45}
 html.m .item{flex-wrap:wrap}
+/* 手機：勾選框、地圖和官網連結加大，比較好按 */
+html.m .item input{width:26px;height:26px;margin-top:2px}
+html.m .map{display:inline-block;padding:7px 4px 7px 0}
+html.m #costBox input{min-height:42px;font-size:16px}
+html.m .info .btnlink{padding:6px 14px}
 [data-theme="dark"] body{background:#121212;color:#e0e0e0}
 [data-theme="dark"] details.day,[data-theme="dark"] .dist,[data-theme="dark"] .info{background:#1e1e1e;color:#e0e0e0;border-color:#444}
 [data-theme="dark"] .warn{background:#3a2f25;color:#ffd7b5}
@@ -459,7 +469,8 @@ details.day>summary,html.m details.day>summary{padding-right:38px}
   </details>
   <section id="costBox">
 <details class="fold big-fold" id="f-cost"><summary>💰 費用計算：新幹線＋租車（3/11～3/16）</summary>
-<p class="note">所有金額都是估算，請輸入你查到的實際價格。</p>
+<p class="note">所有金額都是估算，請輸入你查到的實際價格。改過的數字會記在這支手機。</p>
+<div class="tools"><button type="button" id="costReset" disabled>↩️ 還原預設金額</button></div>
 
 
 <div class="card">
@@ -544,7 +555,7 @@ details.day>summary,html.m details.day>summary{padding-right:38px}
   <p class="note" id="rateNote"></p>
   <div class="tools"><button id="rateReload">🔄 重新讀取</button><button id="rateApply" disabled>套用到費用計算</button></div>
 </details>
-<footer>v1.3.16｜📅 最後修改：<span style="white-space:nowrap">2026年12月30日 00:53</span></footer>
+<footer>v1.3.17｜📅 最後修改：<span style="white-space:nowrap">2027年1月2日 09:31</span></footer>
 </main>
 <div id="jpCard" role="dialog" aria-modal="true" aria-label="日文卡"><p lang="ja"></p><small></small><button type="button">關閉</button></div>
 <div id="findBar" role="search" hidden>
@@ -899,7 +910,8 @@ const jpHotel=()=>{const k=[nightOf()[0]].find(x=>my[x+'n']||my[x+'a']);return k
     d.addEventListener('toggle',()=>{st[d.id]=d.open?1:0;try{localStorage.setItem('ff21-folds',JSON.stringify(st))}catch(e){}});
   });
 })();
-document.getElementById('resetChecks').onclick=()=>{saved={};save();document.querySelectorAll('.item input[type=checkbox]').forEach(c=>{c.checked=false;c.closest('.item').classList.remove('done')});prepCount()};
+let rcT=0;
+document.getElementById('resetChecks').onclick=e=>{const b=e.currentTarget;if(!rcT){b.textContent='再按一次就清除';rcT=setTimeout(()=>{rcT=0;b.textContent='清除勾選'},3000);return}clearTimeout(rcT);rcT=0;b.textContent='清除勾選';saved={};save();document.querySelectorAll('.item input[type=checkbox]').forEach(c=>{c.checked=false;c.closest('.item').classList.remove('done')});prepCount()};
 
 (function(){
   const root=document.documentElement;
@@ -933,7 +945,7 @@ document.getElementById('resetChecks').onclick=()=>{saved={};save();document.que
   };
   const tb=document.getElementById('themeBtn');
   let dark=false;try{dark=localStorage.getItem('ff21-theme')==='dark'}catch(e){}
-  const applyTheme=()=>{root.dataset.theme=dark?'dark':'light';tb.textContent=dark?'☀️':'🌙';tb.title=dark?'切換成淺色':'切換成深色';tb.setAttribute('aria-label',tb.title)};
+  const applyTheme=()=>{root.dataset.theme=dark?'dark':'light';tb.textContent=dark?'☀️':'🌙';tb.title=dark?'切換成淺色':'切換成深色';tb.setAttribute('aria-label',tb.title);document.querySelector('meta[name="theme-color"]').content=dark?'#121212':'#fbf8f3'};
   applyTheme();
   tb.onclick=()=>{dark=!dark;applyTheme();try{localStorage.setItem('ff21-theme',dark?'dark':'light')}catch(e){}};
 })();
@@ -976,6 +988,21 @@ function grand(){
 }
 document.querySelectorAll('#costBox input').forEach(i=>i.addEventListener('input',grand));
 grand();
+})();
+
+// 費用計算：只記改過的欄位，沒改過的以後會跟著網頁更新
+(function(){
+  const K='ff21-cost',ins=[...document.querySelectorAll('#costBox input')],rs=document.getElementById('costReset');
+  const put=(i,v)=>{i.value=v;i.dispatchEvent(new Event('input'))};
+  const store=()=>{const o={};ins.forEach(i=>{if(i.value!==''&&i.value!==i.defaultValue)o[i.id]=i.value});rs.disabled=!Object.keys(o).length;try{localStorage.setItem(K,JSON.stringify(o))}catch(e){}};
+  let o={};try{o=JSON.parse(localStorage.getItem(K)||'{}')||{}}catch(e){}
+  ins.forEach(i=>{const v=o[i.id];if(v!=null&&v!==''&&isFinite(v))put(i,v)});
+  ins.forEach(i=>i.addEventListener('input',store));store();
+  let t=0;
+  rs.onclick=()=>{
+    if(!t){rs.textContent='再按一次就還原';t=setTimeout(()=>{t=0;rs.textContent='↩️ 還原預設金額'},3000);return}
+    clearTimeout(t);t=0;rs.textContent='↩️ 還原預設金額';ins.forEach(i=>put(i,i.defaultValue));
+  };
 })();
 
 // 必吃必買：[吃或買, 品項, 店家, 說明, 地圖, 能否帶回台灣(1可／0不可)]
