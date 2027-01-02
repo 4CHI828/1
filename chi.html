@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#1e293b">
-  <meta name="version" content="1.1.16">
+  <meta name="version" content="1.1.17">
+  <!-- 奇奇工作站 版本 1.1.17（2027-01-02）：往右滑時，連結不再和九個點疊在一起 -->
   <!-- 奇奇工作站 版本 1.1.16（2027-01-02）：「奇奇」前面改成九個點按鈕，點開「全部連結」格狀選單；點過下方頁面後 Alt+數字仍可用（同網域）；手機換主題時選單不關並顯示名稱；備忘錄按鈕加大；修正按鈕對比與 Tab 停在隱藏按鈕；麥克風只開放自己的網站；加上分頁圖示與網頁說明 -->
   <!-- 奇奇工作站 版本 1.1.15（2026-12-31）：選單新增「撿紅點」（redpoint，在下方框架開啟），放在「收據分帳」後面，Alt+1～9 不變；框架對 4chi828.github.io 開放相機 -->
   <!-- 奇奇工作站 版本 1.1.14（2026-12-27）：選單新增「收據分帳」（costco.html，在下方框架開啟），放在「記帳」後面，Alt+1～9 不變 -->
@@ -257,8 +258,8 @@
       overscroll-behavior-x: contain;
       scroll-behavior: smooth;
       /* 左右邊緣淡出，提示可以滑動 */
-      -webkit-mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 18px), transparent 100%);
-              mask-image: linear-gradient(to right, transparent 0, #000 10px, #000 calc(100% - 18px), transparent 100%);
+      -webkit-mask-image: linear-gradient(to right, transparent var(--dots, 0px), #000 calc(var(--dots, 0px) + 6px), #000 calc(100% - 18px), transparent 100%);
+              mask-image: linear-gradient(to right, transparent var(--dots, 0px), #000 calc(var(--dots, 0px) + 6px), #000 calc(100% - 18px), transparent 100%);
       padding: 0 10px 0 4px;
     }
     .nav-left::-webkit-scrollbar { height: 4px; }
@@ -311,6 +312,8 @@
     @media (hover: none), (pointer: coarse) {
       .nav-arrow { display: none; }
     }
+    /* 捲動後，連結在九個點右邊就淡出，不會疊在一起 */
+    .nav-left.scrolled { --dots: 14px; }
     .nav-left.dragging .nav-item { pointer-events: none; }
 
     @media (min-width: 769px) and (hover: hover) {
@@ -1490,6 +1493,7 @@
       const canL = navLeft.scrollLeft > 2;
       const canR = navLeft.scrollLeft < max - 2;
       arrowL.classList.toggle('show', canL);
+      navLeft.classList.toggle('scrolled', canL);
       arrowR.classList.toggle('show', canR);
       if ((arrowDir < 0 && !canL) || (arrowDir > 0 && !canR)) stopArrowScroll();
     }

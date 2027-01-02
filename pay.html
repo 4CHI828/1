@@ -2,7 +2,7 @@
 <html lang="zh-TW" style="font-size: 16px;">
 <head>
 <meta charset="UTF-8">
-<meta name="app-version" content="3.1.1">
+<meta name="app-version" content="3.1.2">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
 <link rel="dns-prefetch" href="//accounts.google.com">
 <link rel="preconnect" href="https://accounts.google.com">
@@ -3762,6 +3762,9 @@ function receiptTidyOcrLine(line) {
         if (/^[\u3040-\u30ff]+$/.test(tail)) break;
         s = s.slice(0, s.length - m[2].length).trim();
     }
+    // 字很大的金額常被拆開、$ 被看成 S：「S 2 0 0」→「$200」
+    s = s.replace(/(^|\s)([S$])?\s*(\d(?:\s\d){1,6})$/, (all, a, cur, d) => `${a}${cur ? "$" : ""}${d.replace(/\s/g, "")}`);
+    s = s.replace(/(^|\s)S\s?(\d{2,})$/, "$1$$$2");
     return s.trim();
 }
 
@@ -3769,7 +3772,7 @@ function receiptTidyOcrLine(line) {
 // ===== 多國收據關鍵字 =====
 var RCPT_CUR_PRE = "NT\\$|US\\$|HK\\$|S\\$|RMB|TWD|NTD|USD|JPY|THB|HKD|KRW|EUR|CNY|VND|[¥￥€₩₫฿£$]";
 var RCPT_NUM = "\\d{1,3}(?:[.,，]\\d{3})+(?:[.,]\\d{1,2})?|\\d+(?:[.,]\\d{1,2})?";
-var RCPT_TOTAL_RE = /總計|总计|合計|合计|総計|総合計|お会計|ご請求|請求額|お買上|お買い上げ|應付|应付|實付|实付|應收|實收|实收|請款金額|합\s*계|총\s*액|총합계|결제\s*금액|받을\s*금액|판매\s*금액|청구\s*금액|รวมทั้งสิ้น|ยอดรวม|ยอดสุทธิ|รวมเงิน|ยอดชำระ|สุทธิ|รวม|T[oổ]ng\s*c[oộ]ng|T[oổ]ng\s*ti[eề]n|T[oổ]ng\s*thanh\s*to[aá]n|Grand\s*Total|Total\s*(?:Due|Amount|TTC)?|Amount\s*(?:Due)?|Summe|Gesamt|Totale|Importe|Montant/i;
+var RCPT_TOTAL_RE = /總計|总计|合計|合计|総計|総合計|お会計|ご請求|請求額|お買上|お買い上げ|應付|应付|實付|实付|應收|實收|实收|請款金額|消費(?:總)?(?:金額|額|計)|(?:結帳|付款|支付|訂單|實際|本次|總)(?:總)?金額|(?:訂單|結帳|消費)總額|(?:^|\s)總額|합\s*계|총\s*액|총합계|결제\s*금액|받을\s*금액|판매\s*금액|청구\s*금액|รวมทั้งสิ้น|ยอดรวม|ยอดสุทธิ|รวมเงิน|ยอดชำระ|สุทธิ|รวม|T[oổ]ng\s*c[oộ]ng|T[oổ]ng\s*ti[eề]n|T[oổ]ng\s*thanh\s*to[aá]n|Grand\s*Total|Total\s*(?:Due|Amount|TTC)?|Amount\s*(?:Due)?|Summe|Gesamt|Totale|Importe|Montant/i;
 var RCPT_NEG_RE = /小計|小计|稅額|税額|税额|消費税|内税|外税|税率|折扣|折讓|值引|値引|割引|找零|找赎|現金|现金|お預|預り|預かり|お釣|釣銭|おつり|訂金|押金|折抵|sub\s*-?\s*total|\btax\b|\bvat\b|discount|change|\bcash\b|deposit|\btip\b|소\s*계|부가세|세\s*액|공급가액|과세|면세|받은\s*금액|거스름|할인|현금|ภาษี|เงินสด|เงินทอน|ทอน|ส่วนลด|ย่อย|T[aạ]m\s*t[ií]nh|Thu[eế]|Ti[eề]n\s*m[aặ]t|Ti[eề]n\s*th[uừ]a|Kh[aá]ch\s*[dđ]ưa|Gi[aả]m\s*gi[aá]|Chi[eế]t\s*kh[aấ]u|MwSt|Zwischensumme|Rückgeld|TVA|Rendu|\bIVA\b|Cambio|Efectivo|Steuer/i;
 var RCPT_SUBTOTAL_RE = /小計|小计|sub\s*-?\s*total|소\s*계|ยอดรวมย่อย|รวมย่อย|T[aạ]m\s*t[ií]nh|Zwischensumme|Sous-total/i;
 var RCPT_DISCOUNT_RE = /折扣|折讓|折抵|値引|割引|discount|coupon|할인|ส่วนลด|Gi[aả]m\s*gi[aá]|Chi[eế]t\s*kh[aấ]u|Rabatt|Remise|Descuento|Sconto/i;
@@ -3854,6 +3857,8 @@ function detectReceiptCurrency(text) {
         [/\bKRW\b|韓元|₩|WON|\d\s?원/i, "KRW"],
         [/\bEUR\b|歐元|€|\bEURO\b/i, "EUR"],
         [/\bCNY\b|\bRMB\b|人民幣|人民币/i, "CNY"],
+        // 只有「$」的中文收據：繁體字當成台幣（香港的除外）
+        [/\$\s?\d/, s => { const c = rcptScriptCounts(s); return c.han >= 8 && c.kana < 6 && c.simp < 3 && !/香港|九龍|新界|港幣/.test(s) ? "TWD" : ""; }],
         // 沒有幣別符號，但有不少日文假名：當成日本收據
         [/[\u3040-\u30ff]/, s => (s.match(/[\u3040-\u30ff]/g) || []).length >= 6 ? "JPY" : ""],
         // 文字看得出國家：韓文、泰文、越南文、簡體中文
@@ -3884,6 +3889,7 @@ function cleanMerchantCandidate(line) {
         .filter(t => t && !(t.length === 1 && !/\d/.test(t)) && !/^[-&'.·・]+$/.test(t))
         .join(" ")
         .replace(/^[-&'.·・\s]+|[-&'.·・\s]+$/g, "")
+        .replace(/^(?:繁體中文|简体中文|簡體中文|English|日本語|한국어)(?=\s|$)\s*/i, "")   // 點餐網頁的語言選單
         .trim();
 }
 function scoreReceiptLineForMerchant(line, raw) {
@@ -3992,6 +3998,20 @@ function extractReceiptBreakdown(lines) {
         }
     }
     if (result.amount == null) {
+        // 「消費金額」和它的金額分成上下兩行
+        const at = lines.findIndex((l, i) => RCPT_TOTAL_RE.test(l) && !RCPT_NEG_RE.test(l) && !/\d/.test(l) && /^\s*(?:\D{0,4}\s?)?\d[\d,，.]*\s*(?:元|円)?\s*$/.test(lines[i + 1] || ""));
+        if (at >= 0) result.amount = normalizeOcrAmount(lines[at + 1]);
+    }
+    if (result.amount == null && result.subtotal != null) {
+        // 只有小計：沒有折扣、稅額時就是總額；有的話先推算，並提醒核對
+        const extra = result.discount != null || result.tax != null;
+        const guess = result.subtotal - (result.discount ?? 0) + (result.tax ?? 0);
+        if (guess > 0) {
+            result.amount = Math.round(guess * 100) / 100; result.amountGuess = extra;
+            if (extra) result.amountWarnings.push("沒讀到總額，先用小計、折扣和稅額推算，請核對收據。");
+        }
+    }
+    if (result.amount == null) {
         // 若收據明確列出小計/折扣/稅額但未找到總計，不能把小計誤當成實付總額。
         const hasBreakdownOnly = lines.some(line => RCPT_SUBTOTAL_RE.test(line) || RCPT_DISCOUNT_RE.test(line) || RCPT_TAX_RE.test(line));
         if (!hasBreakdownOnly) result.amount = extractReceiptTotal(lines, lines.join("\n"));
@@ -4045,6 +4065,7 @@ function extractReceiptLineItems(lines) {
     for (const raw of lines) {
         const line = String(raw || "").trim();
         if (!line) continue;
+        if (out.length && /\d/.test(line) && (RCPT_SUBTOTAL_RE.test(line) || RCPT_TOTAL_RE.test(line)) && normalizeOcrAmount((line.match(/[\d.,，]+\s*\D{0,2}$/) || [""])[0]) >= Math.max(...out.map(x => x.price))) break;
         if (skip.test(line) || dateLike.test(line)) { pendingName = ""; continue; }
         const m = line.match(priceRe);
         if (!m) {
@@ -4068,6 +4089,21 @@ function scoreOcrText(text) {
     const keywordHits = (s.match(/總計|合計|應付|實付|日期|發票|統編|NT\$|TWD|USD|JPY|HKD|KRW|EUR|CNY|VND|THB|Total|Amount|합계|결제|รวม|T[oổ]ng/gi) || []).length;
     const numberHits = (s.match(/\d[\d,\.]{1,}/g) || []).length;
     return s.length + keywordHits * 30 + numberHits * 8 + lines.length * 2;
+}
+
+// 去掉品名前面的數量（「1 拿鐵咖啡」），以及讓合計對不起來的雜訊
+function receiptCleanLineItems(list, target) {
+    const qty = /^\d{1,2}\s*(?=[\u3400-\u9fff]{2})/;
+    let out = list;
+    if (out.filter(x => qty.test(x.name)).length >= 2) out = out.map(x => ({ ...x, name: x.name.replace(qty, "") }));
+    if (target == null) return out;
+    const sum = a => a.reduce((t, x) => t + x.price, 0), local = x => { const c = rcptScriptCounts(x.name); return c.han + c.kana + c.hangul + c.thai > 0; };
+    if (Math.abs(sum(out) - target) < 0.011 || out.filter(local).length < out.length / 2) return out;
+    // 只有去掉「不像品名」的那幾項後剛好相符，才真的去掉
+    const good = out.filter(local);
+    if (good.length && Math.abs(sum(good) - target) < 0.011) return good;
+    const odd = out.find(x => !local(x) && Math.abs(sum(out) - x.price - target) < 0.011);
+    return odd ? out.filter(x => x !== odd) : out;
 }
 
 function parseReceiptOcr(text) {
@@ -4094,9 +4130,20 @@ function parseReceiptOcr(text) {
     }
     // 越南盾、韓元動輒上千：同一張收據裡只有幾十的「品項」多半是店名或門牌（「PHO 24」）
     if (/^(VND|KRW)$/.test(currency) && lineItems.some(x => x.price >= 1000)) lineItems = lineItems.filter(x => x.price >= 100);
+    lineItems = receiptCleanLineItems(lineItems, breakdown.subtotal ?? (total != null ? total + (breakdown.discount ?? 0) - (breakdown.tax ?? 0) : null));
+    let amountGuess = !!breakdown.amountGuess;
+    // 整張都沒有「總計」之類的字：原本會拿最大的數字當總額，比品項合計還小就一定不對
+    if (total != null && lineItems.length >= 2 && !lines.some(l => RCPT_TOTAL_RE.test(l) || RCPT_SUBTOTAL_RE.test(l) || RCPT_DISCOUNT_RE.test(l))
+        && total < lineItems.reduce((a, x) => a + x.price, 0) - 0.011) total = null;
+    if (total == null && lineItems.length) {
+        // 完全沒讀到總額：先用品項合計填上，不要留白
+        total = Math.round(lineItems.reduce((a, x) => a + x.price, 0) * 100) / 100;
+        amountGuess = true;
+        breakdown.amountWarnings = ["沒讀到總額，先用品項合計填上，請核對收據。"];
+    }
     const items = lineItems.length ? lineItems.map(x => x.name).slice(0, 8) : extractReceiptItems(lines, merchant, invoiceNo);
     return {
-        merchant, merchantScore: merchantPick.score, invoiceNo, date, currency, amount: total, lineItems,
+        merchant, merchantScore: merchantPick.score, invoiceNo, date, currency, amount: total, amountGuess, lineItems,
         subtotal: breakdown.subtotal, discount: breakdown.discount, tax: breakdown.tax,
         amountWarnings: breakdown.amountWarnings,
         items, recognizedAt: new Date().toISOString(),
@@ -4687,11 +4734,11 @@ async function handleOCR(file) {
                 text,
                 parsed,
                 confidence: Number.isFinite(result?.data?.confidence) ? result.data.confidence : null,
-                score: scoreOcrText(text) + fields * 45 + (parsed.amount != null ? 25 : 0) + (parsed.date ? 15 : 0)
+                score: scoreOcrText(text) + fields * 45 + (parsed.amount != null && !parsed.amountGuess ? 25 : 0) + (parsed.date ? 15 : 0)
             });
             // 第一張（增強灰階）已經夠好就不用再跑二值化版本，省時間。
             const conf = Number(result?.data?.confidence);
-            if (i === 0 && parsed.amount != null && Number.isFinite(conf) && conf >= 72) break;
+            if (i === 0 && parsed.amount != null && !parsed.amountGuess && Number.isFinite(conf) && conf >= 72) break;
         }
         results.sort((a,b) => b.score - a.score || (b.confidence ?? 0) - (a.confidence ?? 0));
         const best = results[0];
@@ -10678,11 +10725,11 @@ function v7BindItemSplit() {
 
 // ===== 版本與更新 =====
 // 每次推新版請把 APP_VERSION、APP_BUILD 和 <meta name="app-version"> 一起改
-var APP_VERSION = "3.1.1";
+var APP_VERSION = "3.1.2";
 // 記帳頁預設的類型：個人
 var V7_DEFAULT_TYPE = "personal";
 var APP_BUILD = "2027-01-02";
-var APP_NOTES = "主題和 CHI 同步（12 種）；輸入項目自動選類別；付款人排版改善";
+var APP_NOTES = "收據金額辨識更準：認得「消費金額」等寫法，讀到品項就不會留白";
 var v7LastUpdateCheck = 0;
 function v7CompareVersion(a, b) {
     const pa = String(a || "0").split(".").map(n => parseInt(n, 10) || 0), pb = String(b || "0").split(".").map(n => parseInt(n, 10) || 0);
