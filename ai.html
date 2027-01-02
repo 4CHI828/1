@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>奇奇828 工具導覽</title>
-<!-- 版本 1.1.3 -->
+<!-- 版本 1.1.4 -->
 <meta name="theme-color" content="#1e293b">
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('chichi_theme')||'default'}catch{}</script>
 <style>
@@ -30,7 +30,17 @@ a{color:inherit;text-decoration:none;white-space:nowrap}
 header{flex:none;position:relative;display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;padding:6px 14px 20px 20px;background:var(--bar);color:var(--text)}
 .brand{font-size:23px;margin-right:22px;white-space:nowrap}
 .brand b{font-weight:inherit;color:var(--on)}
-nav{display:flex;overflow-x:auto;scrollbar-width:none}
+.menu{position:relative;min-width:0}
+nav{display:flex;overflow-x:auto;scrollbar-width:none;scroll-padding-inline:46px;--l:0px;--r:0px;
+  -webkit-mask:linear-gradient(to right,transparent var(--l),#000 calc(var(--l)*1.7),#000 calc(100% - var(--r)*1.7),transparent calc(100% - var(--r)));
+  mask:linear-gradient(to right,transparent var(--l),#000 calc(var(--l)*1.7),#000 calc(100% - var(--r)*1.7),transparent calc(100% - var(--r)))}
+.menu.l nav{--l:34px}.menu.r nav{--r:34px}
+/* 滑動箭頭：那一邊還有選單時才出現 */
+.arr{position:absolute;top:0;bottom:0;width:44px;padding:0;border:0;background:none;color:var(--on);cursor:pointer;display:grid;place-items:center;visibility:hidden;opacity:0;transition:opacity .2s,visibility .2s;touch-action:manipulation}
+.arr svg{width:32px;height:32px;padding:8px;border-radius:50%;border:1px solid var(--line);background:var(--bar);fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.arr:hover svg{background:var(--on);color:var(--onText)}
+#prev{left:-4px}#next{right:-4px}
+.menu.l #prev,.menu.r #next{visibility:visible;opacity:1}
 nav::-webkit-scrollbar{display:none}
 nav a{display:flex;align-items:center;min-height:46px;padding:0 17px;opacity:.74}
 nav a:hover{opacity:1}
@@ -54,16 +64,22 @@ iframe{flex:1;width:100%;min-height:0;border:0;background:#fff}
 @media(max-width:820px){
   header{grid-template-columns:1fr auto;padding:4px 8px 20px 16px}
   .brand{margin:0}
-  nav{grid-row:2;grid-column:1/-1;margin:0 -8px 0 -16px;padding:0 2px}
+  .menu{grid-row:2;grid-column:1/-1;margin:0 -8px 0 -16px}
+  nav{padding:0 2px}
+  #prev{left:0}#next{right:0}
   nav a{padding:0 14px}
 }
-@media(prefers-reduced-motion:reduce){.rainbow i{transition:none}}
+@media(prefers-reduced-motion:reduce){.rainbow i,.arr{transition:none}}
 </style>
 </head>
 <body>
 <header id="bar">
   <div class="brand">奇奇<b>828</b></div>
-  <nav id="nav" aria-label="網站選單"></nav>
+  <div class="menu" id="menu">
+    <nav id="nav" aria-label="網站選單"></nav>
+    <button class="arr" id="prev" type="button" title="往左滑" aria-label="選單往左滑"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button class="arr" id="next" type="button" title="往右滑" aria-label="選單往右滑"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
   <div class="tools">
     <button class="act" id="reload" type="button" title="強制重新整理" aria-label="強制重新整理"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7"/></svg><span>強制重新整理</span></button>
     <a class="act" id="open" target="_blank" rel="noopener" title="開新分頁" aria-label="開新分頁"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v6H4V6h6"/></svg><span>開新分頁</span></a>
@@ -254,7 +270,16 @@ function moveLine(shape) {
   geo0 = geo; geo = tabBox(); t0 = performance.now(); wake();
 }
 function busy(on) { loading = on; clearTimeout(slow); if (on) slow = setTimeout(() => busy(false), 20000); wake(); }
-const place = () => { geo = geo0 = tabBox(); wake(); };
+// 滑動箭頭：一次滑大約七成寬，到底的那一邊就藏起來
+const arrows = () => {
+  const n = $('nav'), most = n.scrollWidth - n.clientWidth;
+  $('menu').classList.toggle('l', n.scrollLeft > 2);
+  $('menu').classList.toggle('r', n.scrollLeft < most - 2);
+};
+const slide = d => $('nav').scrollBy({left: d * Math.max(120, $('nav').clientWidth * .7), behavior: calm.matches ? 'auto' : 'smooth'});
+$('prev').onclick = () => slide(-1);
+$('next').onclick = () => slide(1);
+const place = () => { arrows(); geo = geo0 = tabBox(); wake(); };
 addEventListener('resize', place);
 $('nav').addEventListener('scroll', place);
 $('nav').addEventListener('wheel', e => { if (!e.deltaX && $('nav').scrollWidth > $('nav').clientWidth) { e.preventDefault(); $('nav').scrollLeft += e.deltaY; } }, {passive: false});
