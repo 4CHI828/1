@@ -16,7 +16,7 @@ button:disabled{opacity:.45;cursor:default}
 :focus-visible,.photo:focus-within{outline:3px solid #fff;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
-<script>self.SOLO="1.0.0"</script>
+<script>self.SOLO="1.0.1"</script>
 <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#7d1020">
 <script>if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{})</script>
 </head>
@@ -110,6 +110,7 @@ section{background:var(--deep)}section h2{font-size:24px;line-height:1.2;margin:
 h3{display:flex;justify-content:space-between;align-items:end;gap:10px;font-size:16px;margin:18px 0 0;padding-bottom:6px;border-bottom:2px solid var(--soft)}h3 span:last-child{white-space:nowrap}
 .r{display:grid;grid-template-columns:52px minmax(0,1fr) auto 44px;gap:8px;align-items:center;border-bottom:1px solid #8f3340;min-height:52px;padding:6px 0;font-variant-numeric:tabular-nums}
 .r span{color:var(--soft);font-size:14px;overflow-wrap:anywhere}.r b{font-size:18px}.w{color:var(--gold)}
+.r small{display:block;font-size:13px;font-weight:500;color:var(--soft)}
 .r em{display:block;font-style:normal;color:#fff}
 .r button,#more{background:transparent;text-decoration:underline;font-size:14px;padding:0}
 #undo{background:#fff;color:var(--red);padding:0 14px;margin-top:10px}
@@ -122,10 +123,12 @@ dialog{border:0;border-radius:16px;background:var(--bg);color:var(--ink);padding
 dialog .act button{font-size:16px}#eok{background:#fff!important;color:var(--red)!important;font-weight:800}
 #scv{position:relative;width:fit-content;max-width:100%;margin:8px auto}#scv video{display:block;max-width:100%;max-height:50dvh;border-radius:10px;background:#000}#scv canvas{position:absolute;inset:0;width:100%;height:100%}
 #scm{margin:4px 0;min-height:48px}#scl{display:flex;flex-wrap:wrap;gap:6px;min-height:48px;margin-bottom:10px}#scl button{background:#fff;color:var(--red);font-weight:800;padding:0 10px;font-size:18px}#scl .bk{color:var(--black)}dialog .act .go{background:#fff;color:var(--red);font-weight:800}
+.ck{display:flex;flex-wrap:wrap;gap:4px 18px}.ck label{display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}.ck input{width:22px;height:22px;accent-color:var(--gold)}
+#shi{display:block;width:100%;max-width:420px;margin:8px auto;border-radius:10px;border:1px solid #a3404f}#shm{min-height:24px;margin:8px 0}#shd .act{position:sticky;bottom:-18px;background:var(--bg);margin:0 -16px -18px;padding:12px 16px 18px}
 #em{font-size:22px;font-weight:800;margin:4px 0 14px}
 </style>
 <div class="in">
-<div class="top"><h2>我的輸贏紀錄</h2><div><button id="addold">補記一局</button><button id="csv">匯出</button><button id="bak">備份</button><button id="res0">還原</button><input id="resf" type="file" accept=".json,application/json" hidden></div></div>
+<div class="top"><h2>我的輸贏紀錄</h2><div><button id="shot">截圖</button><button id="addold">補記一局</button><button id="csv">匯出</button><button id="bak">備份</button><button id="res0">還原</button><input id="resf" type="file" accept=".json,application/json" hidden></div></div>
 <div class="sum" id="sum"></div>
 <button id="undo" hidden></button><p id="msg2" role="status"></p>
 <div id="hist"></div>
@@ -142,6 +145,11 @@ dialog .act button{font-size:16px}#eok{background:#fff!important;color:var(--red
 <dialog id="scd" aria-labelledby="sct"><h2 id="sct">即時掃描（試用）</h2><p id="scm" role="status"></p>
 <div id="scv"><video id="scvid" playsinline muted></video><canvas id="scc"></canvas></div><div id="scl"></div>
 <div class="act"><button id="scok" class="go">用這些牌</button><button id="scre">重新掃描</button><button id="scx">關閉</button></div></dialog>
+<dialog id="shd" aria-labelledby="sht"><h2 id="sht">輸贏紀錄截圖</h2>
+<div class="g"><label for="sh-r">範圍<select id="sh-r"></select></label></div>
+<div class="ck"><label><input type="checkbox" id="sh-c" checked>顯示我的牌</label><label><input type="checkbox" id="sh-o">顯示其他人分數</label><label><input type="checkbox" id="sh-n">顯示備註</label></div>
+<img id="shi" alt="輸贏紀錄截圖預覽"><p id="shm" role="status"></p>
+<div class="act"><button id="shsave" class="go">存成圖片</button><button id="shshare">分享</button><button id="shx">關閉</button></div></dialog>
 <dialog id="dlg" aria-labelledby="et"><h2 id="et"></h2>
 <div class="g"><label class="l" for="e-at">日期和時間<input id="e-at" type="datetime-local"></label>
 <label for="e-n">人數<select id="e-n"><option value="2">2 人</option><option value="3">3 人</option><option value="4">4 人</option></select></label>
@@ -185,11 +193,14 @@ const packO=(P,N,n)=>P.slice(0,n-1).some(x=>x!=='')?P.slice(0,n-1).map((p,i)=>({
 const two=x=>String(x).padStart(2,'0'),day=t=>{const d=new Date(t);return`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}（${'日一二三四五六'[d.getDay()]}）`},hm=t=>{const d=new Date(t);return two(d.getHours())+':'+two(d.getMinutes())},ym=t=>{const d=new Date(t);return d.getFullYear()+'/'+two(d.getMonth()+1)},loc=t=>{const d=new Date(t);return`${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}T${hm(t)}`};
 const uid=t=>t+'-'+Math.random().toString(36).slice(2,7),face=k=>SU[k[0]]+'\uFE0E'+RK[k.slice(1)];
 const store=()=>{const j=JSON.stringify({set:S.set,D,pend,dirty});let ok=true;try{localStorage.setItem(KEY,j)}catch{ok=false}if(APP)ok=Native.put(j)||ok;if(SOLO&&!ok)$('sync').textContent='存檔失敗，手機空間可能不足，請先備份。'};
+// 獨立網頁版：同一個瀏覽器可能開兩個撿紅點，存檔前先拿最新的紀錄，才不會互相蓋掉
+function pull(){if(!SOLO||APP)return false;try{const o=JSON.parse(localStorage.getItem(KEY)||'null');if(o?.D&&JSON.stringify(o.D)!==JSON.stringify(D)){D={games:o.D.games||[],sessions:o.D.sessions||[]};return true}}catch{}return false}
+addEventListener('storage',e=>{if(e.key===KEY&&pull()){hist();if(S.E&&!S.E.isNew&&!D.games.some(r=>r.id===S.E.id))closeE()}});
 const draft=()=>{try{sessionStorage.setItem(KEY+'-draft',JSON.stringify({v:2,own:S.own,unsure:S.unsure,direct:S.direct,oth:S.oth}))}catch{}};
-const status=()=>{if(SOLO){$('sync').textContent=APP?'紀錄只存在這支手機的 App 裡。移除 App 或換手機前，請先按「備份」。':'紀錄只存在這個瀏覽器裡。清除瀏覽資料或換手機前，請先按「備份」。';return}$('sync').textContent=pend.length||dirty?(db?'有資料還沒同步到帳號，會自動再試。':'紀錄先存在這台裝置。'):synced?'紀錄已存到你的帳號。':''};
+const status=()=>{if(SOLO){const bk=+S.set.bak||0,nw=D.games.filter(r=>r.at>bk).length;$('sync').textContent=(bk?`上次備份：${day(bk)}${nw?`，之後又記了 ${nw} 局。`:'。'}`:D.games.length>=10?'還沒備份過。':'')+(APP?'紀錄只存在這支手機的 App 裡。移除 App 或換手機前，請先按「備份」。':'紀錄只存在這個瀏覽器裡。清除瀏覽資料或換手機前，請先按「備份」。');return}$('sync').textContent=pend.length||dirty?(db?'有資料還沒同步到帳號，會自動再試。':'紀錄先存在這台裝置。'):synced?'紀錄已存到你的帳號。':''};
 const active=()=>D.sessions.filter(s=>!s.end).sort((a,b)=>b.start-a.start)[0];
 
-const chain={};
+const chain={};let kept0=false;
 const push=p=>chain[p]=(chain[p]||Promise.resolve()).then(async()=>{
   if(!db||!pend.includes(p))return;
   const[c,i]=p.split('/'),get=()=>D[c].find(x=>x.id===i),o=get();
@@ -197,8 +208,8 @@ const push=p=>chain[p]=(chain[p]||Promise.resolve()).then(async()=>{
   status();
 });
 const flush=()=>{pend.slice().forEach(push);if(dirty)pushSet()};
-addEventListener('online',flush);document.addEventListener('visibilitychange',()=>{if(!document.hidden){hist();flush()}});
-function put(c,id,o,quiet){D[c]=D[c].filter(x=>x.id!==id);if(o)D[c].push(o);const p=c+'/'+id;if(!SOLO&&!pend.includes(p))pend.push(p);if(quiet)return;store();hist();push(p)}
+addEventListener('online',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden){if(scan?.st)endScan();if(stream){stopCam();msg='';draw()}}else{pull();hist();flush()}});
+function put(c,id,o,quiet){if(!quiet)pull();if(SOLO&&!APP&&!kept0){kept0=true;navigator.storage?.persist?.().catch(()=>{})}D[c]=D[c].filter(x=>x.id!==id);if(o)D[c].push(o);const p=c+'/'+id;if(!SOLO&&!pend.includes(p))pend.push(p);if(quiet)return;store();hist();push(p)}
 
 const grid=(c,own,un,at)=>['H','D','SC'].map(g=>deck(c).filter(k=>g.includes(k[0]))).filter(a=>a.length).map(a=>`<div class="suit">${a.map(k=>{const on=own.includes(k),s=k[0],r=RK[k.slice(1)];return`<button id="${at}${k}" data-${at}="${k}" aria-pressed="${on}" class="k${'SC'.includes(s)?' bk':''}${un.includes(k)?' q':''}" aria-label="${SN[s]} ${r}，${val(k,c)} 分"><strong>${r}</strong><i>${SU[s]}&#xFE0E;</i><small>${val(k,c)}分</small><span>${on?'我的':''}</span></button>`}).join('')}</div>`).join('');
 function draw(){
@@ -208,8 +219,9 @@ function draw(){
   $('cfgs').textContent=`設定：${S.set.n} 人，一分 ${f(S.set.rate)} 元，基本分 ${f(c.base)}`;
   $('res').className='res'+(c.has&&c.money>0?' win':'');
   $('big').textContent=c.has?wl(c.money)+' 元':'這局還沒記';
-  $('sub').textContent=c.has?`得分 ${f(c.pts)}，基本分 ${f(c.base)}，${c.pts>=c.base?'多':'少'} ${f(Math.abs(c.pts-c.base))} 分。${c.money<0?'要付 '+f(-c.money)+' 元':c.money>0?'可收 '+f(c.money)+' 元':''}`:`拍下吃到的牌，或在下面點牌。基本分 ${f(c.base)} 分。`;
+  $('sub').textContent=c.has?`得分 ${f(c.pts)}，基本分 ${f(c.base)}，${c.pts>=c.base?'多':'少'} ${f(Math.abs(c.pts-c.base))} 分。${c.money<0?'要付 '+f(-c.money)+' 元。':c.money>0?'可收 '+f(c.money)+' 元。':''}`:`拍下吃到的牌，或在下面點牌。基本分 ${f(c.base)} 分。`;
   if(!+S.set.rate)$('sub').textContent+=' 「一分幾元」目前是 0，請到設定填。';
+  if(c.pts>Math.round(c.auto*S.set.n))$('sub').textContent+=` 得分超過整副牌的 ${f(c.auto*S.set.n)} 分，請檢查。`;
   $('msg').textContent=msg;$('again').hidden=!last||busy;$('ptxt').textContent=busy?'認牌中…':S.own.length?($('addp').checked?'加拍一張':'重新拍照'):'拍照';$('pbox').classList.toggle('busy',busy);$('shoot').disabled=$('snap').disabled=$('scan').disabled=busy;
   $('cards').innerHTML=grid(S.set,S.own,S.unsure,'k');
   const my=c.d.filter(k=>S.own.includes(k));
@@ -229,10 +241,10 @@ function hist(){
   for(const[k,g]of m){
     if(seen>=lim)break;seen+=g.length;
     const inS=!!g[0].ses,s=D.sessions.find(x=>x.id===k),st=s?s.start:Math.min(...g.map(r=>r.at));
-    h+=`<h3><span>${inS?`${sesName({start:st})}的場，${g.length} 局`:day(g[0].at)}</span><span class="${cls(total(g))}">${wl(total(g))} 元</span></h3>`+g.map(r=>`<div class="r"><b>${hm(r.at)}</b><span>${f(r.pts)} 分，基本分 ${f(r.base)}，${+r.n} 人，一分 ${f(r.rate)} 元${r.cards?.length?`<em>${r.cards.filter(k=>all.includes(k)).map(face).join(' ')}</em>`:''}${r.oth?.length?`<br>${r.oth.map(o=>esc(o.name)+' '+(o.pts==null?'未填':f(o.pts)+' 分')).join('，')}`:''}${r.note?`<br>${esc(r.note)}`:''}</span><b class="${cls(r.money)}">${wl(r.money)}</b><button data-ed="${esc(r.id)}" aria-label="修改 ${hm(r.at)} 這局">修改</button></div>`).join('');
+    h+=`<h3><span>${inS?`${sesName({start:st})}的場，${g.length} 局`:day(g[0].at)}</span><span class="${cls(total(g))}">${wl(total(g))} 元</span></h3>`+g.map(r=>`<div class="r"><b>${hm(r.at)}${inS&&day(r.at)!==day(st)?`<small>${new Date(r.at).getMonth()+1}/${new Date(r.at).getDate()}</small>`:''}</b><span>${f(r.pts)} 分，基本分 ${f(r.base)}，${+r.n} 人，一分 ${f(r.rate)} 元${r.cards?.length?`<em>${r.cards.filter(k=>all.includes(k)).map(face).join(' ')}</em>`:''}${r.oth?.length?`<br>${r.oth.map(o=>esc(o.name)+' '+(o.pts==null?'未填':f(o.pts)+' 分')).join('，')}`:''}${r.note?`<br>${esc(r.note)}`:''}</span><b class="${cls(r.money)}">${wl(r.money)}</b><button data-ed="${esc(r.id)}" aria-label="修改 ${hm(r.at)} 這局">修改</button></div>`).join('');
   }
   $('hist').innerHTML=R.length?h+(seen<R.length?'<button id="more">顯示更早的紀錄</button>':''):'<p>還沒有紀錄。算好後按「記下這局」，日期和時間會自動記下來。</p>';
-  $('csv').disabled=!R.length;status();stats();
+  $('csv').disabled=$('shot').disabled=!R.length;status();stats();
 }
 let pts=[];
 function stats(){
@@ -267,7 +279,7 @@ const fields=()=>[...F,'base','note'].forEach(i=>$(i).value=S.set[i]??'');
 const ofill=()=>{for(let i=0;i<3;i++){$('o'+i+'n').value=S.set.opp?.[i]||'';$('o'+i+'p').value=S.oth[i]}if(S.oth.some(x=>x!==''))$('od').open=true};
 let setT;
 async function pushSet(){if(!db)return;const j=JSON.stringify(S.set);try{await db.doc('settings/main').set(JSON.parse(j));if(JSON.stringify(S.set)===j){dirty=false;synced=true;store()}}catch{}status()}
-function saveSet(){touched=true;dirty=!SOLO;const{n,base,ra,sa,ca}=S.set;S.set.by={...S.set.by,[n]:{base,ra,sa,ca}};store();clearTimeout(setT);setT=setTimeout(pushSet,600)}
+function saveSet(){pull();touched=true;dirty=!SOLO;const{n,base,ra,sa,ca}=S.set;S.set.by={...S.set.by,[n]:{base,ra,sa,ca}};store();clearTimeout(setT);setT=setTimeout(pushSet,600)}
 
 function eform(){const E=S.E;$('e-at').value=E.time;$('e-n').value=E.n;$('e-rate').value=E.rate;$('e-base').value=E.base;$('e-pts').value=E.pts;$('e-note').value=E.note||'';E.P??=['','',''];E.N??=[];for(let i=0;i<3;i++){$('x'+i+'n').value=E.N[i]||'';$('x'+i+'p').value=E.P[i]}$('xd').open=E.P.some(x=>x!=='');
   $('e-ses').innerHTML='<option value="">不屬於任何一場</option>'+D.sessions.slice().sort((a,b)=>b.start-a.start).map(s=>`<option value="${esc(s.id)}">${sesName(s)}</option>`).join('');$('e-ses').value=E.ses||''}
@@ -292,8 +304,9 @@ async function saveFile(name,data,type){
   try{const d=await window.claude?.use?.('downloads');if(!d){m.textContent='這裡不能下載檔案，請用瀏覽器開這頁再試。';return false}await d.save({filename:name,data});return true}
   catch(e){m.textContent=e?.code==='declined'?'沒有存檔。要存的話再按一次。':e?.code==='rate_limited'?'存檔太頻繁，請稍等再試。':'這裡不能存檔，請用瀏覽器或電腦開這頁再試。';return false}
 }
-self.appSaved=t=>$('msg2').textContent=t;
-async function backup(){const d=loc(Date.now()).slice(0,10);if(await saveFile(`撿紅點備份-${d}.json`,JSON.stringify({app:'redpoint',v:1,at:Date.now(),set:S.set,D}),'application/json'))$('msg2').textContent=`已備份 ${D.games.length} 局。`}
+let bakWait=false;const baked=()=>{S.set.bak=Date.now();saveSet();status()};
+self.appSaved=t=>{$('msg2').textContent=t;$('shm').textContent=t;if(bakWait&&t.startsWith('已經存好'))baked();bakWait=false};
+async function backup(){const d=loc(Date.now()).slice(0,10);bakWait=APP;if(await saveFile(`撿紅點備份-${d}.json`,JSON.stringify({app:'redpoint',v:1,at:Date.now(),set:S.set,D}),'application/json')){$('msg2').textContent=`已備份 ${D.games.length} 局。`;baked()}}
 async function restore(file){
   const m=$('msg2');let o;
   try{if(file.size>2e7)throw 0;o=JSON.parse(await file.text());if(o.app!=='redpoint'||!Array.isArray(o.D?.games))throw 0}catch{m.textContent='這不是撿紅點的備份檔。';return}
@@ -303,6 +316,61 @@ async function restore(file){
   if(!g.size&&o.set&&[2,3,4].includes(o.set.n)){const q=o.set,c=y=>({base:y.base===''||y.base==null?'':N(y.base),ra:N(y.ra,20),sa:N(y.sa),ca:N(y.ca)});Object.assign(S.set,{n:q.n,rate:N(q.rate,1),...c(q),note:T(q.note),opp:(Array.isArray(q.opp)?q.opp:[]).slice(0,3).map(y=>T(y,10)),by:Object.fromEntries([2,3,4].filter(n=>q.by?.[n]).map(n=>[n,c(q.by[n])]))});saveSet();fields();ofill()}
   store();hist();draw();ps.forEach(push);m.textContent=k?`已還原 ${k} 局。原本就有的紀錄沒有重複加入。`:'備份裡的紀錄這裡都已經有了。';
 }
+// ── 輸贏紀錄截圖：用畫布畫成一張圖，不含操作按鈕 ──
+let shBlob=null,shName='',shNo=0;
+function shRange(){
+  const R=D.games,now=Date.now(),a=active(),out=[],add=(v,t,g,sub)=>{if(g.length)out.push({v,t,sub,g:g.slice().sort((x,y)=>x.at-y.at)})};
+  if(a)add('s'+a.id,'這一場',R.filter(r=>r.ses===a.id),sesName(a));
+  const ls=D.sessions.filter(s=>s.end).sort((x,y)=>y.start-x.start).find(s=>R.some(r=>r.ses===s.id));if(ls)add('s'+ls.id,'最近一場',R.filter(r=>r.ses===ls.id),sesName(ls));
+  add('d','今天',R.filter(r=>day(r.at)===day(now)),day(now));
+  for(const m of[...new Set(R.map(r=>ym(r.at)))].sort().reverse())add('m'+m,m===ym(now)?'本月':m,R.filter(r=>ym(r.at)===m),m);
+  const q=R.map(r=>r.at);if(q.length)add('all','全部',R,`${day(Math.min(...q))}～${day(Math.max(...q))}`);return out;
+}
+function shPaint(x,opt){
+  const W=1080,P=56,c=document.createElement('canvas'),g=c.getContext('2d'),FF='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif',font=(n,w=500)=>g.font=`${w} ${n}px ${FF}`;
+  const wrap=(t,n,w)=>{font(n);const L=[];let b='';for(const ch of t.split(/(?<= )|(?=[\u3000-\u9fff\uff00-\uffef])/)){if(b&&g.measureText(b+ch).width>w){L.push(b.trim());b=''}b+=ch}if(b.trim())L.push(b.trim());return L};
+  const G=x.g,t=total(G),win=G.filter(r=>r.money>0).length,sum=G.length>30,rows=[];
+  if(sum){const m=new Map();for(const r of G)m.set(day(r.at),[...(m.get(day(r.at))||[]),r]);const A=[...m],cut=A.slice(-40);if(A.length>40)rows.push({a:'更早',b:`${A.length-40} 天`,m:total(A.slice(0,-40).flatMap(q=>q[1])),L:[]});for(const[d,q]of cut)rows.push({a:d.replace(/^\d+\//,''),b:`${q.length} 局，贏 ${q.filter(r=>r.money>0).length} 局`,m:total(q),L:[]})}
+  else{let pd='';for(const r of G){const d=day(r.at),L=[];
+    if(opt.c&&r.cards?.length)L.push(...wrap(r.cards.filter(k=>all.includes(k)).map(face).join(' '),30,620).map(t=>({t,c:'#fff'})));
+    if(opt.o&&r.oth?.length)L.push(...wrap(r.oth.map(o=>o.name+' '+(o.pts==null?'未填':f(o.pts)+' 分')).join('，'),28,620).map(t=>({t,c:'#f6cdd0'})));
+    if(opt.n&&r.note)L.push(...wrap(r.note,28,620).map(t=>({t,c:'#f6cdd0'})));
+    rows.push({d:d!==pd&&G.some(q=>day(q.at)!==d)?d:'',a:hm(r.at),b:`${f(r.pts)} 分（基本分 ${f(r.base)}）`,m:r.money,L});pd=d}}
+  const chart=G.length>2,top=chart?700:470,h=r=>(r.d?64:0)+86+r.L.length*42,H=top+rows.reduce((a,r)=>a+h(r),0)+110;
+  c.width=W;c.height=H;g.textBaseline='alphabetic';
+  g.fillStyle='#7d1020';g.fillRect(0,0,W,H);g.fillStyle='#5c0915';g.fillRect(0,top,W,H-top);
+  const put=(t,X,Y,n,w,col,al='left',max)=>{font(n,w);g.fillStyle=col;g.textAlign=al;g.fillText(t,X,Y,max)};
+  put('撿紅點 輸贏紀錄',P,92,46,800,'#fff');put(x.t+'　'+x.sub,P,146,32,500,'#f6cdd0','left',W-2*P);
+  put(wl(t)+' 元',P,290,112,800,t>0?'#ffd34d':'#fff','left',W-2*P);
+  const mo=G.map(r=>r.money),st=[['局數',G.length+' 局'],['勝率',Math.round(win/G.length*100)+'%'],['最好一局',wl(Math.max(...mo))],['最差一局',wl(Math.min(...mo))]];
+  st.forEach(([a,b],i)=>{const X=P+i*(W-2*P)/4;put(a,X,366,28,500,'#f6cdd0');put(b,X,412,38,800,'#fff','left',(W-2*P)/4-14)});
+  if(chart){let s=0;const y=[0,...mo.map(m=>s+=m)],lo=Math.min(...y),hi=Math.max(...y),X=i=>P+(W-2*P)*i/(y.length-1),Y=v=>650-170*(v-lo)/(hi-lo||1);
+    g.strokeStyle='#a3404f';g.lineWidth=2;g.beginPath();g.moveTo(P,Y(0));g.lineTo(W-P,Y(0));g.stroke();g.strokeStyle='#ffd34d';g.lineWidth=5;g.lineJoin='round';g.beginPath();y.forEach((v,i)=>i?g.lineTo(X(i),Y(v)):g.moveTo(X(i),Y(v)));g.stroke();g.fillStyle='#ffd34d';g.beginPath();g.arc(X(y.length-1),Y(s),10,0,7);g.fill();put('累計走勢',P,464,26,500,'#f6cdd0')}
+  let Y=top;for(const r of rows){
+    if(r.d){put(r.d,P,Y+46,28,800,'#f6cdd0');Y+=64}
+    put(r.a,P,Y+54,34,800,'#fff','left',170);put(r.b,P+190,Y+54,32,500,'#f6cdd0','left',500);put(wl(r.m),W-P,Y+54,40,800,r.m>0?'#ffd34d':'#fff','right',270);
+    r.L.forEach((l,i)=>put(l.t,P+190,Y+96+i*42,l.c==='#fff'?30:28,500,l.c,'left',640));
+    Y+=86+r.L.length*42;g.fillStyle='#8f3340';g.fillRect(P,Y-2,W-2*P,2)}
+  put(`撿紅點計分　${day(Date.now())} ${hm(Date.now())}`,P,H-44,26,500,'#f6cdd0');return c;
+}
+async function shDraw(){
+  const no=++shNo,A=shRange(),x=A.find(q=>q.v===$('sh-r').value)||A[0];$('shsave').disabled=$('shshare').disabled=true;if(!x)return;
+  await document.fonts?.ready;const b=await new Promise(y=>shPaint(x,{c:$('sh-c').checked,o:$('sh-o').checked,n:$('sh-n').checked}).toBlob(y,'image/png'));if(no!==shNo)return;
+  if(!b){$('shm').textContent='圖片太大畫不出來，請選小一點的範圍。';return}
+  shBlob=b;shName=`撿紅點-${x.t.replace(/\W*\//g,'-')}-${loc(Date.now()).slice(0,10)}.png`;const u=$('shi').src;$('shi').src=URL.createObjectURL(b);if(u)URL.revokeObjectURL(u);
+  $('shsave').disabled=$('shshare').disabled=false;
+}
+function shOpen(){
+  const A=shRange();$('sh-r').innerHTML=A.map(x=>`<option value="${esc(x.v)}">${esc(x.t)}（${x.g.length} 局）</option>`).join('');$('shm').textContent='';$('shsave').textContent=APP?'存到相簿':'存成圖片';
+  let can=APP;try{can=can||SOLO&&!!navigator.canShare?.({files:[new File(['x'],'a.png',{type:'image/png'})]})}catch{}$('shshare').hidden=!can;$('shd').showModal();shDraw();
+}
+async function shOut(share){
+  const m=$('shm');if(!shBlob)return;
+  if(APP){const d=await new Promise(y=>{const r=new FileReader();r.onload=()=>y(r.result.split(',')[1]);r.readAsDataURL(shBlob)});m.textContent='處理中…';Native.image(d,shName,share);return}
+  if(share)try{await navigator.share({files:[new File([shBlob],shName,{type:'image/png'})]});return}catch(e){if(e?.name==='AbortError')return;m.textContent='這裡不能直接分享，改成存檔。'}
+  if(await saveFile(shName,shBlob,'image/png'))m.textContent='圖片已存到下載資料夾。';else m.textContent=$('msg2').textContent;
+}
+for(const i of['sh-r','sh-c','sh-o','sh-n'])$(i).addEventListener('change',shDraw);
 async function shrink(file){
   const u=URL.createObjectURL(file),im=new Image();im.src=u;
   try{await im.decode()}finally{URL.revokeObjectURL(u)}
@@ -315,6 +383,7 @@ Codes: H1 to H13 hearts, D1 to D13 diamonds (1=A, 11=J, 12=Q, 13=K), S1 ace of s
 Answer with JSON only: {"cards":["H1"],"unsure":["D6"],"duplicates":[],"unreadable":0}. "cards" is every card you identified, including best guesses; "unsure" lists the codes in "cards" you are not certain about; "unreadable" counts red cards visible but impossible to identify. If there are no playing cards, return empty lists.`;
 let last=null,loc0=null;
 async function readSolo(files,slow){
+  if(!autoModel()){msg='你現在用行動網路，手機認牌模型還沒下載（約 45 MB）。要用的話請按上面的「下載手機認牌模型」，或先直接點牌。';draw();return}
   const prev=[S.own,S.unsure,S.direct],before=slow?last.before:$('addp').checked?S.own.slice():[],keep=S.unsure.filter(k=>before.includes(k));
   busy=true;msg=ses?'正在認牌…':'正在準備手機認牌模型，第一次會比較久…';draw();await new Promise(y=>setTimeout(y,30));
   try{
@@ -467,7 +536,7 @@ async function localRead(blobs,sizes=[640,1024]){
   }
   return{cards:Object.keys(best).filter(k=>best[k]>=.8),unsure:Object.keys(best).filter(k=>best[k]>=.8&&best[k]<.575*sizes.length)};
 }
-const autoModel=()=>{if(ses)return true;try{if(localStorage.getItem(KEY+'-model'))return true}catch{}const n=navigator.connection;return!(n?.saveData||n?.type==='cellular')};
+const autoModel=()=>{if(ses||mp||APP)return true;try{if(localStorage.getItem(KEY+'-model'))return true}catch{}const n=navigator.connection;return!(n?.saveData||n?.type==='cellular')};
 // 同一位置連續看到、多數一致才算，避免單一畫面認錯
 function vote(K){
   for(const t of tracks)t.miss++;
@@ -513,9 +582,10 @@ document.addEventListener('click',e=>{
     case'shoot':openCam();return;case'scan':openScan();return;case'mdb':if(PICKM&&!picked){caches?.open('redpoint-model-1').then(c=>c.match('lib/cards.bin')).catch(()=>null).then(h=>h?loadModel().catch(()=>{}):$('mdf').click());return}loadModel().catch(e=>console.error(e));return;case'scx':endScan();return;case'scre':scGot=new Set();scNo=new Set();tracks=[];slist();return;
     case'scok':{const a=slist();endScan();S.own=$('addp').checked?[...new Set([...S.own,...a])]:a;S.unsure=[];S.direct='';$('direct').value='';last=null;msg=`即時掃描找到 ${a.length} 張計分牌。這是試用功能，記錄前請和手上的牌對一下。`;draw();return}
 case'again':read([],true);return;case'abort':ctl?.abort();return;case'snap':snap();return;case'stop':stopCam();msg='';draw();return;
+    case'shot':shOpen();return;case'shsave':shOut(false);return;case'shshare':shOut(true);return;case'shx':$('shd').close();return;
     case'csv':csv();return;case'bak':backup();return;case'res0':$('resf').click();return;case'more':lim+=60;hist();return;
     case'eok':saveE();return;case'ecancel':closeE();return;
-    case'edel':{const o=D.games.find(r=>r.id===S.E.id);closeE();gone={c:'games',id:o.id,o,label:'復原刪除'};put('games',o.id,null);$('msg2').textContent='已刪除一局。';return}
+    case'edel':{const o=D.games.find(r=>r.id===S.E.id);closeE();if(!o)return;gone={c:'games',id:o.id,o,label:'復原刪除'};put('games',o.id,null);$('msg2').textContent='已刪除一局。';return}
     case'undo':{const g=gone;gone=null;$('msg2').textContent='';put(g.c,g.id,g.o);return}
     case'addold':{const n=S.set.n;openE({isNew:true,id:'',time:loc(Date.now()),n,rate:S.set.rate,base:S.set.base,ra:S.set.ra,sa:S.set.sa,ca:S.set.ca,pts:'',cards:[],note:S.set.note||'',ses:active()?.id||'',P:['','',''],N:[...(S.set.opp||[])]});return}
     case'sesb':{const a=active(),now=Date.now();
@@ -558,7 +628,7 @@ for(const i of['photo','cam'])$(i).addEventListener('change',e=>{const a=[...e.t
 
 $('resf').addEventListener('change',e=>{const x=e.target.files[0];e.target.value='';if(x)restore(x)});
 // App 的返回鍵：先關視窗
-self.appBack=()=>{for(const i of['scd','dlg'])if($(i).open){$(i).close();return true}return false};
+self.appBack=()=>{for(const i of['scd','shd','dlg'])if($(i).open){$(i).close();return true}return false};
 function start(d){
   try{const o=JSON.parse(localStorage.getItem(KEY)||(APP?Native.get():'')||'null');if(o){Object.assign(S.set,o.set);D.games=o.D?.games||o.R||[];D.sessions=o.D?.sessions||[];dirty=!!o.dirty;pend=(o.pend||[]).map(x=>x.includes('/')?x:'games/'+x)}}catch{}
   try{const q=JSON.parse(sessionStorage.getItem(KEY+'-draft'));if(q?.v===2){S.own=q.own;S.unsure=q.unsure;S.direct=q.direct;if(Array.isArray(q.oth))S.oth=q.oth}}catch{}
