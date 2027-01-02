@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#1e293b">
-  <meta name="version" content="1.1.15">
+  <meta name="version" content="1.1.16">
+  <!-- 奇奇工作站 版本 1.1.16（2027-01-02）：「奇奇」前面改成九個點按鈕，點開「全部連結」格狀選單；點過下方頁面後 Alt+數字仍可用（同網域）；手機換主題時選單不關並顯示名稱；備忘錄按鈕加大；修正按鈕對比與 Tab 停在隱藏按鈕；麥克風只開放自己的網站；加上分頁圖示與網頁說明 -->
   <!-- 奇奇工作站 版本 1.1.15（2026-12-31）：選單新增「撿紅點」（redpoint，在下方框架開啟），放在「收據分帳」後面，Alt+1～9 不變；框架對 4chi828.github.io 開放相機 -->
   <!-- 奇奇工作站 版本 1.1.14（2026-12-27）：選單新增「收據分帳」（costco.html，在下方框架開啟），放在「記帳」後面，Alt+1～9 不變 -->
   <!-- 奇奇工作站 版本 1.1.13（2026-12-24）：「南紀海岸」換成「熊本」（FF21.html，在下方框架開啟，Alt+9 不變） -->
@@ -20,7 +21,9 @@
   <!-- 1.1.3：上方連結間距縮小，相鄰連結文字之間約兩個空格寬 -->
   <!-- 1.1.2：右上五個主題色點換成一個七彩按鈕，點一下換下一個主題 -->
   <!-- 1.1.1：手機版把右上工具按鈕收進「更多」選單 -->
-  <link rel="preconnect" href="https://chi.xo.je" crossorigin>
+  <link rel="dns-prefetch" href="https://chi.xo.je">
+  <meta name="description" content="奇奇的個人生活工作站：常用工具、記帳、旅遊行程與隨手備忘錄。">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='5' fill='%231e293b'/%3E%3Cpath d='M6 6h.01M12 6h.01M18 6h.01M6 12h.01M12 12h.01M18 12h.01M6 18h.01M12 18h.01M18 18h.01' stroke='%2338bdf8' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
   <title>奇奇｜個人生活工作站</title>
 
   <!-- 在畫面繪製前先套用主題，避免重新整理時閃一下預設色 -->
@@ -292,16 +295,17 @@
       justify-content: center;
       cursor: pointer;
       opacity: 0;
+      visibility: hidden; /* 看不見時 Tab 鍵也不會停在上面 */
       pointer-events: none;
       box-shadow: 0 2px 8px rgba(0,0,0,.25);
-      transition: opacity .2s ease, background-color .15s ease, color .15s ease, border-color .15s ease;
+      transition: opacity .2s ease, visibility .2s ease, background-color .15s ease, color .15s ease, border-color .15s ease;
     }
-    .nav-arrow.show { opacity: 1; pointer-events: auto; }
+    .nav-arrow.show { opacity: 1; visibility: visible; pointer-events: auto; }
     .nav-arrow:hover,
     .nav-arrow.active { background: var(--accent); border-color: var(--accent); color: var(--bottom-bg); }
     .nav-arrow:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .nav-arrow .icon { width: 18px; height: 18px; }
-    .nav-arrow.left { left: 0; }
+    .nav-arrow.left { left: 12px; } /* 讓開九個點 */
     .nav-arrow.right { right: 0; }
     /* 手機 / 平板沒有「滑鼠停在上面」，維持用手指滑，不顯示箭頭 */
     @media (hover: none), (pointer: coarse) {
@@ -332,7 +336,10 @@
       cursor: pointer;
       transition: background-color 0.2s ease, color 0.2s ease;
     }
-    .brand .icon { stroke: var(--accent); }
+    .btn-icon.all-links-btn,
+    .btn-icon.all-links-btn:hover { position: relative; z-index: 1; flex-shrink: 0; margin: 0 -18px 0 -8px; color: var(--accent); }
+    .nav-bar .brand { padding-left: 5px; }
+    .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .brand:hover { background-color: var(--hover-bg); color: var(--accent); }
 
     .nav-separator {
@@ -421,7 +428,6 @@
       transition: transform 0.2s, box-shadow 0.2s;
     }
     .dot:hover { transform: scale(1.2); box-shadow: 0 0 0 2px var(--hover-bg); }
-    .dot[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--text-main); }
 
     /* 七彩主題按鈕：外圈是目前主題的顏色，點一下換下一個主題 */
     .theme-rainbow {
@@ -433,6 +439,9 @@
       transition: transform .35s ease, box-shadow .2s ease;
     }
     .theme-rainbow:hover { transform: scale(1.15); box-shadow: 0 0 0 2px var(--top-bg), 0 0 0 4px var(--accent); }
+    /* 看起來一樣大，但可點範圍加大到 40px */
+    .theme-rainbow { position: relative; }
+    .theme-rainbow::before { content: ""; position: absolute; inset: -11px; border-radius: 50%; }
     .theme-rainbow.spin { transform: rotate(180deg); }
 
     .brand:focus-visible,
@@ -474,16 +483,18 @@
       top: 0;
       left: 0;
       height: 2px;
-      width: 0;
+      width: 100%;
+      transform: scaleX(0);
+      transform-origin: left;
       background: var(--accent);
       box-shadow: 0 0 8px var(--accent);
       opacity: 0;
       z-index: 95;
       pointer-events: none;
-      transition: width .25s ease, opacity .3s ease;
+      transition: transform .25s ease, opacity .3s ease;
     }
-    .load-bar.loading { opacity: 1; width: 75%; transition: width 6s cubic-bezier(.1,.7,.2,1), opacity .2s; }
-    .load-bar.done { opacity: 0; width: 100%; transition: width .2s ease, opacity .4s ease .2s; }
+    .load-bar.loading { opacity: 1; transform: scaleX(.75); transition: transform 6s cubic-bezier(.1,.7,.2,1), opacity .2s; }
+    .load-bar.done { opacity: 0; transform: scaleX(1); transition: transform .2s ease, opacity .4s ease .2s; }
 
     /* 上傳圖片無法在框架顯示時的替代畫面 */
     .frame-fallback {
@@ -523,7 +534,7 @@
       font-weight: 600;
       cursor: pointer;
     }
-    .ff-actions button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .ff-actions button.primary { background: var(--accent); border-color: var(--accent); color: var(--bottom-bg); }
     .ff-actions button:hover { filter: brightness(1.1); }
     .ff-actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
@@ -540,6 +551,7 @@
       font-size: 0.8rem;
       cursor: pointer;
       opacity: 0;
+      visibility: hidden;
       pointer-events: none;
       transform: translateY(-20px);
       transition: opacity .3s ease, transform .3s ease;
@@ -547,7 +559,8 @@
       box-shadow: 0 4px 12px rgba(0,0,0,0.2);
     }
     .app-layout.focus-mode .exit-focus {
-      opacity: .55;
+      opacity: .8;
+      visibility: visible;
       pointer-events: auto;
       transform: translateY(0);
     }
@@ -666,7 +679,7 @@
 
     .scratchpad-block-count {
       flex: 0 0 auto;
-      font-size: .7rem;
+      font-size: .75rem;
       color: var(--text-muted);
       font-variant-numeric: tabular-nums;
     }
@@ -747,7 +760,6 @@
       .nav-left::-webkit-scrollbar { display: none; }
 
       .brand { font-size: 0.9rem; gap: 5px; min-height: 44px; padding: 8px 9px; }
-      .brand .icon,
       .nav-item .icon { width: 17px; height: 17px; }
       .nav-item .ext { width: 11px; height: 11px; }
 
@@ -777,7 +789,7 @@
       }
       .btn-icon .icon { width: 19px; height: 19px; }
 
-      .exit-focus { right: 10px; min-height: 42px; padding: 8px 14px; font-size: 0.85rem; border-radius: 22px; }
+      .exit-focus { right: 10px; min-height: 44px; padding: 8px 14px; font-size: 0.85rem; border-radius: 22px; }
 
       /* 手機版備忘錄：從右側滑入的全高抽屜 */
       .scratchpad-drawer {
@@ -813,13 +825,15 @@
         padding-top: max(10px, env(safe-area-inset-top));
         font-size: 0.95rem;
       }
-      .scratchpad-close { flex-basis: 40px; width: 40px; height: 40px; }
+      .scratchpad-close { flex-basis: 44px; width: 44px; height: 44px; }
+      .scratchpad-block-head { padding: 4px 6px 4px 10px; }
+      .scratchpad-block-delete { width: 44px; height: 44px; font-size: 20px; }
 
       .scratchpad-body { padding: 10px; }
       .scratchpad-blocks { gap: 8px; }
 
       /* 16px 以上避免 iOS Safari 聚焦時自動放大 */
-      .scratchpad-block-title { font-size: 16px; }
+      .scratchpad-block-title { font-size: 16px; min-height: 44px; }
       .scratchpad-block-content { font-size: 16px; min-height: 120px; line-height: 1.6; }
 
       .scratchpad-footer {
@@ -911,6 +925,73 @@
       .nav-item:active { background-color: var(--hover-bg); }
     }
 
+    /* ================= 全部連結（格狀選單） ================= */
+    .all-links {
+      position: fixed;
+      inset: calc(env(safe-area-inset-top) + 66px) 0 auto 0;
+      margin: 0 auto;
+      width: min(720px, calc(100% - 16px));
+      max-width: none; /* 瀏覽器預設會再縮窄 */
+      max-height: calc(100vh - 82px);
+      max-height: calc(100dvh - 82px - env(safe-area-inset-top));
+      padding: 0;
+      border: 1px solid var(--border-color);
+      border-radius: 14px;
+      background: var(--top-bg);
+      color: var(--text-main);
+      box-shadow: 0 12px 32px rgba(0,0,0,.3);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .all-links::backdrop { background: rgba(0, 0, 0, .4); }
+    .all-links-head {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 6px 6px 16px;
+      background: var(--top-bg);
+      border-bottom: 1px solid var(--border-color);
+    }
+    .all-links-head h2 { font-size: 1rem; font-weight: 600; }
+    .all-links-head .btn-icon { flex: 0 0 44px; width: 44px; height: 44px; }
+    .all-links-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 8px;
+      padding: 12px;
+    }
+    .all-links-grid a {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 76px;
+      padding: 10px 6px;
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      color: var(--text-main);
+      font-size: .875rem;
+      line-height: 1.3;
+      text-align: center;
+      text-decoration: none;
+      touch-action: manipulation;
+    }
+    .all-links-grid a .icon { width: 22px; height: 22px; }
+    .all-links-grid a .icon.ext { position: absolute; top: 7px; right: 7px; width: 12px; height: 12px; opacity: .6; }
+    @media (max-width: 600px) {
+      .all-links-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .all-links-grid a { min-height: 72px; padding: 8px 4px; }
+    }
+    .all-links-grid a:active { background: var(--hover-bg); }
+    @media (hover: hover) { .all-links-grid a:hover { background: var(--hover-bg); } }
+    .all-links-grid a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .all-links-grid a[aria-current] { border-color: var(--accent); color: var(--accent); background: var(--hover-bg); font-weight: 600; }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         scroll-behavior: auto !important;
@@ -926,19 +1007,17 @@
   <div class="app-layout" id="appLayout">
 
     <header class="nav-bar">
+      <!-- 全部連結：放在捲動區外面，連結往右滑時也一直看得到 -->
+      <button class="btn-icon all-links-btn" id="btnAllLinks" type="button" title="全部連結" aria-label="全部連結" aria-haspopup="dialog">
+        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5h.01M12 5h.01M19 5h.01M5 12h.01M12 12h.01M19 12h.01M5 19h.01M12 19h.01M19 19h.01" style="stroke-width:4"></path></svg>
+      </button>
       <div class="nav-scroll-wrap">
       <button type="button" class="nav-arrow left" id="navArrowLeft" aria-label="連結往左捲動" title="滑鼠停在這裡會自動往左捲，點一下跳一段">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
       </button>
       <nav class="nav-left" id="navLeft" aria-label="主要導覽">
         <!-- 品牌區：開啟首頁 -->
-        <button class="brand" id="brandHome" type="button" title="開啟首頁 index.html" aria-label="開啟首頁">
-          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
-            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
-            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
-            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
-          </svg>
+        <button class="brand" id="brandHome" type="button" title="開啟首頁 index.html" aria-label="奇奇，開啟首頁">
           <span>奇奇</span>
         </button>
         <div class="nav-separator" aria-hidden="true"></div>
@@ -1040,7 +1119,7 @@
           <svg class="icon ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7"></path><path d="M8 7h9v9"></path></svg>
         </a>
 
-        <a href="https://github.com/4CHI828" target="_blank" rel="noopener noreferrer" class="nav-item" title="GitHub（新分頁）" draggable="false">
+        <a href="https://github.com/4CHI828" target="_blank" rel="noopener noreferrer" class="nav-item" data-name="GitHub" title="GitHub（新分頁）" draggable="false">
           <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
           G
           <svg class="icon ext" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 17 17 7"></path><path d="M8 7h9v9"></path></svg>
@@ -1102,11 +1181,23 @@
       </button>
       <button type="button" role="menuitem" data-proxy="btnThemeCycle">
         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"></path></svg>
-        切換主題
+        <span id="moreThemeLabel">切換主題</span>
       </button>
     </div>
 
+    <!-- 全部連結：內容由上方導覽列自動產生，新增連結時只要改導覽列 -->
+    <dialog class="all-links" id="allLinks" aria-labelledby="allLinksTitle">
+      <div class="all-links-head">
+        <h2 id="allLinksTitle">全部連結</h2>
+        <button class="btn-icon" id="btnAllLinksClose" type="button" title="關閉（Esc）" aria-label="關閉全部連結">
+          <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+        </button>
+      </div>
+      <div class="all-links-grid" id="allLinksGrid"></div>
+    </dialog>
+
     <main class="content-area">
+      <h1 class="sr-only">奇奇個人生活工作站</h1>
       <div class="load-bar" id="loadBar" aria-hidden="true"></div>
 
       <!-- 上傳圖片在框架裡被擋住時顯示 -->
@@ -1123,7 +1214,7 @@
       </div>
 
       <iframe id="content-frame" name="content-frame" title="內容區" data-default-src="smart_link_manager.html"
-              allow="clipboard-read; clipboard-write; fullscreen; microphone; camera 'self' https://4chi828.github.io"></iframe>
+              allow="clipboard-read; clipboard-write; fullscreen; microphone 'self' https://4chi828.github.io https://chi.xo.je; camera 'self' https://4chi828.github.io"></iframe>
 
       <button class="exit-focus" id="btnExitFocus" type="button">退出專注模式</button>
 
@@ -1447,30 +1538,71 @@
     if ('ResizeObserver' in window) new ResizeObserver(updateNavArrows).observe(navLeft);
     updateNavArrows();
 
+    /* ================= 全部連結（格狀選單） ================= */
+    const allLinks = $('#allLinks'), allLinksGrid = $('#allLinksGrid');
+
+    function openAllLinks() {
+      allLinksGrid.replaceChildren(...navItems.map(a => {
+        const tile = document.createElement('a');
+        for (const n of ['href', 'target', 'rel', 'title', 'aria-current']) {
+          if (a.hasAttribute(n)) tile.setAttribute(n, a.getAttribute(n));
+        }
+        const img = a.querySelector('img');
+        const icon = a.querySelector('.icon:not(.ext)') || $('#btnNewTab .icon'); // 圖片連結沒有圖示，用通用的
+        const isBlank = a.getAttribute('target') === '_blank';
+        tile.append(icon.cloneNode(true), a.dataset.name || (img ? img.alt : a.textContent.trim()));
+        if (isBlank) {
+          const ext = $('.nav-item .ext');
+          if (ext) tile.append(ext.cloneNode(true));
+        }
+        tile.addEventListener('click', (e) => {
+          if (e.ctrlKey || e.metaKey || e.shiftKey) return; // 交給瀏覽器開新分頁或新視窗
+          if (!isBlank) { e.preventDefault(); loadInFrame(a.getAttribute('href'), a); }
+          allLinks.close();
+        });
+        return tile;
+      }));
+      allLinks.showModal(); // 原生對話框：Esc 關閉、Tab 不跑出去、關閉後焦點回到按鈕
+      allLinks.scrollTop = 0;
+      (allLinksGrid.querySelector('[aria-current]') || allLinksGrid.firstElementChild).focus();
+    }
+    $('#btnAllLinks').addEventListener('click', openAllLinks);
+    $('#btnAllLinksClose').addEventListener('click', () => allLinks.close());
+    allLinks.addEventListener('click', (e) => { if (e.target === allLinks) allLinks.close(); }); // 點旁邊暗色區域
+
     /* ================= 專注模式 ================= */
     const btnFocus = $('#btnFocus');
     function toggleFocus(force) {
       const on = layout.classList.toggle('focus-mode', force);
       btnFocus.setAttribute('aria-pressed', on ? 'true' : 'false');
       if (on) $('#btnExitFocus').focus({ preventScroll: true });
+      else (btnFocus.offsetParent ? btnFocus : $('#btnMore')).focus({ preventScroll: true }); // 手機版專注模式在「更多」裡
     }
     btnFocus.addEventListener('click', () => toggleFocus());
     $('#btnExitFocus').addEventListener('click', () => toggleFocus(false));
 
     /* ================= 鍵盤快捷鍵 ================= */
-    document.addEventListener('keydown', (e) => {
+    function handleAltNumber(e, re) {
       // 用 e.code 判斷，macOS 的 Option+數字也能用
-      if (e.altKey && !e.ctrlKey && !e.metaKey) {
-        const m = /^(?:Digit|Numpad)([0-9])$/.exec(e.code);
-        if (m) {
-          e.preventDefault();
-          if (m[1] === '0') { toggleScratchpad(); return; }
-          const link = document.getElementById('link-' + m[1]);
-          if (link) link.click();
-          return;
-        }
-      }
+      if (e.defaultPrevented || !e.altKey || e.ctrlKey || e.metaKey) return false;
+      const m = re.exec(e.code);
+      if (!m) return false;
+      e.preventDefault();
+      if (allLinks.open) allLinks.close();
+      if (m[1] === '0') { toggleScratchpad(); return true; }
+      const link = document.getElementById('link-' + m[1]);
+      if (link) link.click();
+      return true;
+    }
+    // 點過下方頁面後，按鍵會送進框架裡；同網域的頁面也接上快捷鍵（不含數字鍵盤，避免影響 Alt 輸入字元碼）
+    iframe.addEventListener('load', () => {
+      try { iframe.contentWindow.addEventListener('keydown', (e) => handleAltNumber(e, /^Digit([0-9])$/)); }
+      catch (err) { /* 跨網域頁面無法接 */ }
+    });
+    document.addEventListener('keydown', (e) => {
+      if (handleAltNumber(e, /^(?:Digit|Numpad)([0-9])$/)) return;
       if (e.key === 'Escape') {
+        if (allLinks.open) return; // 對話框自己會關，不要連備忘錄一起關掉
         if (scratchpad.classList.contains('open')) toggleScratchpad(false);
         else if (layout.classList.contains('focus-mode')) toggleFocus(false);
       }
@@ -1788,6 +1920,7 @@
       if (!THEMES.includes(theme)) theme = 'default';
       document.documentElement.setAttribute('data-theme', theme);
       if (persist) store.set('chichi_theme', theme);
+      $('#moreThemeLabel').textContent = `切換主題（${THEME_NAMES[theme]}）`;
       if (btnRainbow) {
         const next = THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length];
         btnRainbow.title = `目前：${THEME_NAMES[theme]}，點一下換成${THEME_NAMES[next]}`;
@@ -1832,14 +1965,23 @@
         if (!item) return;
         e.stopPropagation();
         const proxy = item.dataset.proxy;
-        setOpen(false);
+        // 主題要連續點才選得到，所以選單保持開著
+        if (proxy !== 'btnThemeCycle') { setOpen(false); btn.focus(); }
         document.getElementById(proxy)?.click();
       });
       document.addEventListener('click', (e) => {
+        if (!e.isTrusted) return; // 選單代按的工具按鈕不算「點在外面」
         if (!menu.hidden && !menu.contains(e.target) && e.target !== btn) setOpen(false);
       });
       document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !menu.hidden) { setOpen(false); btn.focus(); }
+        if (menu.hidden) return;
+        if (e.key === 'Escape') { setOpen(false); btn.focus(); return; }
+        if (e.key === 'Tab') { setOpen(false); return; }
+        const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+        if (!step) return;
+        e.preventDefault();
+        const items = [...menu.querySelectorAll('button')];
+        items[(items.indexOf(document.activeElement) + step + items.length) % items.length].focus();
       });
       window.addEventListener('resize', () => { if (!menu.hidden && getComputedStyle(btn).display === 'none') setOpen(false); });
       // 框架裡點一下也關閉選單
